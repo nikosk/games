@@ -10,6 +10,7 @@ Supporting notes:
 - [Art, animation, and sound](04-media-production.md)
 - [Choices to make when they matter](05-decisions-and-risks.md)
 - [Game brief template](TEMPLATE-game-brief.md)
+- [Game ideas by category](research/game-ideas-by-category.md)
 
 Game ideas:
 
