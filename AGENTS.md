@@ -42,15 +42,7 @@ A rewrite should preserve the good part of the original idea while improving wea
 
 ## Technical choices
 
-Rewritten games use:
-
-- Phaser 3
-- strict TypeScript
-- Vite
-- npm workspaces
-- static HTML, JavaScript, CSS, images, and audio for GitHub Pages
-
-Use Phaser for scenes, rendering, loading, input, cameras, animation, timing, tweens, and physics. Do not build replacements for features Phaser already provides. Do not add another framework or engine unless the owner asks.
+Choose the engine or library that fits each game. Phaser 3 and Three.js are both available, and a simple game may need neither. Rewritten games should still build to static HTML, JavaScript, CSS, images, and audio for GitHub Pages. Prefer strict TypeScript, Vite, and npm workspaces where they help keep the game easy to change.
 
 Keep code direct and easy to change. A little duplication is better than a premature abstraction. Move code into `packages/` only after it is clearly useful to more than one real game.
 
@@ -89,7 +81,7 @@ Use this short loop:
 4. Tune the controls and rules.
 5. Add coherent art, animation, feedback, and sound.
 6. Add only enough content to make the game feel complete.
-7. Build it, open it, play the main path, and publish it.
+7. Add enough levels or content to make it interesting, build it, open it, play the main path, and publish a polished complete game.
 
 Temporary art is fine during development. A published game should feel intentional and visually coherent. Important actions should have clear visual and sound feedback. Touch targets must work comfortably on the target tablet.
 
@@ -125,7 +117,7 @@ npm run validate
 npm run game:create
 ```
 
-The root workspace currently provides `npm run typecheck`, `npm run build`, and `npm run validate`. Do not pretend the other commands work until they are created. For current legacy checks:
+The root workspace currently provides `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run validate`. `npm run game:create` has not been created. For current legacy checks:
 
 ```bash
 cd crocodile-game && npm run check

@@ -1,18 +1,6 @@
-# Plan notes
+# Game ideas
 
-Start with [The Simple Plan](README.md).
-
-Supporting notes:
-
-- [Architecture](01-architecture.md)
-- [Tooling and publishing](02-tooling-and-ci.md)
-- [Quality and testing](03-quality-and-testing.md)
-- [Art, animation, and sound](04-media-production.md)
-- [Choices to make when they matter](05-decisions-and-risks.md)
-- [Game brief template](TEMPLATE-game-brief.md)
-- [Game ideas by category](research/game-ideas-by-category.md)
-
-Game ideas:
+Build the games in [Game ideas by category](research/game-ideas-by-category.md) in list order. Each published game should be polished, complete, and have enough levels or content to stay interesting. Keep the existing game briefs below as references, not requirements.
 
 - [Railway Workshop](06-game-railway-workshop.md)
 - [Wild Pairs](07-game-wild-pairs.md)
@@ -25,5 +13,3 @@ Game ideas:
 - [Hippo's Great Feast](14-game-hippo-feast.md)
 - [Little Chef's Grand Kitchen](15-game-little-chef.md)
 - [Critter Tactics](16-game-critter-tactics.md)
-
-These briefs are optional idea notes, not a schedule or contract.

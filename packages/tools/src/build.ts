@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { cp, mkdir, readFile, readdir, rename, rm } from 'node:fs/promises';
+import { access, cp, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,6 +18,8 @@ const legacyFiles = [
   'train-tracks.html',
   'valley-explorer.html',
 ] as const;
+
+const launcherFiles = ['app.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'] as const;
 
 const legacyDirectories = [
   {
@@ -62,6 +64,35 @@ async function copy(relativeSource: string, relativeDestination = relativeSource
   await cp(join(root, relativeSource), destination, { recursive: true });
 }
 
+async function listFiles(directory: string): Promise<string[]> {
+  const files: string[] = [];
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...await listFiles(path));
+    else if (entry.isFile()) files.push(path.slice(staging.length + 1).replaceAll('\\', '/'));
+  }
+  return files;
+}
+
+async function buildServiceWorker(gameIds: string[]): Promise<void> {
+  const files = [
+    'index.html',
+    ...launcherFiles,
+    ...(await Promise.all(gameIds.map((id) => listFiles(join(staging, id))))).flat(),
+  ];
+  const hash = (await import('node:crypto')).createHash('sha256');
+  for (const file of files) {
+    hash.update(file);
+    hash.update(await readFile(join(staging, file)));
+  }
+  const source = await readFile(join(root, 'service-worker.js'), 'utf8');
+  hash.update(source);
+  const version = hash.digest('hex').slice(0, 12);
+  await writeFile(join(staging, 'service-worker.js'), source
+    .replace('__CACHE_VERSION__', version)
+    .replace('__PRECACHE_FILES__', JSON.stringify(files)));
+}
+
 function run(command: string, args: string[], cwd: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { cwd, stdio: 'inherit' });
@@ -91,8 +122,11 @@ async function buildClassicCheeseHeist(): Promise<void> {
 
 async function buildCritterTactics(): Promise<void> {
   const gameDirectory = join(root, 'thegame');
-  await rm(join(gameDirectory, 'node_modules'), { recursive: true, force: true });
-  await run('npm', ['ci'], gameDirectory);
+  try {
+    await access(join(gameDirectory, 'node_modules', '.bin', 'vite'));
+  } catch {
+    await run('npm', ['ci'], gameDirectory);
+  }
   await run('npm', ['run', 'build'], gameDirectory);
   await copy('thegame/dist', 'thegame');
 }
@@ -105,6 +139,7 @@ async function build(): Promise<void> {
     for (const file of legacyFiles) {
       await copy(file);
     }
+    for (const file of launcherFiles) await copy(file);
 
     for (const directory of legacyDirectories) {
       for (const source of directory.sources) {
@@ -116,6 +151,8 @@ async function build(): Promise<void> {
     await buildWorkspaceGames();
     await buildClassicCheeseHeist();
     await buildCritterTactics();
+
+    await buildServiceWorker((await findWorkspaceGames()).map((game) => game.manifest.id));
 
     await rm(output, { recursive: true, force: true });
     await rename(staging, output);

@@ -7,11 +7,11 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace @games/railway-workshop",
+    "dev": "npm run build && vite preview --outDir docs --base /games/",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "build": "tsx packages/tools/src/build.ts",
-    "validate": "tsx packages/tools/src/validate.ts"
+    "build": "node --import tsx packages/tools/src/build.ts",
+    "validate": "node --import tsx packages/tools/src/validate.ts"
   },
   "devDependencies": {
     "@types/node": "^25.0.0",

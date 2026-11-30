@@ -7,6 +7,12 @@ const site = join(root, 'docs');
 
 const fixedExpectedEntries = [
   'index.html',
+  'app.css',
+  'app.js',
+  'manifest.webmanifest',
+  'service-worker.js',
+  'icon-192.png',
+  'icon-512.png',
   'animal-memory.html',
   'code-adventure.html',
   'hippo.html',
