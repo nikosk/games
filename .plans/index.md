@@ -25,5 +25,6 @@ Game ideas:
 - [Hippo's Great Feast](14-game-hippo-feast.md)
 - [Little Chef's Grand Kitchen](15-game-little-chef.md)
 - [Critter Tactics](16-game-critter-tactics.md)
+- [Sandcastle Smash](18-game-sandcastle-smash.md)
 
 These briefs are optional idea notes, not a schedule or contract.
