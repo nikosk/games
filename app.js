@@ -77,6 +77,49 @@ renderCategories();
 renderGames();
 showRoute();
 
+const installButton = document.querySelector('#install-button');
+const installHelp = document.querySelector('#install-help');
+if (installButton && installHelp) {
+  let installPrompt;
+
+  function showInstallHelp(show) {
+    installHelp.hidden = !show;
+    installButton.setAttribute('aria-expanded', String(show));
+  }
+
+  function hideInstallButton() {
+    installPrompt = null;
+    installButton.hidden = true;
+    showInstallHelp(false);
+  }
+
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    installPrompt = event;
+    showInstallHelp(false);
+  });
+
+  installButton.addEventListener('click', async () => {
+    if (!installPrompt) {
+      showInstallHelp(installHelp.hidden);
+      return;
+    }
+
+    const prompt = installPrompt;
+    installPrompt = null;
+    installButton.disabled = true;
+    try {
+      await prompt.prompt();
+      if ((await prompt.userChoice).outcome === 'accepted') hideInstallButton();
+    } catch {
+      if (!installButton.hidden) showInstallHelp(true);
+    } finally {
+      installButton.disabled = false;
+    }
+  });
+  window.addEventListener('appinstalled', hideInstallButton);
+}
+
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.addEventListener('message', (event) => {
     if (event.data?.type === 'OFFLINE_READY') offlineStatus.textContent = '✓ Ready offline';

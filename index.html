@@ -17,8 +17,15 @@
   <main id="shelf" class="shelf">
     <header class="top">
       <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>Playtime</span></div>
-      <div id="offline-status" class="offline-status" role="status" aria-live="polite">Saving games for offline play…</div>
+      <div class="top-actions">
+        <div id="offline-status" class="offline-status" role="status" aria-live="polite">Saving games for offline play…</div>
+        <button id="install-button" class="install-button" type="button" aria-controls="install-help" aria-expanded="false">Install Playtime</button>
+      </div>
     </header>
+    <p id="install-help" class="install-help" hidden>
+      On Android, open this page in Chrome. Tap <strong>⋮</strong>, choose <strong>Install and create shortcut</strong>,
+      then tap <strong>Install</strong>. If you see <strong>Add to Home screen</strong>, open that menu instead.
+    </p>
     <section class="welcome">
       <div class="welcome-copy">
         <p class="eyebrow">OUR GAME SHELF</p>

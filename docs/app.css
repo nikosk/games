@@ -7,7 +7,12 @@ button { font: inherit; }
 .top { max-width: 1320px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 1.35rem; font-weight: 850; letter-spacing: -.04em; }
 .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: #f5bb63; color: #593718; box-shadow: 0 4px 0 #d79b43; }
+.top-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 .offline-status { font-size: .88rem; font-weight: 650; color: #4e6c63; background: #e5f1e6; border-radius: 100px; padding: 9px 14px; text-align: center; }
+.install-button { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 100px; background: #1b3253; color: white; font-size: .9rem; font-weight: 750; cursor: pointer; }
+.install-help { max-width: 1320px; margin: 12px auto 0; padding: 12px 16px; border-radius: 16px; background: #fff1cb; }
+.install-button, .install-help { display: none; }
+@media (display-mode: browser) { .install-button { display: inline-block; } .install-help { display: block; } }
 .welcome { max-width: 1320px; min-height: 210px; margin: 26px auto 24px; padding: 28px 38px; display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow: hidden; border-radius: 28px; background: #1b3253; color: white; box-shadow: 0 12px 30px #1b325320; }
 .welcome-copy { position: relative; z-index: 1; }
 .eyebrow { margin: 0 0 8px; color: #f5c577; font-size: .85rem; font-weight: 800; letter-spacing: .16em; }
@@ -25,7 +30,7 @@ h1 { margin: 0; font-size: clamp(2.2rem, 5vw, 4rem); line-height: 1.05; letter-s
 .game-card { position: relative; display: flex; flex-direction: column; min-height: 290px; padding: 0; overflow: hidden; border: 0; border-radius: 24px; background: white; color: #233450; text-align: left; cursor: pointer; box-shadow: 0 5px 0 #dcded8, 0 10px 25px #20314a12; transition: transform .15s ease, box-shadow .15s ease; }
 .game-card:hover { transform: translateY(-4px); box-shadow: 0 9px 0 #dcded8, 0 16px 30px #20314a20; }
 .game-card:active { transform: translateY(2px); box-shadow: 0 2px 0 #dcded8; }
-.game-card:focus-visible, .category:focus-visible, .home-button:focus-visible { outline: 4px solid #f3a83e; outline-offset: 3px; }
+.game-card:focus-visible, .category:focus-visible, .home-button:focus-visible, .install-button:focus-visible { outline: 4px solid #f3a83e; outline-offset: 3px; }
 .card-picture { display: grid; place-items: center; width: 100%; min-height: 138px; background: color-mix(in srgb, var(--card-color) 38%, white); font-size: 4.5rem; text-shadow: 0 5px 0 #ffffff55; }
 .card-body { display: flex; flex-direction: column; gap: 5px; padding: 16px 54px 20px 19px; }
 .card-category { color: #64747b; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; }
