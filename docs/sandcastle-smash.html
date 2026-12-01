@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#80d8f6">
+  <title>Sandcastle Smash!</title>
+  <style>
+    :root {
+      color: #163f60;
+      font-family: ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+      background: #80d8f6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow: hidden; overscroll-behavior: none; user-select: none; }
+    canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    header {
+      position: absolute;
+      inset: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) auto
+        max(16px, env(safe-area-inset-left));
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 4.7vw, 65px);
+      font-weight: 1000;
+      line-height: .96;
+      letter-spacing: -.055em;
+      paint-order: stroke fill;
+      -webkit-text-stroke: .12em #fff7dd;
+      filter: drop-shadow(0 3px 0 #25668930);
+    }
+    h1 span { color: #bd3b2b; }
+    .tools { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+    .pill, button {
+      background: #fff7dd;
+      border: 2px solid #fffdf3;
+      border-radius: 999px;
+      color: #163f60;
+      box-shadow: 0 3px 0 #22638425;
+      font: 800 15px/1.1 ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+    }
+    #level { padding: 10px 13px; white-space: nowrap; }
+    button {
+      pointer-events: auto;
+      touch-action: manipulation;
+      width: 46px;
+      height: 46px;
+      padding: 0;
+      cursor: pointer;
+      font-size: 19px;
+    }
+    button:focus-visible { outline: 3px solid #163f60; outline-offset: 3px; }
+    #hint, #cheer {
+      position: absolute;
+      margin: 0;
+      translate: -50% -50%;
+      pointer-events: none;
+      text-align: center;
+    }
+    #hint { max-width: calc(100vw - 20px); padding: 9px 14px; white-space: nowrap; }
+    #cheer {
+      left: 50%;
+      top: 31%;
+      white-space: nowrap;
+      color: #bd3b2b;
+      font-size: clamp(26px, 6vw, 74px);
+      font-weight: 1000;
+      letter-spacing: -.045em;
+      paint-order: stroke fill;
+      -webkit-text-stroke: .16em #fff7dd;
+      filter: drop-shadow(0 5px 0 #22638445);
+    }
+    #cheer:not([hidden]) { animation: cheer-in .38s cubic-bezier(.15,.85,.35,1.3) both; }
+    @keyframes cheer-in { from { opacity: 0; scale: .58; } to { opacity: 1; scale: 1; } }
+    @media (max-width: 500px) { h1 span { display: block; } }
+    @media (max-width: 360px) { #level { padding-inline: 8px; font-size: 14px; } }
+    @media (prefers-reduced-motion: reduce) { #cheer:not([hidden]) { animation: none; } }
+  </style>
+</head>
+<body>
+  <canvas aria-label="Beach scene. Pull the beach ball back from the slingshot, then let go to smash the sandcastle.">
+    Sandcastle Smash! needs a browser with HTML5 Canvas.
+  </canvas>
+  <header>
+    <h1>Sandcastle <span>Smash!</span></h1>
+    <div class="tools">
+      <div id="level" class="pill" aria-live="polite"></div>
+      <button id="sound" type="button" aria-label="Mute sounds">🔊</button>
+    </div>
+  </header>
+  <p id="hint" class="pill">Pull back &amp; let go!</p>
+  <p id="cheer" role="status" hidden>You smashed it!</p>
+  <script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.querySelector('canvas');
+      const ctx = canvas.getContext('2d');
+      const hint = document.querySelector('#hint');
+      const cheer = document.querySelector('#cheer');
+      const levelLabel = document.querySelector('#level');
+      const soundButton = document.querySelector('#sound');
+      if (!window.Matter || !ctx) {
+        hint.style.left = '50%';
+        hint.style.top = '50%';
+        hint.textContent = 'Reload to play Sandcastle Smash!';
+        soundButton.hidden = true;
+        levelLabel.hidden = true;
+        return;
+      }
+
+      const { Engine, Composite, Bodies, Body, Events } = Matter;
+      const engine = Engine.create({ gravity: { x: 0, y: 1.1 }, positionIterations: 8, velocityIterations: 6 });
+      const world = engine.world;
+      const width = 1040;
+      const groundY = 500;
+      const waterX = 936;
+      const waterY = 459;
+      const sling = { x: 164, y: 421 };
+      const umbrella = { x: 894, y: 349 };
+      const ballRadius = 26;
+      const maxPull = 112;
+      const step = 1000 / 120;
+      const airFriction = .003;
+      const groundMask = 1;
+      const castleMask = 2;
+      const projectileMask = 4;
+      const umbrellaMask = 8;
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+      // [x, height of the bottom above the sand, width, height, shape]
+      const layouts = [
+        [
+          [583, 0, 76, 46], [664, 0, 78, 46], [747, 0, 78, 46],
+          [592, 46, 60, 53, 'turret'], [665, 46, 64, 56], [737, 46, 61, 53, 'turret'],
+          [665, 102, 55, 37, 'turret'],
+        ],
+        [
+          [550, 0, 69, 48], [625, 0, 75, 43], [705, 0, 76, 43], [782, 0, 67, 48],
+          [550, 48, 57, 48], [782, 48, 54, 48],
+          [665, 43, 149, 16, 'wood'], [633, 59, 57, 49], [696, 59, 59, 49],
+          [550, 96, 52, 48, 'turret'], [782, 96, 49, 48, 'turret'],
+          [665, 108, 91, 14, 'wood'], [665, 122, 49, 43, 'turret'],
+        ],
+        [
+          [548, 0, 66, 58, 'turret'], [644, 0, 75, 49], [727, 0, 78, 49], [803, 0, 60, 58, 'turret'],
+          [548, 58, 52, 51, 'turret'], [803, 58, 48, 51, 'turret'],
+          [686, 49, 156, 18, 'wood'], [630, 67, 44, 58], [742, 67, 45, 58],
+          [686, 125, 163, 18, 'wood'], [650, 143, 57, 46], [721, 143, 57, 46],
+          [686, 189, 98, 15, 'wood'], [686, 204, 53, 38, 'turret'],
+        ],
+        [
+          [522, 0, 64, 48], [594, 0, 72, 48], [695, 0, 72, 48], [773, 0, 71, 48],
+          [557, 48, 126, 16, 'wood'], [733, 48, 145, 17, 'wood'],
+          [523, 64, 50, 67, 'turret'], [587, 64, 51, 56], [695, 65, 53, 55], [777, 65, 55, 66, 'turret'],
+          [640, 120, 157, 17, 'wood'], [605, 137, 51, 50], [674, 137, 58, 51],
+          [641, 188, 107, 17, 'wood'], [641, 205, 56, 49, 'turret'],
+        ],
+        [
+          [506, 0, 59, 51], [577, 0, 73, 51], [659, 0, 81, 51], [744, 0, 76, 51], [817, 0, 59, 51],
+          [509, 51, 53, 67, 'turret'], [815, 51, 52, 67, 'turret'],
+          [658, 51, 236, 18, 'wood'], [562, 69, 43, 63], [657, 69, 49, 63], [751, 69, 46, 63],
+          [657, 132, 210, 19, 'wood'], [576, 151, 44, 59, 'turret'], [657, 151, 57, 64], [739, 151, 44, 59, 'turret'],
+          [657, 215, 72, 14, 'wood'], [657, 229, 49, 50, 'turret'],
+        ],
+      ];
+
+      const ground = Bodies.rectangle((waterX - 380) / 2, groundY + 45, waterX + 380, 90, {
+        isStatic: true, friction: .76, collisionFilter: { category: groundMask },
+      });
+      const seabed = Bodies.rectangle(waterX + 1800, groundY + 105, 3600, 90, {
+        isStatic: true, friction: .76, collisionFilter: { category: groundMask, mask: castleMask },
+      });
+      const canopy = Bodies.rectangle(umbrella.x, umbrella.y + 9, 94, 20, {
+        isStatic: true,
+        angle: -.12,
+        restitution: .95,
+        label: 'umbrella',
+        collisionFilter: { category: umbrellaMask, mask: projectileMask },
+      });
+      const sandColors = [
+        ['#ffe2a0', '#efb764', '#aa6a39'],
+        ['#ffda88', '#eeb05b', '#a76536'],
+        ['#ffe7aa', '#f3bd71', '#ad6c3a'],
+      ];
+      const ballColors = ['#fa5848', '#ffc846', '#fff9df', '#22a8dd', '#40c681', '#fff9df'];
+      const confettiColors = ['#ff624d', '#ffd144', '#24c1a8', '#3e9ee9', '#fb81ac', '#fff6db'];
+      const particles = [];
+      const sandTexture = [['#ffefbd9c', 340], ['#be85413c', 430], ['#dc9f565e', 180]].map(([color, count]) => {
+        const dots = new Path2D();
+        for (let i = 0; i < count; i++) {
+          const x = random(0, width), y = random(413, 863), radius = random(.45, 2.2);
+          dots.moveTo(x + radius, y);
+          dots.ellipse(x, y, radius, radius * .62, 0, 0, Math.PI * 2);
+        }
+        return { dots, color };
+      });
+      let scale, offsetX, offsetY, pixelRatio, viewWidth, viewHeight;
+      let castle, pieces, flag, ball, level = 0;
+      let pointer = null, pull = { x: 0, y: 0 };
+      let readyAt = 0, reloadAt = Infinity, winAt = Infinity;
+      let firedAt = 0, slowFor = 0, shake = 0, crabCheers = 0, umbrellaBounce = 0;
+      let hasPlayed = false, flagOnGround = false, impactAt = -Infinity, time = 0;
+
+      function random(min, max) { return min + Math.random() * (max - min); }
+      function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+
+      function newCastle() {
+        if (castle) Composite.remove(world, castle);
+        flagOnGround = false;
+        castle = Composite.create({ label: 'sandcastle' });
+        pieces = layouts[level].map(([x, bottom, w, h, kind = 'sand'], index) => {
+          const y = groundY - bottom - h / 2;
+          const body = Bodies.rectangle(x, y, w, h, {
+            chamfer: { radius: kind === 'turret' ? 8 : 3 },
+            density: kind === 'wood' ? .00090 : .00083,
+            friction: kind === 'wood' ? .36 : .52,
+            frictionStatic: .63,
+            frictionAir: .004,
+            restitution: .075,
+            collisionFilter: { category: castleMask, mask: groundMask | castleMask | projectileMask },
+          });
+          const grains = Array.from({ length: 19 }, () => ({
+            x: random(5 - w / 2, w / 2 - 5), y: random(6 - h / 2, h / 2 - 6), r: random(.65, 1.65),
+          }));
+          return { body, w, h, kind, color: index % sandColors.length, startHeight: groundY - y, grains };
+        });
+        const top = pieces[pieces.length - 1];
+        const pin = { x: top.w * .19, y: -top.h / 2 + 5 };
+        flag = Bodies.rectangle(top.body.position.x + pin.x, top.body.position.y + pin.y - 22, 8, 44, {
+          density: .00024,
+          label: 'flag',
+        });
+        // The flagpole is embedded in the top turret and falls with it.
+        top.body = Body.create({
+          parts: [top.body, flag],
+          friction: .52,
+          frictionStatic: .63,
+          frictionAir: .004,
+          restitution: .075,
+          collisionFilter: { category: castleMask, mask: groundMask | castleMask | projectileMask },
+        });
+        Composite.add(castle, pieces.map(piece => piece.body));
+        Composite.add(world, castle);
+        levelLabel.textContent = 'Castle ' + (level + 1) + ' / ' + layouts.length;
+      }
+
+      function loadBall() {
+        if (ball) Composite.remove(world, ball);
+        ball = null;
+        pull = { x: 0, y: 0 };
+        readyAt = time;
+        reloadAt = Infinity;
+        hint.hidden = hasPlayed;
+      }
+
+      function launchVelocity() {
+        return { x: -pull.x * .38, y: -pull.y * .38 - Math.max(0, -pull.x) * .068 };
+      }
+
+      function launch() {
+        const stretch = Math.hypot(pull.x, pull.y);
+        if (stretch < 11) {
+          pull = { x: 0, y: 0 };
+          return;
+        }
+        ball = Bodies.circle(sling.x + pull.x, sling.y + pull.y, ballRadius, {
+          density: .0069,
+          friction: .38,
+          frictionAir: airFriction,
+          restitution: .61,
+          collisionFilter: { category: projectileMask, mask: groundMask | castleMask | umbrellaMask },
+          label: 'beach ball',
+        }, 26);
+        Composite.add(world, ball);
+        Body.setVelocity(ball, launchVelocity());
+        Body.setAngularVelocity(ball, -pull.x * .0026);
+        firedAt = time;
+        slowFor = 0;
+        hasPlayed = true;
+        hint.hidden = true;
+        pull = { x: 0, y: 0 };
+        burst('launch', ball.position.x, ball.position.y, 13);
+        play('launch');
+      }
+
+      function scheduleBall(removeNow = false) {
+        if (reloadAt < Infinity) return;
+        reloadAt = time + 2;
+        if (removeNow && ball) {
+          Composite.remove(world, ball);
+          ball = null;
+        }
+      }
+
+      function celebrate() {
+        cancelPull();
+        winAt = time + 3;
+        cheer.hidden = false;
+        hint.hidden = true;
+        crabCheers = winAt;
+        burst('confetti', width * .50, 228, 140);
+        burst('star', flag.position.x, Math.min(groundY - 30, flag.position.y), 22);
+        play('victory');
+      }
+
+      function resetCelebration() {
+        level = (level + 1) % layouts.length;
+        cheer.hidden = true;
+        winAt = Infinity;
+        newCastle();
+        loadBall();
+      }
+
+      Events.on(engine, 'collisionStart', ({ pairs }) => {
+        for (const pair of pairs) {
+          const bodyA = pair.bodyA.parent;
+          const bodyB = pair.bodyB.parent;
+          if ((pair.bodyA === flag && (bodyB === ground || bodyB === seabed))
+            || (pair.bodyB === flag && (bodyA === ground || bodyA === seabed))) flagOnGround = true;
+          const incoming = Math.hypot(bodyA.velocity.x - bodyB.velocity.x, bodyA.velocity.y - bodyB.velocity.y);
+          const projectileHit = ball && (bodyA === ball || bodyB === ball);
+          const other = bodyA === ball ? bodyB : bodyA;
+          if (projectileHit && other === canopy) {
+            const direction = ball.position.x < umbrella.x ? -1 : 1;
+            Body.setVelocity(ball, { x: direction * clamp(incoming * .59, 7, 23), y: -clamp(incoming * .55, 9, 19) });
+            umbrellaBounce = time + .65;
+            crabCheers = time + .85;
+            burst('star', ball.position.x, ball.position.y, 16);
+            play('boing');
+          } else if (projectileHit && other.collisionFilter.category === castleMask) {
+            if (incoming < 3) continue;
+            burst('sand', ball.position.x + ballRadius * .65, ball.position.y, clamp(Math.round(incoming * 1.7), 12, 55));
+            if (incoming > 10) {
+              burst('star', ball.position.x + ballRadius, ball.position.y, Math.round(incoming * .38));
+              shake = Math.max(shake, clamp(incoming / 5, 2, 8));
+              crabCheers = time + .8;
+            }
+            crunch(incoming);
+          } else if ((bodyA === ground || bodyB === ground) && incoming > 5.5) {
+            const falling = bodyA === ground ? bodyB : bodyA;
+            burst('sand', falling.position.x, groundY - 2, clamp(Math.round(incoming), 6, 25));
+            crunch(incoming * .66);
+          }
+        }
+      });
+
+      function crunch(force) {
+        if (time - impactAt < .070) return;
+        impactAt = time;
+        play('sand', clamp(force / 22, .25, 1));
+      }
+
+      function updatePhysics() {
+        time += step / 1000;
+        Engine.update(engine, step);
+        if (ball) {
+          const { x, y } = ball.position;
+          if (x + ballRadius > waterX + 10 && y + ballRadius > waterY && y < groundY + 75) {
+            burst('splash', clamp(x, waterX, width + 15), waterY, 42);
+            play('splash');
+            crabCheers = time + 1;
+            scheduleBall(true);
+          } else if (x > width + 75 || x < -85 || y > groundY + 140 || y < -360) {
+            scheduleBall(true);
+          } else {
+            const speed = Body.getSpeed(ball);
+            if (speed < 8 && y > groundY - ballRadius - 2 && x < waterX) {
+              Body.setVelocity(ball, { x: ball.velocity.x * .987, y: ball.velocity.y });
+              Body.setAngularVelocity(ball, ball.angularVelocity * .987);
+            }
+            slowFor = speed < 2.6 ? slowFor + step / 1000 : 0;
+            if (slowFor >= .27 || time - firedAt > 12) scheduleBall();
+          }
+        }
+        if (time >= winAt) {
+          resetCelebration();
+        } else if (winAt === Infinity) {
+          const fallen = pieces.filter(({ body, startHeight }) => groundY - sandPart(body).position.y <= startHeight * .5).length;
+          if (hasPlayed && (flagOnGround || fallen >= Math.ceil(pieces.length * .8))) celebrate();
+          if (time >= reloadAt && winAt === Infinity) loadBall();
+        }
+      }
+
+      function fit() {
+        const rect = canvas.getBoundingClientRect();
+        pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(rect.width * pixelRatio);
+        canvas.height = Math.round(rect.height * pixelRatio);
+        viewWidth = rect.width;
+        viewHeight = rect.height;
+        scale = Math.min(viewWidth / width, viewHeight / 570);
+        offsetX = (viewWidth - width * scale) / 2;
+        const extraHeight = viewHeight - 570 * scale;
+        offsetY = Math.max(0, extraHeight * .62);
+        const portrait = viewHeight > viewWidth;
+        hint.style.left = clamp(offsetX + (sling.x + (portrait ? 90 : 0)) * scale, 92, viewWidth - 92) + 'px';
+        hint.style.top = Math.min(viewHeight - 21, offsetY + (portrait ? 591 : 559) * scale) + 'px';
+        cancelPull();
+      }
+
+      function worldPoint(event) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: (event.clientX - rect.left - offsetX) / scale, y: (event.clientY - rect.top - offsetY) / scale };
+      }
+
+      function cancelPull() {
+        if (pointer === null) return;
+        const id = pointer.id;
+        pointer = null;
+        if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+        pull = { x: 0, y: 0 };
+        stopStretch();
+        if (!hasPlayed) hint.hidden = false;
+      }
+
+      canvas.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || !event.isPrimary || pointer || ball || reloadAt < Infinity || winAt < Infinity) return;
+        const point = worldPoint(event);
+        const touchRadius = Math.max(106, 52 / scale);
+        if (Math.hypot(point.x - sling.x, point.y - sling.y) > touchRadius) return;
+        pointer = { ...point, id: event.pointerId };
+        canvas.setPointerCapture(event.pointerId);
+        wakeAudio();
+        startStretch();
+        hint.hidden = true;
+      });
+
+      function movePull(event) {
+        const current = worldPoint(event);
+        const x = Math.min(0, current.x - pointer.x);
+        const y = clamp(current.y - pointer.y, -89, groundY - ballRadius - sling.y);
+        const ratio = Math.min(1, maxPull / (Math.hypot(x, y) || 1));
+        pull = { x: x * ratio, y: y * ratio };
+        if (stretchSound) {
+          const stretch = Math.hypot(pull.x, pull.y);
+          stretchSound.osc.frequency.setTargetAtTime(115 + stretch * 3.2, audio.currentTime, .04);
+          stretchSound.gain.gain.setTargetAtTime(.016 + stretch * .00029, audio.currentTime, .05);
+        }
+      }
+
+      canvas.addEventListener('pointermove', event => {
+        if (pointer?.id === event.pointerId) movePull(event);
+      });
+      canvas.addEventListener('pointerup', event => {
+        if (pointer?.id !== event.pointerId) return;
+        movePull(event);
+        pointer = null;
+        stopStretch();
+        launch();
+        if (!hasPlayed) hint.hidden = false;
+      });
+      function abandonDrag(event) {
+        if (pointer?.id !== event.pointerId) return;
+        cancelPull();
+      }
+      canvas.addEventListener('pointercancel', abandonDrag);
+      canvas.addEventListener('lostpointercapture', abandonDrag);
+      window.addEventListener('resize', fit);
+
+      let audio, noiseBuffer, stretchSound, muted = false;
+
+      function wakeAudio() {
+        if (muted) return;
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) return;
+        if (!audio) {
+          audio = new Audio();
+          noiseBuffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * .62), audio.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = random(-1, 1);
+        }
+        if (audio.state === 'suspended') audio.resume().catch(() => {});
+      }
+
+      function tone(from, to, start, duration, volume, type = 'sine') {
+        const osc = audio.createOscillator();
+        const amp = audio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(from, start);
+        osc.frequency.exponentialRampToValueAtTime(to, start + duration);
+        amp.gain.setValueAtTime(.001, start);
+        amp.gain.exponentialRampToValueAtTime(volume, start + .018);
+        amp.gain.exponentialRampToValueAtTime(.001, start + duration);
+        osc.connect(amp).connect(audio.destination);
+        osc.start(start);
+        osc.stop(start + duration);
+      }
+
+      function noise(from, to, start, duration, volume) {
+        const sample = audio.createBufferSource();
+        const filter = audio.createBiquadFilter();
+        const amp = audio.createGain();
+        sample.buffer = noiseBuffer;
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(from, start);
+        filter.frequency.exponentialRampToValueAtTime(to, start + duration);
+        amp.gain.setValueAtTime(.001, start);
+        amp.gain.exponentialRampToValueAtTime(volume, start + .015);
+        amp.gain.exponentialRampToValueAtTime(.001, start + duration);
+        sample.connect(filter).connect(amp).connect(audio.destination);
+        sample.start(start);
+        sample.stop(start + duration);
+      }
+
+      function startStretch() {
+        if (!audio || muted) return;
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = 115;
+        gain.gain.value = .008;
+        osc.connect(gain).connect(audio.destination);
+        osc.start();
+        stretchSound = { osc, gain };
+      }
+
+      function stopStretch() {
+        if (!stretchSound) return;
+        stretchSound.gain.gain.setTargetAtTime(.001, audio.currentTime, .018);
+        stretchSound.osc.stop(audio.currentTime + .095);
+        stretchSound = null;
+      }
+
+      function play(effect, force = 1) {
+        if (!audio || muted) return;
+        const now = audio.currentTime;
+        switch (effect) {
+          case 'launch':
+            noise(380, 2080, now, .24, .24);
+            tone(255, 104, now, .15, .12, 'triangle');
+            break;
+          case 'sand':
+            noise(1150, 195, now, .21, .29 * force);
+            noise(2890, 430, now + .045, .12, .13 * force);
+            tone(103, 55, now, .13, .14 * force, 'triangle');
+            break;
+          case 'splash':
+            noise(2470, 380, now, .42, .24);
+            tone(640, 159, now + .06, .20, .09);
+            tone(355, 167, now + .14, .25, .075);
+            break;
+          case 'boing':
+            tone(154, 505, now, .097, .18, 'triangle');
+            tone(490, 138, now + .083, .31, .12, 'triangle');
+            break;
+          case 'victory':
+            [523.25, 659.25, 783.99, 1046.5].forEach((note, i) => {
+              const start = now + i * .12;
+              tone(note, note, start, i === 3 ? .49 : .21, .15, 'triangle');
+              tone(note * 2, note * 2, start, .20, .027);
+            });
+            tone(523.25, 523.25, now + .36, .51, .08, 'triangle');
+            break;
+        }
+      }
+
+      soundButton.addEventListener('click', () => {
+        muted = !muted;
+        if (muted) stopStretch();
+        else wakeAudio();
+        soundButton.textContent = muted ? '🔇' : '🔊';
+        soundButton.setAttribute('aria-label', muted ? 'Unmute sounds' : 'Mute sounds');
+      });
+
+      function burst(kind, x, y, count) {
+        if (particles.length >= 450) return;
+        const colors = kind === 'sand' ? ['#d58742', '#efb763', '#fff0b4', '#b36d37']
+          : kind === 'splash' ? ['#e7fffb', '#85e9f1', '#22b8d7']
+          : kind === 'confetti' ? confettiColors : ['#fff8d6', '#ffbc3d', '#fffdf1'];
+        if (reducedMotion.matches) count = Math.ceil(count * .55);
+        for (let i = 0; i < count; i++) {
+          const duration = kind === 'confetti' ? random(1.3, 3) : random(.34, .86);
+          particles.push({
+            kind, x, y,
+            vx: random(-1, 1) * (kind === 'confetti' ? 580 : kind === 'splash' ? 195 : 260),
+            vy: -random(32, kind === 'splash' ? 335 : 390),
+            size: kind === 'sand' ? random(1.6, 5) : random(3, 9),
+            color: colors[i % colors.length], duration, life: duration,
+            angle: random(0, Math.PI * 2), spin: random(-7, 7),
+          });
+        }
+      }
+
+      function drawParticles(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 1 - dt * .72;
+          p.vy += (p.kind === 'confetti' ? 365 : 530) * dt;
+          p.angle += p.spin * dt;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          ctx.globalAlpha = Math.min(1, p.life / .28);
+          ctx.fillStyle = p.color;
+          if (p.kind === 'star' || (p.kind === 'confetti' && i % 9 === 0)) star(0, 0, p.size);
+          else if (p.kind === 'confetti') ctx.fillRect(-p.size / 2, -p.size, p.size, p.size * 1.55);
+          else ellipse(0, 0, p.size, p.kind === 'splash' ? p.size * 1.5 : p.size * .75, p.color);
+          ctx.restore();
+        }
+      }
+
+      function ellipse(x, y, w, h, fill) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, w, h, 0, 0, Math.PI * 2);
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+
+      function path(commands, fill, stroke, weight = 1) {
+        const shape = new Path2D(commands);
+        if (fill) { ctx.fillStyle = fill; ctx.fill(shape); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = weight; ctx.stroke(shape); }
+      }
+
+      function star(x, y, radius, inner = .44, points = 5) {
+        ctx.beginPath();
+        for (let i = 0; i < points * 2; i++) {
+          const angle = -Math.PI / 2 + i * Math.PI / points;
+          const r = i % 2 ? inner * radius : radius;
+          ctx.lineTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function gradient(y0, y1, top, bottom) {
+        const fill = ctx.createLinearGradient(0, y0, 0, y1);
+        fill.addColorStop(0, top);
+        fill.addColorStop(1, bottom);
+        return fill;
+      }
+
+      function cloud(x, y, size) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(size, size);
+        path('M-87 12Q-100-9-67-11Q-62-41-34-36Q-19-68 12-51Q31-48 38-24Q64-34 74-8Q107-7 93 13Q75 29-62 24Q-81 23-87 12Z', '#fff9e9');
+        path('M-87 12Q-64 22-4 18Q71 18 94 9Q93 27 23 27L-65 25Q-84 23-87 12Z', '#dcf3fa');
+        ctx.restore();
+      }
+
+      function scenery() {
+        const left = -offsetX / scale;
+        const right = (viewWidth - offsetX) / scale;
+        const top = -offsetY / scale;
+        const bottom = (viewHeight - offsetY) / scale;
+        ctx.fillStyle = gradient(top, 290, '#75d3f6', '#c4f5f4');
+        ctx.fillRect(left - 12, top - 12, right - left + 24, 310 - top);
+
+        const sunY = 111 + top * .56;
+        const sun = ctx.createRadialGradient(794, sunY, 42, 794, sunY, 92);
+        sun.addColorStop(0, '#ffe991a8');
+        sun.addColorStop(1, '#ffe99100');
+        ellipse(794, sunY, 92, 92, sun);
+        ellipse(794, sunY, 48, 48, '#fff3b3');
+        ellipse(794, sunY, 39, 39, '#ffdc6b');
+        cloud(274 + Math.sin(time * .18) * 18, 152 + top * .4, .89);
+        cloud(502 + Math.sin(time * .14 + 1) * 22, 92 + top * .28, .54);
+        cloud(952 + Math.sin(time * .20 + 2) * 15, 172 + top * .23, .65);
+        path('M334 187q8-11 19 1q10-11 19-1m31 15q6-8 13 0q7-8 13-1', null, '#52829c', 2.5);
+        path('M0 258Q44 239 70 237Q117 233 156 251Q197 252 224 264H0Z', '#83b9b9');
+        path('M582 263Q646 251 666 236Q693 213 716 219Q740 220 767 244Q808 237 851 260Z', '#76b4b1');
+        path('M617 261Q655 253 690 251Q721 249 749 256L823 264Z', '#b0d7c6');
+
+        ctx.fillStyle = gradient(254, 545, '#47b9d1', '#17aebe');
+        ctx.fillRect(left - 12, 255, right - left + 24, Math.max(330, bottom - 248));
+        path('M-1000 293C170 272 314 307 484 286S819 263 2000 293V475H-1000Z', '#53c9d8');
+        path('M-1000 355C170 321 340 353 538 334S861 328 2000 346V515H-1000Z', '#39c2cb');
+        path('M-1000 419C250 378 409 413 610 382S861 375 2000 405V565H-1000Z', '#30b9c9');
+        path('M-1000 505C330 461 550 501 835 466S1010 437 2000 483V2100H-1000Z', '#19aabf');
+
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 38; i++) {
+          const y = 273 + (i * 43 % 245);
+          const x = (i * 151 % 1110) - 25 + Math.sin(time * .65 + i) * 19;
+          const length = 11 + (i * 17 % 66);
+          ctx.globalAlpha = .28 + .10 * Math.sin(time * 1.1 + i);
+          path('M' + x + ' ' + y + 'q' + length / 2 + ' -5 ' + length + ' 0', null, '#e1fff7', 1.8);
+        }
+        ctx.globalAlpha = 1;
+
+        const beach = 'M-5000 428C-100 434 133 390 374 414S699 399 847 426C909 437 946 462 938 493C930 523 974 541 1024 561C1071 580 1103 619 1132 665L1500 3100H-5000Z';
+        ctx.save();
+        ctx.translate(4, -9);
+        path(beach, '#d7fff1');
+        ctx.translate(-1, 5);
+        path(beach, '#83e7df');
+        ctx.restore();
+        path(beach, gradient(395, Math.max(630, bottom), '#ffe5a7', '#f1bb70'));
+        ctx.save();
+        ctx.clip(new Path2D(beach));
+        path('M-1000 448Q147 441 276 436T542 459Q688 481 832 441Q922 448 941 506L1080 623Q794 545 615 553T240 544L-1000 583Z', '#f7cb81');
+        path('M-900 547Q122 521 333 550T724 550Q951 536 1160 658L1500 2600H-900Z', '#ffda93');
+        path('M-400 500Q276 502 446 500T936 500', null, '#b9794834', 2);
+        for (const { dots, color } of sandTexture) {
+          ctx.fillStyle = color;
+          ctx.fill(dots);
+        }
+        ctx.restore();
+        shell(398, 539, -.25, .8);
+        shell(821, 545, .18, .64);
+        shell(230, 565, .25, .54);
+        ctx.save();
+        ctx.translate(931, 558);
+        ctx.rotate(.43);
+        ctx.fillStyle = '#e88b58';
+        star(0, 2, 19, .56);
+        ctx.fillStyle = '#ffae70';
+        star(0, 0, 17, .56);
+        ellipse(0, 0, 2.5, 2.5, '#ffe1a3');
+        ctx.restore();
+      }
+
+      function shell(x, y, angle, size) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.scale(size, size);
+        path('M0 10Q-10 9-17-1Q-20-10-12-10Q-10-18-3-15Q3-19 8-13Q17-15 18-6Q16 4 0 10Z', '#f5ad91', '#d18b68', 1.5);
+        path('M0 7l-12-12M0 7l-5-17M0 7l4-17M0 7l10-11', null, '#ffe2b7', 2.3);
+        ctx.restore();
+      }
+
+      function drawUmbrella() {
+        ctx.save();
+        ctx.translate(umbrella.x, umbrella.y);
+        const sway = Math.max(0, umbrellaBounce - time);
+        const wiggle = Math.sin(sway * 29) * sway * 13;
+        ellipse(-11, 150, 44, 6, '#aa79504a');
+        path('M-11 149L3 6', null, '#8b6550', 7);
+        path('M-13 148L1 7', null, '#f4d0a6', 3);
+        ctx.save();
+        ctx.rotate(-.13 + wiggle * .019);
+        path('M-57 14Q-41-29 0-30Q39-28 57 14Q47 27 29 17Q13 30 0 18Q-16 29-29 17Q-44 24-57 14Z', '#874b89', '#874b89', 5);
+        path('M-57 12Q-40-29 0-30Q-18-16-29 15Q-44 23-57 12Z', '#f26683');
+        path('M-29 15Q-18-16 0-30Q-5-12 0 16Q-15 27-29 15Z', '#fff3da');
+        path('M0 16Q-5-12 0-30Q20-17 29 15Q14 27 0 16Z', '#f26b9c');
+        path('M29 15Q20-17 0-30Q39-28 57 12Q47 25 29 15Z', '#fff3da');
+        path('M-49 2Q-34-24-9-26', null, '#ff9db2', 3);
+        ellipse(0, -30, 5, 5, '#ad527c');
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function drawCrab() {
+        ctx.save();
+        ctx.translate(56, 539);
+        ellipse(0, 13, 35, 7, '#c58a4857');
+        const cheering = crabCheers > time;
+        ctx.translate(0, cheering ? -Math.abs(Math.sin(time * 13)) * 14 : Math.sin(time * 4) * 2);
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.scale(side, 1);
+          path('M16 3q18-1 18 12M15 7q11 1 11 13M12 9q7 2 6 13', null, '#bd4939', 4);
+          path('M19-4Q31-1 35-18', null, '#e45643', 7);
+          ctx.translate(34, -18);
+          ctx.rotate((cheering ? .55 : .13) * Math.sin(time * (cheering ? 12 : 4)));
+          path('M-4 6Q-15-2-9-15Q-4-20-1-8Q0-6 2-9L5-18Q15-13 13-4Q11 8-4 6Z', '#f36b4e', '#b84236', 2.3);
+          path('M-7 0Q-10-5-7-10', null, '#ff9b72', 2);
+          ctx.restore();
+        }
+        ellipse(0, 0, 27, 16, '#be4939');
+        ellipse(0, -3, 26, 13, '#ff7554');
+        for (const x of [-10, 10]) {
+          path('M' + x + '-12v-8', null, '#d34d3d', 4);
+          const blink = Math.sin(time * 1.37) > .991;
+          ellipse(x, -22, 6.7, blink ? 1.7 : 8, '#fff6df');
+          if (!blink) ellipse(x + 2, -21.2, 2.8, 4.2, '#183d4e');
+        }
+        path(cheering ? 'M-7-1Q0 3 7-1Q5 10 0 9Q-6 8-7-1Z' : 'M-6 1Q0 7 6 1', cheering ? '#923c38' : null, '#923c38', 1.5);
+        ellipse(-14, 0, 4, 2, '#ffa18a');
+        ellipse(14, 0, 4, 2, '#ffa18a');
+        ctx.restore();
+      }
+
+      function sandPart(body) { return body.parts[1] ?? body; }
+
+      function drawPiece({ body, w, h, kind, color, grains }) {
+        const { x, y } = sandPart(body).position;
+        const [light, dark, edge] = sandColors[color];
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(body.angle);
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, kind === 'turret' ? 7 : 3);
+        ctx.fillStyle = kind === 'wood' ? gradient(-h / 2, h / 2, '#dfa36c', '#a96943') : gradient(-h / 2, h / 2, light, dark);
+        ctx.fill();
+        ctx.strokeStyle = kind === 'wood' ? '#965a3b' : edge;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        if (kind === 'wood') {
+          path('M' + (-w / 2 + 5) + ' -3Q0-7 ' + (w / 2 - 7) + ' -2M' + (-w / 2 + 9) + ' 3Q0 1 ' + (w / 2 - 9) + ' 4', null, '#8d503c78', 1.4);
+          ellipse(w * .25, 1, 7, 2.3, '#88513a93');
+          ellipse(-w * .27, -2, 5, 1.6, '#f0be89');
+        } else {
+          const upper = -h / 2;
+          if (kind === 'turret') {
+            ellipse(-w * .27, 1, w * .12, h * .37, '#fff0b86f');
+            ellipse(0, upper + 7, w / 2 - 2, 7, '#d69852');
+            ellipse(0, upper + 5.5, w / 2 - 3, 5.5, '#ffe6a5');
+            path('M' + (7 - w / 2) + ' ' + (h / 2 - 5) + 'Q0 ' + (h / 2 + 2) + ' ' + (w / 2 - 7) + ' ' + (h / 2 - 5), null, '#c4894d6e', 1.5);
+            for (let i = -1; i <= 1; i++) {
+              const offset = w * .29 * i;
+              ctx.fillStyle = '#fff0bd';
+              ctx.beginPath();
+              ctx.roundRect(offset - 5, upper + 1, 10, 9, 2);
+              ctx.fill();
+              ctx.fillStyle = '#e2a35a';
+              ctx.fillRect(offset - 4, upper + 9, 8, 2);
+            }
+            path('M-6 ' + (h * .20) + 'v-9a6 6 0 0 1 12 0v9Z', '#c3874c');
+          } else {
+            path('M' + (-w / 2 + 5) + ' ' + (upper + 5) + 'h' + (w - 10), null, '#fff1bb', 3);
+            path('M' + (-w / 2 + 5) + ' ' + (h / 2 - 4) + 'h' + (w - 10), null, '#cc914c66', 2);
+            if (h > 49 && w >= 60) {
+              path('M-9 ' + (h / 2 - 1) + 'v-14a9 9 0 0 1 18 0v14Z', '#bc854c');
+              path('M-6 ' + (h / 2 - 1) + 'v-12a6 6 0 0 1 12 0v12Z', '#a87245');
+            }
+          }
+          grains.forEach(({ x, y, r }, i) => ellipse(x, y, r, r * .8, i % 2 ? '#c88c485e' : '#fff3bd9e'));
+        }
+        ctx.restore();
+      }
+
+      function drawFlag() {
+        ctx.save();
+        ctx.translate(flag.position.x, flag.position.y);
+        ctx.rotate(flag.parent.angle);
+        path('M0 23V-23', null, '#75473a', 5.5);
+        path('M-1 22v-45', null, '#c38c5d', 1.7);
+        const ripple = Math.sin(time * 7) * 4;
+        path('M2-21Q15-28 25-22Q36 ' + (-17 + ripple) + ' 49-24Q43-11 48-5Q36 ' + (2 + ripple) + ' 24-5Q12-10 2-3Z', '#f44341', '#af3431', 1.7);
+        path('M7-20Q16-23 23-20', null, '#ff9281', 2);
+        ellipse(0, -24, 4, 4, '#ffd269');
+        ctx.restore();
+      }
+
+      function drawTrajectory() {
+        if (!pointer || Math.hypot(pull.x, pull.y) < 10) return;
+        const start = { x: sling.x + pull.x, y: sling.y + pull.y };
+        const position = { ...start };
+        const velocity = launchVelocity();
+        const solids = [...pieces.map(piece => piece.body), canopy];
+        for (let i = 1; i < 160; i++) {
+          velocity.x *= 1 - airFriction * .5;
+          velocity.y = velocity.y * (1 - airFriction * .5) + engine.gravity.y * engine.gravity.scale * step * step * 2;
+          position.x += velocity.x * .5;
+          position.y += velocity.y * .5;
+          if (position.x < 0 || position.x > width || (position.x > waterX ? position.y > waterY : position.y > groundY - ballRadius)) break;
+          if (solids.some(({ bounds }) => position.x > bounds.min.x - 12 && position.x < bounds.max.x + 12
+            && position.y > bounds.min.y - 12 && position.y < bounds.max.y + 12)) break;
+          if (i % 5 === 0) {
+            const radius = Math.max(3, 7 - i * .037);
+            ellipse(position.x, position.y, radius + 1.55, radius + 1.55, '#155575bc');
+            ellipse(position.x, position.y, radius, radius, '#fff7d1');
+          }
+        }
+      }
+
+      function drawBall(x, y, angle = 0, size = 1) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.scale(size, size);
+        const r = ballRadius;
+        for (let i = 0; i < ballColors.length; i++) {
+          const a = i * Math.PI / 3;
+          const b = a + Math.PI / 3;
+          ctx.beginPath();
+          ctx.moveTo(-6, -5);
+          ctx.quadraticCurveTo(Math.cos(a + .35) * r * .52, Math.sin(a + .35) * r * .52, Math.cos(a) * r, Math.sin(a) * r);
+          ctx.arc(0, 0, r, a, b);
+          ctx.quadraticCurveTo(Math.cos(b + .35) * r * .52, Math.sin(b + .35) * r * .52, -6, -5);
+          ctx.fillStyle = ballColors[i];
+          ctx.fill();
+        }
+        const shine = ctx.createRadialGradient(-12, -15, 1, 2, 4, 33);
+        shine.addColorStop(0, '#ffffff79');
+        shine.addColorStop(.52, '#fff6d600');
+        shine.addColorStop(1, '#173f575d');
+        ellipse(0, 0, r, r, shine);
+        ctx.strokeStyle = '#1f5a70';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ellipse(-6, -5, 5.5, 5.5, '#fff9e8');
+        ctx.restore();
+      }
+
+      function slingArm(front) {
+        const side = front ? 1 : -1;
+        const x = sling.x + side * 23;
+        if (!front) ellipse(sling.x + 4, groundY + 1, 37, 7, '#a776414f');
+        const stem = 'M' + (sling.x + side * 2) + ' 498Q' + (sling.x + side * 4) + ' 462 ' + (sling.x + side * 15) + ' 445L' + x + ' 407';
+        path(stem, null, '#764b40', front ? 20 : 19);
+        path(stem, null, front ? '#c48955' : '#aa6e47', front ? 15 : 14);
+        path('M' + (x - 3) + ' 409l' + (-side * 8) + ' 33', null, front ? '#f5c087' : '#cc915a', 3);
+        ellipse(x, 413, 10, 6, '#834839');
+        path('M' + (x - 8) + ' 412h16m-16 5h16', null, '#e5a56b', 2);
+      }
+
+      function band(x, y, front) {
+        const forkX = sling.x + (front ? 23 : -23);
+        const curve = 'M' + forkX + ' 415Q' + (x + (front ? 3 : -7)) + ' ' + (y + 6) + ' ' + (x + (front ? 7 : -7)) + ' ' + (y + 9);
+        path(curve, null, '#6d403c', 10);
+        path(curve, null, front ? '#ed7950' : '#cb634b', 6.5);
+      }
+
+      function drawSlingshot() {
+        const loaded = !ball && reloadAt === Infinity;
+        let x = sling.x + pull.x;
+        let y = sling.y + pull.y;
+        let size = 1;
+        if (loaded && !pointer) {
+          const age = time - readyAt;
+          if (age < .31) {
+            const fall = age / .31;
+            y -= 92 * (1 - fall * fall);
+            size = .66 + fall * .38;
+          } else if (age < .67) {
+            const bounce = (age - .31) / .36;
+            y -= Math.sin(bounce * Math.PI * 2) * 15 * (1 - bounce);
+            size = 1 + .10 * Math.sin(bounce * Math.PI * 2) * (1 - bounce);
+          }
+        }
+        if (!hasPlayed && !pointer && time - readyAt > .69) {
+          ctx.globalAlpha = .7 + Math.sin(time * 4) * .2;
+          path('M113 413q-13 3-30 12m6-11l-9 12l14 3', null, '#fff9e1', 5);
+          path('M114 413q-14 3-30 12m5-10l-8 11l13 3', null, '#2b7292', 2.2);
+          ctx.globalAlpha = 1;
+        }
+        slingArm(false);
+        if (loaded && (pointer || time - readyAt >= .30)) band(x, y, false);
+        if (loaded) drawBall(x, y, pull.x * .007 - .14, size);
+        if (loaded && (pointer || time - readyAt >= .30)) band(x, y, true);
+        else path('M142 415Q165 430 185 415', null, '#b1604c', 7);
+        slingArm(true);
+      }
+
+      function draw(dt) {
+        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        ctx.translate(offsetX, offsetY);
+        ctx.scale(scale, scale);
+        ctx.save();
+        if (!reducedMotion.matches && shake > .15) ctx.translate(random(-shake, shake), random(-shake, shake) * .62);
+        shake *= Math.pow(.79, dt * 60);
+        scenery();
+        drawUmbrella();
+        for (const { body, w } of pieces) {
+          const { x, y } = body.position;
+          if (x < waterX) ellipse(x, groundY + 2, w * .58, 4, 'rgba(134,81,39,' + clamp(.23 - (groundY - y) * .0014, 0, .17) + ')');
+        }
+        if (ball && ball.position.x < waterX) {
+          ellipse(ball.position.x, groundY + 2, 25, 5, 'rgba(134,81,39,' + clamp(.26 - (groundY - ball.position.y) * .0014, 0, .21) + ')');
+        }
+        drawTrajectory();
+        pieces.forEach(drawPiece);
+        drawFlag();
+        drawSlingshot();
+        if (ball) drawBall(ball.position.x, ball.position.y, ball.angle);
+        drawCrab();
+        drawParticles(dt);
+        ctx.restore();
+      }
+
+      Composite.add(world, [ground, seabed, canopy]);
+      newCastle();
+      loadBall();
+      fit();
+      let previous = performance.now();
+      let accumulator = 0;
+      function frame(now) {
+        const elapsed = clamp(now - previous, 0, 50);
+        previous = now;
+        accumulator += elapsed;
+        while (accumulator >= step) {
+          accumulator -= step;
+          updatePhysics();
+        }
+        draw(elapsed / 1000);
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

@@ -19,6 +19,7 @@ const fixedExpectedEntries = [
   'monkey-banana.html',
   'mouse-adventure.html',
   'robot-factory.html',
+  'sandcastle-smash.html',
   'train-tracks.html',
   'valley-explorer.html',
   'classic/index.html',
