@@ -1,4 +1,5 @@
 const games = [
+  { id: 'the-lost-kite', title: 'The Lost Kite', category: 'Adventures', icon: '🪁', color: '#c98267', description: 'Draw the wind and bring Grandad’s kite home.' },
   { id: 'cloud-hopper', title: 'Cloud Hopper', category: 'Jump & Run', icon: '🐤', color: '#7cbae1', description: 'Bounce from cloud to cloud and catch the stars.' },
   { id: 'bubble-slide', title: 'Bubble Slide', category: 'Jump & Run', icon: '🫧', color: '#70bdd4', description: 'Hop over pebbles and catch shiny raindrops.' },
   { id: 'railway-workshop', title: 'Railway Workshop', category: 'Build & Play', icon: '🚂', color: '#ec814e', description: 'Build a track and guide your little train home.' },
