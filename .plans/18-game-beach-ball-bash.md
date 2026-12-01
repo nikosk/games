@@ -1,6 +1,6 @@
-# Sandcastle Smash
+# Beach Ball Bash
 
-**Game ID:** `sandcastle-smash`
+**Game ID:** `beach-ball-bash`
 **Genre:** physics fling (slingshot) — action version of the adventure idea.
 
 ## Idea

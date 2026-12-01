@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SandcastleSmashScene } from './scenes/SandcastleSmashScene';
+import { BeachBallBashScene } from './scenes/BeachBallBashScene';
 
 export const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -7,7 +7,7 @@ export const game = new Phaser.Game({
   width: window.innerWidth,
   height: window.innerHeight,
   backgroundColor: '#8fd3ee',
-  scene: [SandcastleSmashScene],
+  scene: [BeachBallBashScene],
   scale: {
     mode: Phaser.Scale.RESIZE,
     autoCenter: Phaser.Scale.NO_CENTER,

@@ -12,7 +12,7 @@ const GRAVITY = 1500;
 const BLOCK_TEXTURE = 'block';
 const BALL_TEXTURE = 'ball';
 
-export class SandcastleSmashScene extends Phaser.Scene {
+export class BeachBallBashScene extends Phaser.Scene {
   private ball!: Phaser.Physics.Arcade.Image;
   private ballBody!: Phaser.Physics.Arcade.Body;
   private blocksGroup!: Phaser.Physics.Arcade.Group;
@@ -37,7 +37,7 @@ export class SandcastleSmashScene extends Phaser.Scene {
   private lastKnockAt = 0;
 
   constructor() {
-    super('SandcastleSmash');
+    super('BeachBallBash');
   }
 
   create(): void {
@@ -62,7 +62,7 @@ export class SandcastleSmashScene extends Phaser.Scene {
     this.drawSeal(this.launchX, this.groundY - 34);
 
     const level = LEVELS[0];
-    if (!level) throw new Error('Sandcastle Smash needs at least one level');
+    if (!level) throw new Error('Beach Ball Bash needs at least one level');
     const baseX = Math.round(width * 0.72);
     this.blocksGroup = this.physics.add.group();
     this.blocks = level.blocks.map((spec) => {

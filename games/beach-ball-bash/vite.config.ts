@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: '/games/sandcastle-smash/',
+  base: '/games/beach-ball-bash/',
   build: {
     outDir: 'dist',
     emptyOutDir: true,
