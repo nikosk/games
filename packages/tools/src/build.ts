@@ -146,8 +146,6 @@ async function build(): Promise<void> {
         await copy(`${directory.destination}/${source}`);
       }
     }
-    await copy('classic/little-chef-kitchen', 'classic/little-chef-kitchen');
-
     await buildWorkspaceGames();
     await buildClassicCheeseHeist();
     await buildCritterTactics();

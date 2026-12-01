@@ -1,6 +1,6 @@
 # Game ideas by category
 
-Ideas for new games, grouped by genre. Build them in the order listed, starting with Cloud Hopper. Each release should be polished, fully playable, and have enough levels or content to stay interesting. The brief notes below describe possible starting mechanics, not limits on the finished games.
+Ideas for new games, grouped by genre. Build them in the order listed. Each release should be polished, fully playable, and have enough levels or content to stay interesting. The brief notes below describe possible starting mechanics, not limits on the finished games.
 
 References seen in the wild: match-3 and merge puzzles (Candy Crush, Royal Match, Block Blast, Merge Mansion), physics puzzles (Angry Birds, Cut the Rope, Peggle), hyper-casual one-tap games (Flappy Bird, Crossy Road, Subway Surfers, Hole.io), hidden object games (Mystery Case Files, Hidden Folks, Find the Cat), tower defense (Plants vs. Zombies, Bloons), pet and life sims (My Talking series, Pou, Township, Toca Boca), point-and-click adventures (Pajama Sam, Freddi Fish, Samorost), board and card adaptations (chess, checkers, Snakes & Ladders, Uno, solitaire), rhythm and party games (Guitar Hero, Just Dance, Mario Party, WarioWare), racing (Mario Kart, Hill Climb Racing), and word or trivia games (Wordle, Bookworm, Kahoot).
 
@@ -17,8 +17,6 @@ References seen in the wild: match-3 and merge puzzles (Candy Crush, Royal Match
 
 Popular as: Super Mario, Sonic, Crossy Road, Subway Surfers.
 
-- **Cloud Hopper** — Bounce between clouds to reach a star at the top. Teaches timing and judging distance. First version: one screen, five clouds, no hazards.
-- **Bubble Slide** — Ride a bubble down a gentle hill, tap to hop over pebbles, collect raindrops. Teaches reaction timing and control. Like Hill Climb but without fuel or falls.
 - **Rooftop Dash** — Run and jump across rooftops, tap a chimney to ring it. Teaches momentum and planning a short route. Like Crossy Road but slower and safer.
 
 ## Physics and catapult puzzles
@@ -58,7 +56,6 @@ Popular as: My Talking Angela, Pou, Township, Gardenscapes, Overcooked, Toca Boc
 
 Popular as: Pajama Sam, Freddi Fish, Samorost, Machinarium, Kentucky Route Zero.
 
-- **The Lost Kite** — Three scenes (yard, beach, treetop); find the string, the tail, and the bow to rebuild a kite. Teaches observation, combining items, and a little story.
 - **Toybox Mystery** — Something is missing from the toybox; click clues around the room to find who borrowed it. Teaches narrative reasoning without any reading.
 - **Coco's Garden** — Water the right plants, wake the sleepy snail, open the gate for the butterfly. Teaches gentle cause and effect in a calm world. Close to the Coco's Lost Hat idea.
 

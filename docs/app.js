@@ -1,18 +1,13 @@
 const games = [
-  { id: 'the-lost-kite', title: 'The Lost Kite', category: 'Adventures', icon: '🪁', color: '#c98267', description: 'Draw the wind and bring Grandad’s kite home.' },
-  { id: 'cloud-hopper', title: 'Cloud Hopper', category: 'Jump & Run', icon: '🐤', color: '#7cbae1', description: 'Bounce from cloud to cloud and catch the stars.' },
-  { id: 'bubble-slide', title: 'Bubble Slide', category: 'Jump & Run', icon: '🫧', color: '#70bdd4', description: 'Hop over pebbles and catch shiny raindrops.' },
-  { id: 'railway-workshop', title: 'Railway Workshop', category: 'Build & Play', icon: '🚂', color: '#ec814e', description: 'Build a track and guide your little train home.' },
   { id: 'wild-pairs', title: 'Wild Pairs', category: 'Puzzles', icon: '🦊', color: '#6b9f70', description: 'Find matching meadow friends.' },
-  { id: 'canopy-caper', title: 'Canopy Caper', category: 'Adventures', icon: '🐵', color: '#84a151', description: 'Swing and climb through the jungle.' },
   { id: 'sparky-assembly', title: 'Sparky’s Assembly Line', category: 'Puzzles', icon: '🤖', color: '#7192c4', description: 'Help Sparky move the crate home.' },
   { id: 'cheese-heist', title: 'The Enchanted Toyshop', category: 'Adventures', icon: '🧸', color: '#ae7fb6', description: 'Find the stars in a magical toyshop.' },
   { id: 'bunnys-picnic', title: 'Bunny’s Picnic', category: 'Adventures', icon: '🐰', color: '#d99787', description: 'Help woodland friends get ready for a picnic.' },
   { id: 'bunny-3d', title: 'Pip & the Lost Colors', category: 'Adventures', icon: '🌈', color: '#86a2d8', description: 'Bring the colors back to the meadow.', path: 'bunny-3d/adventure.html' },
-  { id: 'little-chef-kitchen', title: 'Little Chef’s Kitchen', category: 'Build & Play', icon: '👩‍🍳', color: '#e4a15d', description: 'Cook something lovely in your own kitchen.' },
 ];
 
-const categories = ['All Games', 'Jump & Run', 'Adventures', 'Puzzles', 'Build & Play'];
+const categories = ['All Games', ...['Jump & Run', 'Adventures', 'Puzzles', 'Build & Play']
+  .filter((category) => games.some((game) => game.category === category))];
 const shelf = document.querySelector('#shelf');
 const player = document.querySelector('#player');
 const frame = document.querySelector('#game-frame');
