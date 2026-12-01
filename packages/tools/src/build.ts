@@ -15,7 +15,6 @@ const legacyFiles = [
   'monkey-banana.html',
   'mouse-adventure.html',
   'robot-factory.html',
-  'sandcastle-smash.html',
   'train-tracks.html',
   'valley-explorer.html',
 ] as const;
@@ -29,7 +28,7 @@ const legacyDirectories = [
   },
   {
     destination: 'classic',
-    sources: ['index.html', 'train-tracks.html', 'animal-memory.html', 'monkey-banana.html', 'robot-factory.html'],
+    sources: ['index.html', 'train-tracks.html', 'animal-memory.html', 'monkey-banana.html', 'robot-factory.html', 'sandcastle-smash.html'],
   },
 ] as const;
 
