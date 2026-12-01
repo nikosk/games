@@ -2,17 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Voyage } from '../src/voyage.ts';
 
-test('the boat needs different sail orientations for the crossing and the dock', () => {
-  const boat = new Voyage('harbor');
-  assert.equal(boat.draw(boat.demo).advance, undefined);
-  boat.tap(boat.sailPoint(), 0);
-  boat.apply(boat.draw(boat.demo), 0);
-  assert.equal(boat.step, 1);
-  assert.equal(boat.draw(boat.demo).advance, undefined);
-  boat.tap(boat.sailPoint(), 0);
-  assert.equal(boat.draw(boat.demo).finish, true);
-});
-
 test('a wrong chime resets the tune and the demonstrated order opens the gate', () => {
   const hill = new Voyage('hill');
   for (let i = 0; i < 2; i++) hill.apply(hill.draw(hill.demo), 0);

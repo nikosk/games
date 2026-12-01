@@ -1,5 +1,6 @@
 import { distance, pathLength, pointAlong, traceGust } from './wind';
 import type { Contact, Point } from './wind';
+import { HarborBoat, harborDock } from './harbor';
 
 export type VoyageScene = 'harbor' | 'hill' | 'flight';
 type VoyageArt = { boat: HTMLImageElement; tree: HTMLImageElement; frame: HTMLImageElement };
@@ -12,7 +13,6 @@ export type Move = {
   finish?: boolean;
 };
 
-const boats = [{ x: 370, y: 440 }, { x: 858, y: 440 }, { x: 858, y: 322 }] as const;
 const bells = [{ x: 430, y: 292 }, { x: 752, y: 292 }] as const;
 const flight = [
   [{ x: 338, y: 485 }, { x: 428, y: 270 }],
@@ -24,23 +24,29 @@ export const bellNotes = [659, 880] as const;
 
 export class Voyage {
   step = 0;
-  sail = 0;
+  readonly harbor: HarborBoat | undefined;
   pulse: { at: number; bell?: number } | undefined;
   lessonAt = -10000;
   movement: { route: Point[]; at: number } | undefined;
 
-  constructor(readonly scene: VoyageScene, private readonly art?: VoyageArt) {}
+  constructor(readonly scene: VoyageScene, private readonly art?: VoyageArt) {
+    if (scene === 'harbor') this.harbor = new HarborBoat();
+  }
 
   get instruction(): string {
-    if (this.scene === 'harbor') return this.step === 0 ? 'Turn the sail, then send the boat across' : 'Turn the sail toward the dock';
+    if (this.harbor) return 'Swipe beside the sail to push the boat to the blue patch';
     if (this.scene === 'hill') return 'Listen, then ring the chimes in the same order';
     return this.step === 0 ? 'Give the kite a lift' : 'Carry the kite around the tree';
   }
 
   get demo(): Point[] {
-    if (this.scene === 'harbor') {
-      const boat = boats[this.step]!;
-      return [{ x: boat.x - (this.step === 0 ? 168 : 0), y: boat.y + (this.step === 0 ? 0 : 140) }, boat];
+    if (this.harbor) {
+      const sail = this.harbor.sailPoint;
+      const aim = this.harbor.heading;
+      const length = Math.hypot(aim.x, aim.y) || 1;
+      const dx = aim.x / length;
+      const dy = aim.y / length;
+      return [{ x: sail.x - dx * 90, y: sail.y - dy * 90 }, { x: sail.x + dx * 85, y: sail.y + dy * 85 }];
     }
     if (this.scene === 'hill') {
       const bell = bells[bellOrder[this.step]!]!;
@@ -51,18 +57,13 @@ export class Voyage {
   }
 
   tap(point: Point, now: number): number | undefined {
-    if (this.scene === 'harbor' && distance(point, this.sailPoint()) < 112) {
-      this.sail = (this.sail + 1) % 4;
+    if (this.harbor && distance(point, this.harbor.sailPoint) < 112) {
+      this.harbor.turn();
       this.pulse = { at: now };
-      return 392 + this.sail * 52;
+      return this.harbor.sail === 'across' ? 392 : 523;
     }
     if (this.scene === 'hill' && distance(point, { x: 591, y: 457 }) < 76) this.lessonAt = now;
     return undefined;
-  }
-
-  sailPoint(): Point {
-    const boat = boats[this.step] ?? boats[2];
-    return { x: boat.x, y: boat.y - 35 };
   }
 
   private movementResult(to: Point[], trail: Point[], finish: boolean, message: string): Move {
@@ -70,20 +71,7 @@ export class Voyage {
   }
 
   draw(points: Point[]): Move {
-    if (this.scene === 'harbor') {
-      const boat = boats[this.step]!;
-      const hit = traceGust(points, this.sailPoint());
-      if (hit.kind !== 'ribbon') return { trail: hit.trail, message: 'Draw the wind into the sail' };
-      const from = points[0]!;
-      const end = points.at(-1)!;
-      const direction = Math.abs(end.x - from.x) > Math.abs(end.y - from.y)
-        ? (end.x > from.x ? 1 : 3)
-        : (end.y < from.y ? 2 : 0);
-      if (direction !== this.step + 1) return { trail: hit.trail, message: this.step === 0 ? 'Blow across the harbor' : 'Blow toward the dock' };
-      if (this.sail !== direction) return { trail: hit.trail, message: 'Tap the sail to turn it toward the dock', tone: 330 };
-      const destination = boats[this.step + 1]!;
-      return this.movementResult([boat, destination], hit.trail, this.step === 1, this.step === 0 ? 'Now head for the dock' : 'The boat brought back the kite’s patch!');
-    }
+    if (this.harbor) return { trail: points, message: this.instruction };
     if (this.scene === 'hill') {
       let best: { index: number; hit: Contact; length: number } | undefined;
       for (const [index, bell] of bells.entries()) {
@@ -100,10 +88,6 @@ export class Voyage {
     const hit = traceGust(points, route[1], this.step === 1 ? tree : undefined, route[0]);
     if (hit.kind === 'ribbon') return this.movementResult([route[0], ...hit.trail, route[1]], hit.trail, this.step === 1, this.step === 0 ? 'Now guide it above the tree' : 'Grandad can see it!');
     return { trail: hit.trail, message: hit.kind === 'blocked' ? 'Try curving up over the tree' : 'Start your gust near the kite' };
-  }
-
-  assist(): void {
-    if (this.scene === 'harbor') this.sail = this.step + 1;
   }
 
   apply(move: Move, now: number): void {
@@ -129,23 +113,33 @@ export class Voyage {
   }
 
   private drawHarbor(ctx: CanvasRenderingContext2D, time: number, reduced: boolean): void {
-    const end = boats[2];
-    if (this.step < 2) {
-      label(ctx, end.x, end.y - 20, '◆', '#92b8eb');
-      if (this.step === 0) {
-        ctx.save();
-        ctx.setLineDash([6, 12]);
-        ctx.strokeStyle = '#fff7b7b0';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(boats[1].x, boats[1].y);
-        ctx.lineTo(end.x, end.y);
-        ctx.stroke();
-        ctx.restore();
-      }
-      label(ctx, boats[this.step + 1]!.x, boats[this.step + 1]!.y + 22, '○', '#fff8d3');
+    const model = this.harbor!;
+    const boat = model.position;
+    if (!model.docked) {
+      const glow = reduced ? .7 : .68 + Math.sin(time / 330) * .19;
+      ctx.save();
+      ctx.globalAlpha = glow;
+      ctx.strokeStyle = '#fff3bd';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(harborDock.x, harborDock.y + 8, 41, 15, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      label(ctx, harborDock.x, harborDock.y - 12, '◆', '#92b8eb');
     }
-    const boat = this.position(time, boats[this.step] ?? end, reduced);
+    const speed = Math.hypot(model.velocity.x, model.velocity.y);
+    if (!reduced && speed > 16) {
+      const dx = model.velocity.x / speed;
+      const dy = model.velocity.y / speed;
+      ctx.strokeStyle = '#fffde68c';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 3; i++) {
+        const tail = 28 + i * 22;
+        ctx.beginPath();
+        ctx.ellipse(boat.x - dx * tail, boat.y - dy * tail + 14, 23 + i * 11, 6 + i * 2, Math.atan2(dy, dx), .3, Math.PI * 1.65);
+        ctx.stroke();
+      }
+    }
     const bob = reduced ? 0 : Math.sin(time / 330) * 3;
     ctx.save();
     ctx.translate(boat.x, boat.y + bob);
@@ -158,7 +152,7 @@ export class Voyage {
     if (hull?.naturalWidth) ctx.drawImage(hull, -78, -87, 156, 108);
     const sinceTap = time - (this.pulse?.at ?? -10000);
     const flutter = reduced || sinceTap > 460 ? 0 : Math.sin(sinceTap / 47) * (1 - sinceTap / 460) * 11;
-    const span = [18, 54, -18, -54][this.sail]! + flutter;
+    const span = (model.sail === 'across' ? 54 : -35) + flutter;
     const sail = ctx.createLinearGradient(-60, -74, 60, -20);
     sail.addColorStop(0, '#d6a971');
     sail.addColorStop(.52, '#fff0c1');
@@ -166,7 +160,8 @@ export class Voyage {
     ctx.fillStyle = sail;
     ctx.beginPath(); ctx.moveTo(3,-83); ctx.quadraticCurveTo(span * .66,-58,span,-21); ctx.lineTo(3,-21); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#cc7150'; ctx.lineWidth = 3; ctx.stroke();
-    label(ctx, -9, -112, ['↓','→','↑','←'][this.sail]!, '#fff3bb');
+    if (model.docked) label(ctx, 32, -25, '◆', '#92b8eb');
+    else label(ctx, -9, -112, model.sail === 'across' ? '↔' : '↕', '#fff3bb');
     ctx.restore();
   }
 

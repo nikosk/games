@@ -128,6 +128,8 @@ cd thegame && npm run build
 
 ## Working safely
 
-Before editing, check `git status --short` and read the relevant files and current diff. Do not overwrite, discard, move, reformat, or commit unrelated owner work. Do not create a commit unless the owner explicitly asks.
+Before editing, check `git status --short` and read the relevant files and current diff. Do not overwrite, discard, move, reformat, or commit unrelated owner work.
+
+Deploy requested game changes to GitHub Pages after checking them. Commit and push only the changes for the requested work, then verify the live link so the owner can play on the tablet. For work outside game deployments, create a commit only if the owner explicitly asks.
 
 That is enough process. Spend the rest of the effort making the games fun.

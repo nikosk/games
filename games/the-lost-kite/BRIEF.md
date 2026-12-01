@@ -4,7 +4,7 @@ A girl gives her grandfather a handmade kite on festival morning. When a gust st
 
 The garden starts with one forgiving swipe. At the gate, the same gesture must carry a little spiral of wind around a hedge. Both routes around it work. A first hint reveals the beginning of the path. Asking again shows the full path.
 
-At the harbor, turning a sail changes which direction the toy boat can move. It crosses the water, turns toward the dock, and retrieves the blue patch. The hilltop chimes demonstrate a tune by sound and motion. Playing it back opens the gate. The last flight starts with a lift and ends with a curved gust around the olive tree. Grandad and the girl fly the mended kite together.
+At the harbor, nearby swipes push the boat each time the finger moves. The boat coasts, and turning the sail makes it catch more wind along the other axis. Take any route to the blue patch by the dock. The hilltop chimes demonstrate a tune by sound and motion. Playing it back opens the gate. The last flight starts with a lift and ends with a curved gust around the olive tree. Grandad and the girl fly the mended kite together.
 
 On the tablet, watch whether a young player discovers that the sail turns when tapped and whether she looks for a way to replay the chimes. Those transitions are where the game first asks her to do something besides draw wind.
 

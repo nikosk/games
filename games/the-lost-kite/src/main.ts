@@ -45,7 +45,7 @@ let active: (typeof puzzles)[keyof typeof puzzles] | undefined;
 let voyage: Voyage | undefined;
 let arrivalAt = 0;
 let arrive: (() => void) | undefined;
-let drawing: { id: number; points: Point[] } | undefined;
+let drawing: { id: number; points: Point[]; length: number; pushed: boolean } | undefined;
 let gust: { contact: Contact; start: number; duration: number; length: number; move?: Move } | undefined;
 let freedAt: number | undefined;
 let shakeAt = -10000;
@@ -54,7 +54,10 @@ let idleAt = performance.now();
 let shows = 0;
 let mistakes = 0;
 let found = 0;
+let previousFrame = performance.now();
+let nextWindSound = 0;
 const saveKey = 'the-lost-kite-progress';
+const harborPreview = location.hash === '#harbor';
 let saved = load();
 
 function load(): number {
@@ -65,6 +68,7 @@ function load(): number {
 }
 
 function save(value: number): void {
+  if (harborPreview) return;
   saved = value;
   try { localStorage.setItem(saveKey, String(value)); } catch { /* Keep playing with session state. */ }
 }
@@ -131,6 +135,7 @@ function start(puzzle: 'fig' | 'hedge'): void {
   shakeAt = hintAt = -10000;
   idleAt = performance.now();
   prompt.textContent = active.instruction;
+  canvas.setAttribute('aria-label', 'Draw a gust of wind');
   canvas.focus({ preventScroll: true });
 }
 
@@ -160,6 +165,7 @@ function startVoyage(destination: VoyageScene): void {
   voyage = new Voyage(destination, voyageArt);
   active = undefined;
   drawing = gust = freedAt = arrive = undefined;
+  arrivalAt = 0;
   book.dataset.scene = scene;
   book.setAttribute('data-playing', '');
   story.hidden = restart.hidden = ribbons.hidden = true;
@@ -170,6 +176,8 @@ function startVoyage(destination: VoyageScene): void {
   shows = 0;
   canvas.focus({ preventScroll: true });
   if (destination === 'hill') listen();
+  if (destination === 'harbor') canvas.setAttribute('aria-label', 'Swipe beside the sail. With a keyboard, use arrow keys to push and Space to turn the sail.');
+  else canvas.setAttribute('aria-label', 'Draw a gust of wind');
 }
 
 function showEnding(): void {
@@ -199,21 +207,7 @@ function finishGust(now: number): void {
       arrivalAt = now + (reduced.matches ? 130 : 850);
     }
     if (move.finish) {
-      const location = voyage.scene;
-      arrivalAt = now + (reduced.matches ? 450 : 1300);
-      arrive = () => {
-        if (location === 'flight') { save(5); showEnding(); return; }
-        save(location === 'harbor' ? 3 : 4);
-        voyage = undefined;
-        book.removeAttribute('data-playing');
-        hint.hidden = prompt.hidden = true;
-        if (location === 'harbor') {
-          storyPage('The harbor', 'A patch of blue', 'The little boat pushed the blue patch out from under the dock. A bell rang above the village.', 'Climb the hill', () => startVoyage('hill'));
-        } else {
-          storyPage('The hilltop', 'The wind remembers', 'Through the gate, she found the kite. She set the ribbons and the blue patch back in place.', 'Fly the kite', () => startVoyage('flight'));
-        }
-        next.focus({ preventScroll: true });
-      };
+      finishVoyage(voyage.scene, now);
     }
     return;
   }
@@ -233,6 +227,23 @@ function finishGust(now: number): void {
     else prompt.textContent = active.instruction;
     if (mistakes === 2) hintAt = now;
   }
+}
+
+function finishVoyage(location: VoyageScene, now: number): void {
+  arrivalAt = now + (reduced.matches ? 450 : 1300);
+  arrive = () => {
+    if (location === 'flight') { save(5); showEnding(); return; }
+    save(location === 'harbor' ? 3 : 4);
+    voyage = undefined;
+    book.removeAttribute('data-playing');
+    hint.hidden = prompt.hidden = true;
+    if (location === 'harbor') {
+      storyPage('The harbor', 'A patch of blue', 'The little boat brought back the blue patch. A bell rang above the village.', 'Climb the hill', () => startVoyage('hill'));
+    } else {
+      storyPage('The hilltop', 'The wind remembers', 'Through the gate, she found the kite. She set the ribbons and the blue patch back in place.', 'Fly the kite', () => startVoyage('flight'));
+    }
+    next.focus({ preventScroll: true });
+  };
 }
 
 function release(points: Point[]): void {
@@ -255,47 +266,89 @@ canvas.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary || event.button !== 0 || drawing || (!active && !voyage) || gust || freedAt !== undefined || performance.now() < arrivalAt) return;
   sound.unlock();
   canvas.setPointerCapture(event.pointerId);
-  drawing = { id: event.pointerId, points: [pointer(event)] };
+  drawing = { id: event.pointerId, points: [pointer(event)], length: 0, pushed: false };
   idleAt = performance.now();
 });
+
+function extendDrawing(stroke: NonNullable<typeof drawing>, point: Point, minDistance = 7): void {
+  const previous = stroke.points.at(-1)!;
+  const length = distance(previous, point);
+  if (length < minDistance) return;
+  stroke.points.push(point);
+  stroke.length += length;
+  const boat = voyage?.harbor;
+  if (!boat || stroke.length < 16) return;
+  const windStart = stroke.length - length < 16 ? stroke.points[0]! : previous;
+  if (stroke.points.length > 14) stroke.points.shift();
+  if (boat.blow(windStart, point) > 0) {
+    if (!stroke.pushed) prompt.textContent = 'Keep nudging it toward the patch. Tap the sail to turn it.';
+    stroke.pushed = true;
+    const now = performance.now();
+    if (now >= nextWindSound) {
+      sound.gust(.25, false);
+      nextWindSound = now + 240;
+    }
+  }
+}
+
 canvas.addEventListener('pointermove', (event) => {
   if (!drawing || event.pointerId !== drawing.id) return;
   const points = drawing.points;
   if (points.length >= 250) return;
   const events = event.getCoalescedEvents?.() ?? [];
   for (const sample of events.length ? events : [event]) {
-    const point = pointer(sample);
-    if (distance(point, points.at(-1)!) >= 7) points.push(point);
+    extendDrawing(drawing, pointer(sample));
   }
 });
 canvas.addEventListener('pointerup', (event) => {
   if (!drawing || event.pointerId !== drawing.id) return;
-  const points = drawing.points;
+  const stroke = drawing;
   const point = pointer(event);
-  points.push(point);
+  extendDrawing(stroke, point, 1);
   drawing = undefined;
-  if (voyage && pathLength(points) < 22) {
+  if (voyage && stroke.length < 22 && !stroke.pushed) {
     const lastLesson = voyage.lessonAt;
     const note = voyage.tap(point, performance.now());
     if (note) sound.chime(note);
     if (voyage.lessonAt !== lastLesson) listen();
     return;
   }
-  release(points);
+  if (voyage?.harbor) {
+    if (!stroke.pushed && stroke.length >= 22) prompt.textContent = 'Try a swipe closer to the sail';
+    return;
+  }
+  release(stroke.points);
 });
 for (const kind of ['pointercancel', 'lostpointercapture'] as const) {
   canvas.addEventListener(kind, (event) => { if (drawing?.id === event.pointerId) drawing = undefined; });
 }
 canvas.addEventListener('keydown', (event) => {
-  if ((!active && !voyage) || !['Space', 'Enter'].includes(event.code) || event.repeat || performance.now() < arrivalAt) return;
+  if ((!active && !voyage) || event.repeat || performance.now() < arrivalAt) return;
+  const boat = voyage?.harbor;
+  if (boat) {
+    const offsets: Record<string, Point> = {
+      ArrowLeft: { x: -72, y: 0 }, ArrowRight: { x: 72, y: 0 },
+      ArrowUp: { x: 0, y: -72 }, ArrowDown: { x: 0, y: 72 },
+    };
+    const offset = offsets[event.code];
+    if (offset) {
+      event.preventDefault();
+      const { x, y } = boat.sailPoint;
+      if (boat.blow({ x: x - offset.x, y: y - offset.y }, { x: x + offset.x, y: y + offset.y })) sound.gust(.22, false);
+    } else if (event.code === 'Space') {
+      event.preventDefault();
+      const note = voyage?.tap(boat.sailPoint, performance.now());
+      if (note) sound.chime(note);
+    }
+    return;
+  }
+  if (!['Space', 'Enter'].includes(event.code)) return;
   event.preventDefault();
-  voyage?.assist();
   release(voyage?.demo ?? active!.demo);
 });
 hint.onclick = () => {
   if ((!active && !voyage) || freedAt !== undefined || performance.now() < arrivalAt) return;
   if (voyage?.scene === 'hill') { listen(); return; }
-  if (voyage?.scene === 'harbor' && shows > 0) voyage.assist();
   hintAt = performance.now();
   shows++;
 };
@@ -412,8 +465,8 @@ function render(time: number): void {
   }
   if (at) drawRibbon(at, time, freedAt);
   if (drawing) {
-    path(drawing.points, '#fdf7d45c', 15);
-    path(drawing.points, '#fffbedeb', 4);
+    path(drawing.points, drawing.pushed ? '#f6dc8688' : '#fdf7d45c', drawing.pushed ? 19 : 15);
+    path(drawing.points, drawing.pushed ? '#fff1b7' : '#fffbedeb', 4);
     spark(drawing.points.at(-1)!, 11, 1);
   }
   if (gust) {
@@ -435,7 +488,7 @@ function render(time: number): void {
   if (elapsed < 4800 && !drawing && !gust && freedAt === undefined && time >= arrivalAt) {
     const demo = voyage?.demo ?? active!.demo;
     const total = pathLength(demo);
-    const reveal = scene === 'fig' || shows >= 2 ? 1 : .52;
+    const reveal = scene === 'fig' || scene === 'harbor' || shows >= 2 ? 1 : .52;
     const head = Math.min(1, ((elapsed % 2400) / 1780)) * total * reveal;
     for (let i = 0; i < 6; i++) {
       if (head - i * 20 < 0) continue;
@@ -452,6 +505,18 @@ function render(time: number): void {
 }
 
 function frame(time: number): void {
+  const dt = Math.min(.045, (time - previousFrame) / 1000);
+  previousFrame = time;
+  const boat = voyage?.harbor;
+  if (boat && !boat.docked) {
+    boat.step(dt);
+    if (boat.docked) {
+      drawing = undefined;
+      prompt.textContent = 'You brought back the blue patch!';
+      sound.phrase('ribbon');
+      finishVoyage('harbor', time);
+    }
+  }
   if (gust && time >= gust.start + gust.duration) finishGust(time);
   if (freedAt !== undefined && time >= freedAt + 1250) {
     freedAt = undefined;
@@ -463,11 +528,13 @@ function frame(time: number): void {
     arrive = undefined;
     done();
   }
-  if (!reduced.matches && active && !drawing && !gust && freedAt === undefined && time - idleAt > 10000 && hintAt < idleAt) hintAt = time;
+  const wantsHint = (active && time - idleAt > 10000) || (boat && !boat.docked && time - idleAt > 3300 && Math.hypot(boat.velocity.x, boat.velocity.y) < 15);
+  if (!reduced.matches && wantsHint && !drawing && !gust && freedAt === undefined && hintAt < idleAt) hintAt = time;
   render(time);
   requestAnimationFrame(frame);
 }
 
-showOpening();
+if (harborPreview) startVoyage('harbor');
+else showOpening();
 resize();
 requestAnimationFrame(frame);
