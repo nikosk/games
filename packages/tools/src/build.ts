@@ -18,7 +18,6 @@ const launcherFiles = [
   'manifest.webmanifest',
   'icon-192.png',
   'icon-512.png',
-  'robot-factory.html',
 ] as const;
 
 async function copy(relativeSource: string, relativeDestination = relativeSource): Promise<void> {

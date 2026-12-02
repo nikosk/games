@@ -15,7 +15,6 @@ const fixedExpectedEntries = [
   'service-worker.js',
   'icon-192.png',
   'icon-512.png',
-  'robot-factory.html',
 ] as const;
 
 const errors: string[] = [];
