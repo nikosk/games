@@ -47,10 +47,11 @@
       box-shadow: 0 3px 0 #22638425;
       font: 800 15px/1.1 ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
     }
-    #level { padding: 7px 13px; text-align: center; white-space: nowrap; }
+    #level { width: auto; height: auto; min-height: 46px; padding: 7px 13px; text-align: center; }
     #level-count { display: block; margin-top: 2px; font-size: 12px; color: #466781; }
     #ammo-name { display: block; margin-top: 4px; color: #8c4c35; font-size: 12px; }
     #ammo-name:empty { display: none; }
+    .level-action { display: block; margin-top: 5px; color: #165c79; font-size: 13px; text-decoration: underline; }
     button {
       pointer-events: auto;
       touch-action: manipulation;
@@ -61,6 +62,57 @@
       font-size: 19px;
     }
     button:focus-visible { outline: 3px solid #163f60; outline-offset: 3px; }
+    #level-picker {
+      width: min(620px, calc(100vw - 24px));
+      max-height: calc(100dvh - 24px);
+      padding: 0;
+      border: 2px solid #fffdf3;
+      border-radius: 22px;
+      background: #fff7dd;
+      color: #163f60;
+      box-shadow: 0 12px 36px #12354f55;
+      overflow: hidden;
+    }
+    #level-picker[open] { display: flex; flex-direction: column; }
+    #level-picker::backdrop { background: #152e50a6; }
+    .picker-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px 10px; }
+    .picker-heading h2 { margin: 0; font-size: 23px; }
+    .picker-heading form { margin: 0; }
+    .picker-close { background: #e6edf0; font-size: 24px; }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+      gap: 8px;
+      min-height: 0;
+      padding: 5px 16px 16px;
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+    .level-choice {
+      width: auto;
+      height: auto;
+      min-height: 48px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 12px;
+      border-color: #e2d4b8;
+      background: #fffdfa;
+      box-shadow: none;
+      text-align: left;
+      font-size: 14px;
+    }
+    .level-choice[aria-current="true"] { background: #d7eff2; border-color: #3a869c; }
+    .castle-number {
+      display: grid;
+      place-items: center;
+      flex: 0 0 27px;
+      height: 27px;
+      border-radius: 50%;
+      background: #f3d9a1;
+      color: #704627;
+    }
     #hint, #cheer {
       position: absolute;
       margin: 0;
@@ -86,7 +138,9 @@
     @media (max-width: 500px) { h1 span { display: block; } }
     @media (max-width: 400px) {
       h1 { font-size: clamp(20px, 5.8vw, 25px); }
-      #level { padding-inline: 8px; font-size: 13px; }
+      header { gap: 8px; }
+      .tools { gap: 5px; }
+      #level { max-width: 42vw; padding-inline: 8px; font-size: 13px; }
     }
     @media (prefers-reduced-motion: reduce) { #cheer:not([hidden]) { animation: none; } }
   </style>
@@ -98,10 +152,19 @@
   <header>
     <h1>Sandcastle <span>Smash!</span></h1>
     <div class="tools">
-      <div id="level" class="pill" aria-live="polite"><strong id="level-name"></strong><small id="level-count"></small><small id="ammo-name"></small></div>
+      <button id="level" type="button" aria-haspopup="dialog" aria-controls="level-picker" aria-label="Choose level" aria-describedby="level-name level-count">
+        <strong id="level-name"></strong><small id="level-count"></small><small id="ammo-name"></small><span class="level-action">Levels</span>
+      </button>
       <button id="sound" type="button" aria-label="Mute sounds">🔊</button>
     </div>
   </header>
+  <dialog id="level-picker" aria-labelledby="picker-title">
+    <div class="picker-heading">
+      <h2 id="picker-title">Choose a level</h2>
+      <form method="dialog"><button class="picker-close" type="submit" aria-label="Close level picker">×</button></form>
+    </div>
+    <div id="level-grid" class="level-grid"></div>
+  </dialog>
   <p id="hint" class="pill">Pull back &amp; let go!</p>
   <p id="cheer" role="status" hidden>You smashed it!</p>
   <script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
@@ -113,7 +176,8 @@
       const ctx = canvas.getContext('2d');
       const hint = document.querySelector('#hint');
       const cheer = document.querySelector('#cheer');
-      const levelLabel = document.querySelector('#level');
+      const levelButton = document.querySelector('#level');
+      const levelPicker = document.querySelector('#level-picker');
       const levelName = document.querySelector('#level-name');
       const levelCount = document.querySelector('#level-count');
       const ammoName = document.querySelector('#ammo-name');
@@ -123,7 +187,7 @@
         hint.style.top = '50%';
         hint.textContent = 'Reload to play Sandcastle Smash!';
         soundButton.hidden = true;
-        levelLabel.hidden = true;
+        levelButton.hidden = true;
         return;
       }
 
@@ -628,8 +692,8 @@
         play('victory');
       }
 
-      function resetCelebration() {
-        level = (level + 1) % layouts.length;
+      function startLevel(index) {
+        level = index;
         cheer.hidden = true;
         winAt = Infinity;
         newCastle();
@@ -820,7 +884,7 @@
           }
         }
         if (time >= winAt) {
-          resetCelebration();
+          startLevel((level + 1) % layouts.length);
         } else if (winAt === Infinity) {
           const fallen = pieces.filter(({ body, startHeight, broken }) => broken || groundY - sandPart(body).position.y <= startHeight * .5).length;
           if (hasPlayed && (flagOnGround || fallen >= Math.ceil(pieces.length * .8))) celebrate();
@@ -1675,21 +1739,54 @@
         ctx.restore();
       }
 
+      const choices = layouts.map(({ name }, index) => {
+        const choice = document.createElement('button');
+        choice.type = 'button';
+        choice.className = 'level-choice';
+        choice.setAttribute('aria-label', 'Castle ' + (index + 1) + ', ' + name);
+        const number = document.createElement('span');
+        number.className = 'castle-number';
+        number.textContent = index + 1;
+        choice.append(number, name);
+        choice.addEventListener('click', () => {
+          particles.length = 0;
+          shake = 0;
+          crabCheers = 0;
+          startLevel(index);
+          levelPicker.close();
+          if (location.protocol === 'http:' || location.protocol === 'https:') {
+            const url = new URL(location.href);
+            url.searchParams.set('castle', index + 1);
+            history.replaceState(history.state, '', url);
+          }
+        });
+        return choice;
+      });
+      document.querySelector('#level-grid').append(...choices);
+      levelButton.addEventListener('click', () => {
+        cancelPull();
+        choices.forEach((choice, index) => choice.setAttribute('aria-current', String(index === level)));
+        levelPicker.showModal();
+        choices[level].focus({ preventScroll: true });
+        choices[level].scrollIntoView({ block: 'nearest' });
+      });
+
       Composite.add(world, [ground, seabed]);
-      newCastle();
-      loadBall();
+      startLevel(level);
       fit();
       let previous = performance.now();
       let accumulator = 0;
       function frame(now) {
         const elapsed = clamp(now - previous, 0, 50);
         previous = now;
-        accumulator += elapsed;
-        while (accumulator >= step) {
-          accumulator -= step;
-          updatePhysics();
+        if (!levelPicker.open) {
+          accumulator += elapsed;
+          while (accumulator >= step) {
+            accumulator -= step;
+            updatePhysics();
+          }
+          draw(elapsed / 1000);
         }
-        draw(elapsed / 1000);
         requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);
