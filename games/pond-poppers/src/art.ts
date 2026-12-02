@@ -191,6 +191,12 @@ export function drawProjectile(ctx: CanvasRenderingContext2D, ammo: Ammo, x: num
     shape(ctx, 'M-9-4Q1-7 13 0Q1 7-9 4Z', '#91475a');
     shape(ctx, 'M-7-3Q1-5 10 0Q1 5-7 3Z', '#fb8d79');
     shape(ctx, 'M-5-4L-1-5L2 4L-1 5Z', '#fff3b9');
+  } else if (ammo === 'melon') {
+    ellipse(ctx, 0, 0, 15, 15, '#356a52');
+    ellipse(ctx, -1, -1, 13, 13, '#97c665');
+    shape(ctx, 'M-10-10Q-9 5-3 13Q-5 1-3-13ZM4-12Q2-2 4 12Q9 6 8-9Z', '#568e59');
+    shape(ctx, 'M-2-12Q-1-20 8-17Q5-12-2-12Z', '#427654');
+    ellipse(ctx, -8, -6, 2.7, 3.2, '#d6e8a5');
   } else {
     shape(ctx, 'M-11 1Q-9-9 5-9Q13-6 10 5Q3 13-9 7Z', '#975838');
     shape(ctx, 'M-9 0Q-7-7 5-8Q11-4 8 4Q1 10-7 6Z', '#efab54');

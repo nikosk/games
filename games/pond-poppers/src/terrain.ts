@@ -99,20 +99,22 @@ export class Terrain {
     return first + (this.heights[i + 1]! - first) * (x / spacing - i);
   }
 
-  crater(x: number, y: number, radius: number): void {
+  craterProfile(x: number, y: number, radius: number): number[] {
     const deepest = this.pond.safeBanks ? water - 48 : bottom;
-    let changed = false;
-    this.heights.forEach((current, i) => {
+    return this.heights.map((current, i) => {
       const dx = i * spacing - x;
-      if (Math.abs(dx) >= radius) return;
+      if (Math.abs(dx) >= radius) return current;
       const depth = Math.sqrt(radius * radius - dx * dx);
-      if (Math.abs(current - y) >= depth) return;
-      const lower = Math.min(deepest, y + depth);
-      if (lower <= current) return;
-      this.heights[i] = lower;
-      changed = true;
+      if (Math.abs(current - y) >= depth) return current;
+      return Math.max(current, Math.min(deepest, y + depth));
     });
-    if (changed) this.rebuild();
+  }
+
+  crater(x: number, y: number, radius: number): void {
+    const profile = this.craterProfile(x, y, radius);
+    if (profile.every((value, i) => value === this.heights[i])) return;
+    this.heights.splice(0, this.heights.length, ...profile);
+    this.rebuild();
   }
 
   covers(start: Matter.Vector, end: Matter.Vector): boolean {

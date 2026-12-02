@@ -1,5 +1,5 @@
 import Matter from 'matter-js';
-import { ammoTypes, weapons, type Ammo } from './ammo';
+import { ammoTypes, craterSize, maxPull, minPull, weapons, type Ammo } from './ammo';
 import { drawCritter, drawLand, drawProjectile, drawSky, drawWater, ellipse, teamNames, type Team } from './art';
 import { critterMask, height, mudMask, ponds, seedMask, Terrain, water, width } from './terrain';
 import './style.css';
@@ -9,7 +9,6 @@ const engine = Engine.create({ gravity: { x: 0, y: .98 }, positionIterations: 8 
 const world = engine.world;
 const step = 1000 / 120;
 const radius = 16;
-const maxPull = 106;
 const stepsPerTurn = 108;
 const drag = .0015;
 
@@ -48,6 +47,7 @@ let phase: Phase = 'aim';
 let steps = stepsPerTurn;
 let shot: Matter.Body | null = null;
 let shotAmmo: Ammo = 'seed';
+let shotCrater = 0;
 let impact: Matter.Vector | null = null;
 let shotAt = 0;
 let settleUntil = 0;
@@ -209,8 +209,10 @@ function computeShot(ammo: Ammo) {
 }
 
 function fire(): void {
-  if (phase !== 'aim' || Math.hypot(pull.x, pull.y) < 10) return;
+  const stretch = Math.hypot(pull.x, pull.y);
+  if (phase !== 'aim' || stretch < minPull) return;
   shotAmmo = equipped[active().team];
+  shotCrater = craterSize(shotAmmo, stretch);
   const weapon = weapons[shotAmmo];
   const { velocity, position } = computeShot(shotAmmo);
   if (Math.abs(velocity.x) > .5) active().facing = velocity.x > 0 ? 1 : -1;
@@ -275,10 +277,10 @@ function pop(at: Matter.Vector): void {
       });
     }
   }
-  if (weapon.crater) terrain.crater(at.x, at.y, weapon.crater);
+  if (shotCrater) terrain.crater(at.x, at.y, shotCrater);
   const effect = shotAmmo === 'balloon' ? 'water' : shotAmmo === 'firework' ? 'sparks' : 'mud';
-  sprinkle(at.x, at.y, effect, shotAmmo === 'balloon' ? 66 : 47);
-  burstRing = { ...at, until: time + .38, radius: blast, color: effect === 'water' ? '#b5f8ff' : '#ffdf9a' };
+  sprinkle(at.x, at.y, effect, shotAmmo === 'balloon' ? 66 : Math.round(25 + shotCrater / 2));
+  burstRing = { ...at, until: time + .38, radius: Math.max(blast, shotCrater), color: effect === 'water' ? '#b5f8ff' : '#ffdf9a' };
   shake = shotAmmo === 'firework' ? 9 : 5;
   sound(shotAmmo === 'balloon' ? 'splash' : shotAmmo === 'firework' ? 'firework' : 'pop');
   beginSettle();
@@ -463,7 +465,8 @@ soundButton.addEventListener('click', () => {
 });
 
 function trajectory(): void {
-  if (!aim || Math.hypot(pull.x, pull.y) < 10) return;
+  const stretch = Math.hypot(pull.x, pull.y);
+  if (!aim || stretch < minPull) return;
   const ammo = equipped[active().team];
   const weapon = weapons[ammo];
   const { velocity, position } = computeShot(ammo);
@@ -471,25 +474,51 @@ function trajectory(): void {
   const angle = Math.atan2(velocity.y, velocity.x);
   const friction = 1 - drag * .5;
   const top = -view.y / view.scale;
-  for (let i = 1; i < 540; i++) {
-    velocity.x *= friction;
-    velocity.y = velocity.y * friction + engine.gravity.y * engine.gravity.scale * weapon.gravity * step * step * 2;
-    position.x += velocity.x * .5;
-    position.y += velocity.y * .5;
-    const solid = position.y + weapon.radius >= terrain.surface(position.x) || position.y >= water;
+  for (let i = 0; i < 540; i++) {
+    const groundHit = position.y + weapon.radius >= terrain.surface(position.x);
     const critterHit = critters.some(unit => unit.hp && unit !== active()
       && Math.hypot(unit.body.position.x - position.x, unit.body.position.y - position.y) < radius + weapon.radius);
-    if (solid || critterHit || position.x < 0 || position.x > width) {
+    if (position.y >= water || position.x < 0 || position.x > width) break;
+    if (groundHit || critterHit) {
+      if (weapon.crater) drawCraterPreview(position, craterSize(ammo, stretch));
       ellipse(ctx, position.x, position.y, 7, 7, '#ec985d');
       break;
     }
-    if (i % 5 === 0 && position.y >= top) {
+    if (i && i % 5 === 0 && position.y >= top) {
       const size = Math.max(2.4, 5 - i * .023);
       ellipse(ctx, position.x, position.y, size + 1.4, size + 1.4, '#46605a');
       ellipse(ctx, position.x, position.y, size, size, ammo === 'balloon' ? '#b5f8ff' : '#fff0bd');
     }
+    velocity.x *= friction;
+    velocity.y = velocity.y * friction + engine.gravity.y * engine.gravity.scale * weapon.gravity * step * step * 2;
+    position.x += velocity.x * .5;
+    position.y += velocity.y * .5;
   }
   drawProjectile(ctx, ammo, muzzle.x, muzzle.y, angle);
+}
+
+function drawCraterPreview(at: Matter.Vector, radius: number): void {
+  const profile = terrain.craterProfile(at.x, at.y, radius);
+  const spacing = width / (profile.length - 1);
+  ctx.save();
+  ctx.beginPath();
+  let cutting = false;
+  for (let i = 1; i < profile.length; i++) {
+    const previous = profile[i - 1]!;
+    const next = profile[i]!;
+    if (previous === terrain.heights[i - 1] && next === terrain.heights[i]) {
+      cutting = false;
+      continue;
+    }
+    if (!cutting) ctx.moveTo((i - 1) * spacing, previous);
+    ctx.lineTo(i * spacing, next);
+    cutting = true;
+  }
+  ctx.setLineDash([6, 5]);
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#fff0bd';
+  ctx.stroke();
+  ctx.restore();
 }
 
 function render(dt: number): void {
