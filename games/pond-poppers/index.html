@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#a7dbce">
+  <title>Pond Poppers</title>
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+  <canvas aria-label="Pond Poppers battlefield. Drag back and let go to toss a seed."></canvas>
+  <header>
+    <h1>Pond <span>Poppers</span></h1>
+    <div class="tools">
+      <select id="pond" aria-label="Choose a pond"></select>
+      <button id="sound" type="button" aria-label="Mute sounds">🔊</button>
+    </div>
+  </header>
+  <div id="turn" class="turn" role="status" aria-live="polite"></div>
+  <div class="controls">
+    <div class="movement" aria-label="Movement controls">
+      <div class="steps"><div id="steps"></div></div>
+      <button id="left" type="button" aria-label="Walk left">◀</button>
+      <button id="hop" type="button" aria-label="Hop">Hop</button>
+      <button id="right" type="button" aria-label="Walk right">▶</button>
+    </div>
+    <p id="hint">Pull back and let go!</p>
+  </div>
+  <dialog id="result" aria-labelledby="winner">
+    <h2 id="winner"></h2>
+    <div class="result-actions">
+      <button id="again" type="button">Play again</button>
+      <button id="next" type="button">Next pond</button>
+    </div>
+  </dialog>
+</body>
+</html>
