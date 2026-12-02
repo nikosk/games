@@ -1,5 +1,6 @@
 import Matter from 'matter-js';
-import { drawCritter, drawLand, drawSeed, drawSky, drawWater, ellipse, teamNames, type Team } from './art';
+import { ammoTypes, weapons, type Ammo } from './ammo';
+import { drawCritter, drawLand, drawProjectile, drawSky, drawWater, ellipse, teamNames, type Team } from './art';
 import { critterMask, height, mudMask, ponds, seedMask, Terrain, water, width } from './terrain';
 import './style.css';
 
@@ -8,7 +9,6 @@ const engine = Engine.create({ gravity: { x: 0, y: .98 }, positionIterations: 8 
 const world = engine.world;
 const step = 1000 / 120;
 const radius = 16;
-const seedRadius = 9;
 const maxPull = 106;
 const stepsPerTurn = 108;
 const drag = .0015;
@@ -20,6 +20,7 @@ function element<T extends HTMLElement>(id: string): T {
 const canvas = document.querySelector('canvas')!;
 const ctx = canvas.getContext('2d')!;
 const pondMenu = element<HTMLSelectElement>('pond');
+const ammoMenu = element<HTMLSelectElement>('ammo');
 const turnBadge = element('turn');
 const hint = element('hint');
 const stepsBar = element('steps');
@@ -29,12 +30,14 @@ const hopButton = element<HTMLButtonElement>('hop');
 const soundButton = element<HTMLButtonElement>('sound');
 const result = element<HTMLDialogElement>('result');
 const winner = element('winner');
+const unlocked = element('unlocked');
 document.body.classList.toggle('embedded', window.top !== window);
 
 interface Critter { body: Matter.Body; team: Team; hp: number; facing: number }
 interface Particle { x: number; y: number; vx: number; vy: number; size: number; life: number; color: string }
 type Phase = 'aim' | 'flight' | 'settle' | 'won';
 type Direction = -1 | 1;
+type Burst = 'mud' | 'water' | 'sparks';
 
 let map = 0;
 let terrain: Terrain;
@@ -44,6 +47,7 @@ let turn = 0;
 let phase: Phase = 'aim';
 let steps = stepsPerTurn;
 let shot: Matter.Body | null = null;
+let shotAmmo: Ammo = 'seed';
 let impact: Matter.Vector | null = null;
 let shotAt = 0;
 let settleUntil = 0;
@@ -51,20 +55,52 @@ let aim: { id: number; x: number; y: number } | null = null;
 let pull = { x: 0, y: 0 };
 let time = 0;
 let shake = 0;
-let burstRing: { x: number; y: number; until: number } | null = null;
+let burstRing: { x: number; y: number; until: number; radius: number; color: string } | null = null;
 const particles: Particle[] = [];
 const pressed = new Map<number | string, Direction>();
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let view = { scale: 1, x: 0, y: 0, width, height, pixels: 1 };
+const progressKey = 'pond-poppers-completed';
+const equipped: [Ammo, Ammo] = ['seed', 'seed'];
+const completed = loadProgress();
 
 const active = () => critters[turn]!;
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+function loadProgress(): Set<string> {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(progressKey) ?? '[]');
+    if (Array.isArray(saved)) return new Set(ponds.filter(pond => saved.includes(pond.name)).map(pond => pond.name));
+  } catch { /* The match still works without browser storage. */ }
+  return new Set();
+}
+
+function refreshAmmo(): void {
+  ammoMenu.replaceChildren(...ammoTypes.filter(id => weapons[id].unlock <= completed.size).map(id => {
+    const weapon = weapons[id];
+    return new Option(weapon.icon + ' ' + weapon.name, id);
+  }));
+}
+
+function completePond(): void {
+  const before = completed.size;
+  completed.add(terrain.pond.name);
+  if (completed.size !== before) {
+    try { localStorage.setItem(progressKey, JSON.stringify([...completed])); } catch { /* Keep this session's unlock. */ }
+  }
+  const revealed = ammoTypes.find(id => weapons[id].unlock > before && weapons[id].unlock <= completed.size);
+  unlocked.hidden = !revealed;
+  unlocked.textContent = revealed ? weapons[revealed].icon + ' ' + weapons[revealed].name + ' unlocked!' : '';
+  refreshAmmo();
+}
 
 function announce(): void {
   const team = active().team;
   turnBadge.dataset.team = String(team);
   turnBadge.textContent = phase === 'aim' ? teamNames[team] + '’ turn' : teamNames[team] + '’ shot';
   hint.textContent = phase === 'aim' ? 'Pull back and let go!' : 'Here it comes!';
+  ammoMenu.value = equipped[team];
+  ammoMenu.disabled = phase !== 'aim';
   for (const control of [left, right, hopButton]) control.disabled = phase !== 'aim';
 }
 
@@ -119,6 +155,7 @@ function nextTurn(): void {
     phase = 'won';
     winner.textContent = !hasFrogs && !hasBeetles ? 'It’s a draw!' : hasFrogs ? 'Frogs win!' : 'Beetles win!';
     turnBadge.textContent = winner.textContent;
+    completePond();
     result.showModal();
     sound('win');
     return;
@@ -159,11 +196,12 @@ function walk(): void {
   steps = Math.max(0, steps - 3.15 * .5);
 }
 
-function computeShot() {
-  const velocity = { x: -pull.x * .34, y: -pull.y * .34 - Math.abs(pull.x) * .065 };
+function computeShot(ammo: Ammo) {
+  const weapon = weapons[ammo];
+  const velocity = { x: -pull.x * weapon.speed, y: -pull.y * weapon.lift - Math.abs(pull.x) * weapon.arc };
   const length = Math.hypot(velocity.x, velocity.y) || 1;
   const origin = active().body.position;
-  const muzzle = radius + seedRadius + 3;
+  const muzzle = radius + weapon.radius + 3;
   return {
     velocity,
     position: { x: origin.x + velocity.x / length * muzzle, y: origin.y - 13 + velocity.y / length * muzzle },
@@ -172,10 +210,12 @@ function computeShot() {
 
 function fire(): void {
   if (phase !== 'aim' || Math.hypot(pull.x, pull.y) < 10) return;
-  const { velocity, position } = computeShot();
+  shotAmmo = equipped[active().team];
+  const weapon = weapons[shotAmmo];
+  const { velocity, position } = computeShot(shotAmmo);
   if (Math.abs(velocity.x) > .5) active().facing = velocity.x > 0 ? 1 : -1;
-  shot = Bodies.circle(position.x, position.y, seedRadius, {
-    label: 'seed', isSensor: true, frictionAir: drag,
+  shot = Bodies.circle(position.x, position.y, weapon.radius, {
+    label: 'shot', isSensor: true, frictionAir: drag,
     collisionFilter: { category: seedMask, mask: mudMask | critterMask },
   }, 16);
   Composite.add(world, shot);
@@ -185,8 +225,8 @@ function fire(): void {
   phase = 'flight';
   pressed.clear();
   announce();
-  sound('throw');
-  if (position.y + seedRadius > terrain.surface(position.x)) impact = position;
+  sound(shotAmmo === 'firework' ? 'fizz' : 'throw');
+  if (position.y + weapon.radius > terrain.surface(position.x)) impact = position;
 }
 
 Events.on(engine, 'collisionStart', ({ pairs }) => {
@@ -200,8 +240,10 @@ Events.on(engine, 'collisionStart', ({ pairs }) => {
   }
 });
 
-function sprinkle(x: number, y: number, wet: boolean, count: number): void {
-  const colors = wet ? ['#d3faec', '#76cdd6', '#effff3'] : ['#f4c078', '#c28559', '#f8db94', '#ffe8b0'];
+function sprinkle(x: number, y: number, effect: Burst, count: number): void {
+  const colors = effect === 'water' ? ['#d3faec', '#76cdd6', '#effff3']
+    : effect === 'sparks' ? ['#fff0a1', '#ffc252', '#f98461', '#feffa9']
+    : ['#f4c078', '#c28559', '#f8db94', '#ffe8b0'];
   const amount = reduceMotion.matches ? Math.ceil(count / 2) : count;
   for (let i = 0; i < amount; i++) {
     particles.push({ x, y, vx: (Math.random() - .5) * 370, vy: -Math.random() * 235,
@@ -214,35 +256,38 @@ function pop(at: Matter.Vector): void {
   Composite.remove(world, shot);
   shot = null;
   impact = null;
-  const blast = 87;
+  const weapon = weapons[shotAmmo];
+  const { blast } = weapon;
   for (const unit of critters) {
     if (!unit.hp) continue;
     const dx = unit.body.position.x - at.x;
     const dy = unit.body.position.y - at.y;
     const distance = Math.hypot(dx, dy);
     if (distance > blast || terrain.covers(at, unit.body.position)) continue;
-    unit.hp = Math.max(0, unit.hp - (distance < 37 ? 2 : 1));
+    unit.hp = Math.max(0, unit.hp - (distance < 37 ? weapon.direct : 1));
     if (!unit.hp) Composite.remove(world, unit.body);
     else {
       const power = 1 - distance / blast;
+      const { shove } = terrain.pond;
       Body.setVelocity(unit.body, {
-        x: Math.sign(dx || 1) * (2.8 + 7 * power),
-        y: -2.7 - 7 * power,
+        x: Math.sign(dx || 1) * (weapon.push + weapon.kick * power) * shove,
+        y: (-2.7 - 7 * power) * (0.57 + .43 * shove) * weapon.rise,
       });
     }
   }
-  terrain.crater(at.x, at.y, 63);
-  sprinkle(at.x, at.y, false, 47);
-  burstRing = { ...at, until: time + .38 };
-  shake = 6;
-  sound('pop');
+  if (weapon.crater) terrain.crater(at.x, at.y, weapon.crater);
+  const effect = shotAmmo === 'balloon' ? 'water' : shotAmmo === 'firework' ? 'sparks' : 'mud';
+  sprinkle(at.x, at.y, effect, shotAmmo === 'balloon' ? 66 : 47);
+  burstRing = { ...at, until: time + .38, radius: blast, color: effect === 'water' ? '#b5f8ff' : '#ffdf9a' };
+  shake = shotAmmo === 'firework' ? 9 : 5;
+  sound(shotAmmo === 'balloon' ? 'splash' : shotAmmo === 'firework' ? 'firework' : 'pop');
   beginSettle();
 }
 
 function miss(wet: boolean): void {
   if (!shot) return;
   if (wet) {
-    sprinkle(shot.position.x, water, true, 28);
+    sprinkle(shot.position.x, water, 'water', 28);
     sound('splash');
   }
   Composite.remove(world, shot);
@@ -253,6 +298,10 @@ function miss(wet: boolean): void {
 function updatePhysics(): void {
   time += step / 1000;
   walk();
+  if (shot) {
+    const modifier = weapons[shotAmmo].gravity - 1;
+    if (modifier) Body.applyForce(shot, shot.position, { x: 0, y: shot.mass * engine.gravity.y * engine.gravity.scale * modifier });
+  }
   Engine.update(engine, step);
   if (shot) {
     if (shot.position.y >= water) miss(true);
@@ -263,7 +312,13 @@ function updatePhysics(): void {
     if (!unit.hp) continue;
     const { x, y } = unit.body.position;
     if (y < water + 7 && x > -32 && x < width + 32) continue;
-    sprinkle(clamp(x, 0, width), water, true, 23);
+    if (terrain.pond.safeBanks) {
+      const dryX = clamp(x, radius + 3, width - radius - 3);
+      Body.setPosition(unit.body, { x: dryX, y: terrain.surface(dryX) - radius - 2 });
+      Body.setVelocity(unit.body, { x: 0, y: 0 });
+      continue;
+    }
+    sprinkle(clamp(x, 0, width), water, 'water', 23);
     sound('splash');
     unit.hp = 0;
     Composite.remove(world, unit.body);
@@ -345,8 +400,13 @@ window.addEventListener('keydown', event => {
   }
 });
 window.addEventListener('keyup', event => pressed.delete(event.key));
-for (const [i, pond] of ponds.entries()) pondMenu.add(new Option(pond.name, String(i)));
+for (const [i, pond] of ponds.entries()) pondMenu.add(new Option((i + 1) + ' · ' + pond.name, String(i)));
 pondMenu.addEventListener('change', () => startRound(Number(pondMenu.value)));
+ammoMenu.addEventListener('change', () => {
+  if (phase !== 'aim') return;
+  const choice = ammoTypes.find(id => id === ammoMenu.value && weapons[id].unlock <= completed.size);
+  if (choice) equipped[active().team] = choice;
+});
 element('again').addEventListener('click', () => startRound(map));
 element('next').addEventListener('click', () => startRound((map + 1) % ponds.length));
 result.addEventListener('cancel', event => event.preventDefault());
@@ -375,7 +435,7 @@ function note(from: number, to: number, delay: number, duration: number, volume:
   tone.stop(start + duration);
 }
 
-function sound(type: 'throw' | 'pop' | 'hop' | 'splash' | 'win'): void {
+function sound(type: 'throw' | 'pop' | 'hop' | 'splash' | 'win' | 'fizz' | 'firework'): void {
   if (type === 'throw') note(250, 725, 0, .20, .09, 'sine');
   if (type === 'hop') note(175, 380, 0, .16, .08, 'triangle');
   if (type === 'pop') {
@@ -385,6 +445,12 @@ function sound(type: 'throw' | 'pop' | 'hop' | 'splash' | 'win'): void {
   if (type === 'splash') {
     note(590, 191, 0, .22, .09, 'sine');
     note(360, 135, .07, .23, .095, 'sine');
+  }
+  if (type === 'fizz') note(920, 590, 0, .30, .11, 'triangle');
+  if (type === 'firework') {
+    note(130, 48, 0, .29, .20, 'triangle');
+    note(1450, 330, .016, .13, .11, 'square');
+    note(780, 510, .08, .11, .08, 'triangle');
   }
   if (type === 'win') [523, 659, 784, 1047].forEach((frequency, index) => note(frequency, frequency, index * .12, .29, .11, 'triangle'));
 }
@@ -398,18 +464,21 @@ soundButton.addEventListener('click', () => {
 
 function trajectory(): void {
   if (!aim || Math.hypot(pull.x, pull.y) < 10) return;
-  const { velocity, position } = computeShot();
+  const ammo = equipped[active().team];
+  const weapon = weapons[ammo];
+  const { velocity, position } = computeShot(ammo);
   const muzzle = { ...position };
+  const angle = Math.atan2(velocity.y, velocity.x);
   const friction = 1 - drag * .5;
   const top = -view.y / view.scale;
   for (let i = 1; i < 540; i++) {
     velocity.x *= friction;
-    velocity.y = velocity.y * friction + engine.gravity.y * engine.gravity.scale * step * step * 2;
+    velocity.y = velocity.y * friction + engine.gravity.y * engine.gravity.scale * weapon.gravity * step * step * 2;
     position.x += velocity.x * .5;
     position.y += velocity.y * .5;
-    const solid = position.y + seedRadius >= terrain.surface(position.x) || position.y >= water;
+    const solid = position.y + weapon.radius >= terrain.surface(position.x) || position.y >= water;
     const critterHit = critters.some(unit => unit.hp && unit !== active()
-      && Math.hypot(unit.body.position.x - position.x, unit.body.position.y - position.y) < radius + seedRadius);
+      && Math.hypot(unit.body.position.x - position.x, unit.body.position.y - position.y) < radius + weapon.radius);
     if (solid || critterHit || position.x < 0 || position.x > width) {
       ellipse(ctx, position.x, position.y, 7, 7, '#ec985d');
       break;
@@ -417,10 +486,10 @@ function trajectory(): void {
     if (i % 5 === 0 && position.y >= top) {
       const size = Math.max(2.4, 5 - i * .023);
       ellipse(ctx, position.x, position.y, size + 1.4, size + 1.4, '#46605a');
-      ellipse(ctx, position.x, position.y, size, size, '#fff0bd');
+      ellipse(ctx, position.x, position.y, size, size, ammo === 'balloon' ? '#b5f8ff' : '#fff0bd');
     }
   }
-  drawSeed(ctx, muzzle.x, muzzle.y, -.3);
+  drawProjectile(ctx, ammo, muzzle.x, muzzle.y, angle);
 }
 
 function render(dt: number): void {
@@ -440,14 +509,17 @@ function render(dt: number): void {
   }
   drawWater(ctx, time, l - 12, r + 12, b + 12);
   trajectory();
-  if (shot) drawSeed(ctx, shot.position.x, shot.position.y, shot.angle);
+  if (shot) {
+    const angle = shotAmmo === 'firework' ? Math.atan2(shot.velocity.y, shot.velocity.x) : shot.angle;
+    drawProjectile(ctx, shotAmmo, shot.position.x, shot.position.y, angle, shotAmmo === 'firework');
+  }
   if (burstRing && time < burstRing.until) {
     const amount = 1 - (burstRing.until - time) / .38;
     ctx.globalAlpha = (1 - amount) * .7;
-    ctx.strokeStyle = '#ffdf9a';
+    ctx.strokeStyle = burstRing.color;
     ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.arc(burstRing.x, burstRing.y, 10 + amount * 72, 0, Math.PI * 2);
+    ctx.arc(burstRing.x, burstRing.y, 10 + amount * burstRing.radius, 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
@@ -466,6 +538,7 @@ function render(dt: number): void {
   stepsBar.style.transform = 'scaleX(' + steps / stepsPerTurn + ')';
 }
 
+refreshAmmo();
 startRound(0);
 resize();
 let previous = performance.now();

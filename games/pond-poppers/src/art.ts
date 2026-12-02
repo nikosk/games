@@ -1,4 +1,5 @@
 import { height, type Pond, type Terrain, water, width } from './terrain';
+import type { Ammo } from './ammo';
 
 export type Team = 0 | 1;
 export const teamNames = ['Frogs', 'Beetles'] as const;
@@ -88,6 +89,19 @@ export function drawLand(ctx: CanvasRenderingContext2D, pond: Pond, terrain: Ter
     shape(ctx, `M${x - 6} ${y}q-5-7-2-12q4 2 6 8q3-10 8-11q-1 7-5 15Z`, x % 3 ? '#8aaa65' : '#769859');
     if (x % 5 === 0) ellipse(ctx, x + 7, y - 10, 4, 3.2, '#fff2a8');
   }
+  if (pond.safeBanks) {
+    for (const x of [2, width - 2]) {
+      const y = terrain.surface(x);
+      ctx.save();
+      ctx.translate(x, y);
+      if (x > width / 2) ctx.scale(-1, 1);
+      shape(ctx, 'M-6 7V-52Q3-61 13-52V9Z', '#7b6251');
+      shape(ctx, 'M-3 3V-51Q3-56 10-51V3Z', '#c0946c');
+      shape(ctx, 'M10-44L30-16V-6L10-29Z', '#8d6d54');
+      shape(ctx, 'M-6-38h19v9H-6Z', '#ecd8aa');
+      ctx.restore();
+    }
+  }
 }
 
 export function drawWater(ctx: CanvasRenderingContext2D, time: number, left: number, right: number, bottom: number): void {
@@ -160,14 +174,28 @@ export function drawCritter(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.restore();
 }
 
-export function drawSeed(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, size = 1): void {
+export function drawProjectile(ctx: CanvasRenderingContext2D, ammo: Ammo, x: number, y: number, angle: number, lit = false): void {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
-  ctx.scale(size, size);
-  shape(ctx, 'M-11 1Q-9-9 5-9Q13-6 10 5Q3 13-9 7Z', '#975838');
-  shape(ctx, 'M-9 0Q-7-7 5-8Q11-4 8 4Q1 10-7 6Z', '#efab54');
-  shape(ctx, 'M2-6Q4-15 13-13Q12-7 2-6Z', '#819b53');
-  ellipse(ctx, -4, -2, 2.9, 2.1, '#ffe49a');
+  if (ammo === 'balloon') {
+    ellipse(ctx, 0, 0, 12, 12, '#2b7299');
+    ellipse(ctx, 0, -1, 10.4, 10.4, '#56c1ee');
+    ellipse(ctx, -4, -5, 3.8, 2.8, '#d7faff');
+    shape(ctx, 'M-3 10L0 14L3 10L4 15H-4Z', '#2981b4');
+  } else if (ammo === 'firework') {
+    if (lit) {
+      shape(ctx, 'M-7-3Q-15-6-25 0Q-17 5-7 3Z', '#ffb856');
+      shape(ctx, 'M-8-2L-19 0L-8 2Z', '#fff2ab');
+    }
+    shape(ctx, 'M-9-4Q1-7 13 0Q1 7-9 4Z', '#91475a');
+    shape(ctx, 'M-7-3Q1-5 10 0Q1 5-7 3Z', '#fb8d79');
+    shape(ctx, 'M-5-4L-1-5L2 4L-1 5Z', '#fff3b9');
+  } else {
+    shape(ctx, 'M-11 1Q-9-9 5-9Q13-6 10 5Q3 13-9 7Z', '#975838');
+    shape(ctx, 'M-9 0Q-7-7 5-8Q11-4 8 4Q1 10-7 6Z', '#efab54');
+    shape(ctx, 'M2-6Q4-15 13-13Q12-7 2-6Z', '#819b53');
+    ellipse(ctx, -4, -2, 2.9, 2.1, '#ffe49a');
+  }
   ctx.restore();
 }

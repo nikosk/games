@@ -6,31 +6,64 @@ export const water = 522;
 const spacing = 10;
 const bottom = 590;
 
-export const ponds = [
-  {
-    name: 'Bramble Bank',
-    sky: ['#9bd8cb', '#fff1be'], hills: ['#b2cfa0', '#7dac91'], soil: ['#bc8d66', '#8d6058'],
-    profile: [[0, 488], [74, 433], [188, 405], [285, 434], [375, 420], [476, 350], [535, 340],
-      [625, 375], [711, 425], [816, 396], [910, 432], [1000, 488]],
-    starts: [130, 275, 726, 864],
-  },
-  {
-    name: 'Twin Islands',
-    sky: ['#8ccee1', '#e4f6c0'], hills: ['#aad3ab', '#6fa8a7'], soil: ['#ca9968', '#9c6458'],
-    profile: [[0, 565], [71, 469], [144, 411], [265, 374], [350, 412], [430, 555],
-      [548, 565], [620, 468], [688, 408], [817, 371], [927, 432], [1000, 565]],
-    starts: [128, 274, 684, 850],
-  },
-  {
-    name: 'Sunset Hollow',
-    sky: ['#baafdb', '#ffd6aa'], hills: ['#c5a6b0', '#a88ea0'], soil: ['#cc9470', '#936467'],
-    profile: [[0, 558], [68, 471], [159, 417], [279, 402], [364, 467], [426, 420],
-      [506, 281], [568, 280], [642, 377], [714, 437], [819, 424], [906, 395], [1000, 484]],
-    starts: [137, 290, 713, 860],
-  },
-] as const;
+export interface Pond {
+  name: string;
+  safeBanks: boolean;
+  shove: number;
+  sky: readonly [string, string];
+  hills: readonly [string, string];
+  soil: readonly [string, string];
+  profile: readonly (readonly [number, number])[];
+  starts: readonly [number, number, number, number];
+}
 
-export type Pond = typeof ponds[number];
+export const ponds: readonly Pond[] = [
+  {
+    name: 'Bramble Bank', safeBanks: true, shove: .43,
+    sky: ['#9bd8cb', '#fff1be'], hills: ['#b2cfa0', '#7dac91'], soil: ['#bc8d66', '#8d6058'],
+    profile: [[0, 435], [100, 434], [180, 408], [300, 424], [417, 403], [506, 380],
+      [610, 412], [701, 420], [812, 401], [918, 434], [1000, 435]],
+    starts: [171, 309, 693, 832],
+  },
+  {
+    name: 'Reed Bend', safeBanks: true, shove: .62,
+    sky: ['#a0d4da', '#f3edc5'], hills: ['#a9c5a1', '#6a9c88'], soil: ['#c19a70', '#9b6f57'],
+    profile: [[0, 454], [86, 433], [201, 398], [318, 427], [382, 446], [454, 351],
+      [504, 326], [551, 342], [628, 427], [712, 442], [825, 391], [924, 435], [1000, 454]],
+    starts: [150, 282, 711, 836],
+  },
+  {
+    name: 'Sunset Hollow', safeBanks: false, shove: .74,
+    sky: ['#baafdb', '#ffd6aa'], hills: ['#c5a6b0', '#a88ea0'], soil: ['#cc9470', '#936467'],
+    profile: [[0, 566], [87, 484], [179, 411], [280, 399], [363, 463], [428, 405],
+      [504, 295], [561, 292], [643, 367], [717, 445], [829, 403], [915, 467], [1000, 566]],
+    starts: [162, 293, 712, 854],
+  },
+  {
+    name: 'Twin Islands', safeBanks: false, shove: .87,
+    sky: ['#8ccee1', '#e4f6c0'], hills: ['#aad3ab', '#6fa8a7'], soil: ['#ca9968', '#9c6458'],
+    profile: [[0, 574], [71, 483], [150, 408], [259, 285], [342, 397], [415, 552],
+      [561, 558], [627, 453], [721, 386], [802, 282], [921, 426], [1000, 572]],
+    starts: [144, 276, 699, 844],
+  },
+  {
+    name: 'Mossy Steps', safeBanks: false, shove: 1,
+    sky: ['#a7cdd7', '#f4e3a8'], hills: ['#9fbd9f', '#699489'], soil: ['#ac8c64', '#785656'],
+    profile: [[0, 574], [71, 513], [118, 419], [203, 404], [289, 449], [350, 555], [424, 553],
+      [469, 378], [507, 261], [560, 274], [618, 553], [688, 549], [732, 400],
+      [792, 358], [873, 403], [932, 440], [1000, 575]],
+    starts: [144, 276, 748, 900],
+  },
+  {
+    name: 'Moonpool Ridge', safeBanks: false, shove: 1.13,
+    sky: ['#626f9f', '#c4b8cc'], hills: ['#9093a9', '#637f91'], soil: ['#b59794', '#755b6c'],
+    profile: [[0, 582], [83, 570], [141, 412], [190, 325], [240, 324], [309, 416], [360, 568],
+      [438, 567], [488, 234], [532, 243], [590, 567], [650, 571], [703, 402],
+      [757, 319], [813, 330], [880, 419], [942, 573], [1000, 583]],
+    starts: [172, 279, 734, 849],
+  },
+];
+
 export const mudMask = 1;
 export const critterMask = 2;
 export const seedMask = 4;
@@ -40,7 +73,7 @@ export class Terrain {
   readonly body = Composite.create({ label: 'mud' });
   readonly heights: number[];
 
-  constructor(pond: Pond) {
+  constructor(readonly pond: Pond) {
     this.heights = Array.from({ length: width / spacing + 1 }, (_, index) => {
       const x = index * spacing;
       const end = pond.profile.findIndex(([edge]) => edge >= x);
@@ -67,13 +100,16 @@ export class Terrain {
   }
 
   crater(x: number, y: number, radius: number): void {
+    const deepest = this.pond.safeBanks ? water - 48 : bottom;
     let changed = false;
     this.heights.forEach((current, i) => {
       const dx = i * spacing - x;
       if (Math.abs(dx) >= radius) return;
       const depth = Math.sqrt(radius * radius - dx * dx);
       if (Math.abs(current - y) >= depth) return;
-      this.heights[i] = Math.min(bottom, y + depth);
+      const lower = Math.min(deepest, y + depth);
+      if (lower <= current) return;
+      this.heights[i] = lower;
       changed = true;
     });
     if (changed) this.rebuild();
@@ -103,6 +139,12 @@ export class Terrain {
         collisionFilter: { category: mudMask, mask: critterMask | seedMask },
       });
       Composite.add(this.body, column);
+    }
+    if (this.pond.safeBanks) {
+      for (const x of [-16, width + 16]) Composite.add(this.body, Bodies.rectangle(x, height / 2, 36, height * 3, {
+        label: 'bank bumper', isStatic: true, restitution: .10,
+        collisionFilter: { category: mudMask, mask: critterMask },
+      }));
     }
   }
 }

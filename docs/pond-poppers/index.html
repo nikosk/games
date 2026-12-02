@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#a7dbce">
   <title>Pond Poppers</title>
-  <script type="module" crossorigin src="/games/pond-poppers/assets/index-DqCTWHEs.js"></script>
-  <link rel="stylesheet" crossorigin href="/games/pond-poppers/assets/index-CvZbekBx.css">
+  <script type="module" crossorigin src="/games/pond-poppers/assets/index-BSE002tp.js"></script>
+  <link rel="stylesheet" crossorigin href="/games/pond-poppers/assets/index-Dej8r8oS.css">
 </head>
 <body>
-  <canvas aria-label="Pond Poppers battlefield. Drag back and let go to toss a seed."></canvas>
+  <canvas aria-label="Pond Poppers battlefield. Drag back and let go to take your shot."></canvas>
   <header>
     <h1>Pond <span>Poppers</span></h1>
     <div class="tools">
@@ -25,10 +25,14 @@
       <button id="hop" type="button" aria-label="Hop">Hop</button>
       <button id="right" type="button" aria-label="Walk right">▶</button>
     </div>
-    <p id="hint">Pull back and let go!</p>
+    <div class="shot-controls">
+      <p id="hint">Pull back and let go!</p>
+      <select id="ammo" aria-label="Choose ammo"></select>
+    </div>
   </div>
   <dialog id="result" aria-labelledby="winner">
     <h2 id="winner"></h2>
+    <p id="unlocked" hidden></p>
     <div class="result-actions">
       <button id="again" type="button">Play again</button>
       <button id="next" type="button">Next pond</button>

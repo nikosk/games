@@ -51,6 +51,7 @@ button, select {
 button:active:not(:disabled) { transform: translateY(2px); }
 button:focus-visible, select:focus-visible { outline: 3px solid #234b49; outline-offset: 3px; }
 button:disabled { opacity: .48; cursor: default; }
+select:disabled { opacity: .55; cursor: default; }
 select { font-size: 14px; max-width: 44vw; }
 .turn {
   position: absolute;
@@ -79,6 +80,8 @@ select { font-size: 14px; max-width: 44vw; }
 .movement button { touch-action: none; }
 .steps { height: 5px; grid-column: 1 / -1; overflow: hidden; border-radius: 50px; background: #23494760; }
 #steps { height: 100%; background: #fff4bf; transform-origin: left center; }
+.shot-controls { display: grid; grid-template-columns: auto auto; align-items: end; gap: 7px; }
+#ammo { min-width: 118px; min-height: 46px; background: #e7f2ce; }
 #hint { margin: 0; padding: 9px 13px; font-size: 14px; text-align: center; }
 dialog {
   width: min(370px, 89vw);
@@ -92,11 +95,13 @@ dialog {
 }
 dialog::backdrop { background: #20494c82; }
 dialog h2 { margin: 0 0 17px; font-size: 30px; letter-spacing: -.04em; }
+#unlocked { margin: 0 0 17px; color: #825068; }
 .result-actions { display: flex; justify-content: center; gap: 9px; }
 .result-actions button { background: #e3eda7; }
 @media (max-width: 520px) {
   h1 span { display: block; }
   .embedded header { top: max(67px, calc(env(safe-area-inset-top) + 56px)); left: 12px; }
   .embedded .turn { top: max(126px, calc(env(safe-area-inset-top) + 118px)); }
+  .shot-controls { grid-template-columns: auto; gap: 4px; }
   #hint { max-width: 150px; }
 }
