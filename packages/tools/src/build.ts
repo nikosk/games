@@ -72,7 +72,7 @@ async function buildSandcastleSmash(): Promise<void> {
   await cp(join(dirname(matter), '..', 'LICENSE'), join(staging, 'matter-js.LICENSE.txt'));
 
   const filename = 'sandcastle-smash.html';
-  const source = await readFile(join(root, filename), 'utf8');
+  const source = await readFile(join(root, 'games', 'sandcastle-smash', filename), 'utf8');
   // Keep the source HTML playable on its own and use a local script in the PWA.
   const html = source.replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/matter-js@[^/]+\/build\/matter\.min\.js/, 'matter.min.js');
   if (html === source) throw new Error('Missing Matter.js script in Sandcastle Smash');
