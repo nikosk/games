@@ -49,6 +49,8 @@
     }
     #level { padding: 7px 13px; text-align: center; white-space: nowrap; }
     #level-count { display: block; margin-top: 2px; font-size: 12px; color: #466781; }
+    #ammo-name { display: block; margin-top: 4px; color: #8c4c35; font-size: 12px; }
+    #ammo-name:empty { display: none; }
     button {
       pointer-events: auto;
       touch-action: manipulation;
@@ -90,13 +92,13 @@
   </style>
 </head>
 <body>
-  <canvas aria-label="Beach scene. Pull the beach ball back from the slingshot, then let go to smash the sandcastle.">
+  <canvas aria-label="Beach scene. Pull back the slingshot, then let go to smash the sandcastle.">
     Sandcastle Smash! needs a browser with HTML5 Canvas.
   </canvas>
   <header>
     <h1>Sandcastle <span>Smash!</span></h1>
     <div class="tools">
-      <div id="level" class="pill" aria-live="polite"><strong id="level-name"></strong><small id="level-count"></small></div>
+      <div id="level" class="pill" aria-live="polite"><strong id="level-name"></strong><small id="level-count"></small><small id="ammo-name"></small></div>
       <button id="sound" type="button" aria-label="Mute sounds">🔊</button>
     </div>
   </header>
@@ -114,6 +116,7 @@
       const levelLabel = document.querySelector('#level');
       const levelName = document.querySelector('#level-name');
       const levelCount = document.querySelector('#level-count');
+      const ammoName = document.querySelector('#ammo-name');
       const soundButton = document.querySelector('#sound');
       if (!window.Matter || !ctx) {
         hint.style.left = '50%';
@@ -136,13 +139,18 @@
       const ballRadius = 26;
       const maxPull = 112;
       const step = 1000 / 120;
-      const airFriction = .003;
       const groundMask = 1;
       const castleMask = 2;
       const projectileMask = 4;
       const umbrellaMask = 8;
       const obstacleMask = 16;
       const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      const ammoTypes = {
+        beach: { name: '', radius: ballRadius, density: .0069, speed: .38, drag: .003, friction: .38, bounce: .61 },
+        pebble: { name: 'Pebble', radius: 15, density: .023, speed: .43, drag: .002, friction: .30, bounce: .28 },
+        coconut: { name: 'Coconut', radius: 32, density: .011, speed: .315, drag: .004, friction: .42, bounce: .32 },
+        rubber: { name: 'Rubber ball', radius: 21, density: .0095, speed: .38, drag: .003, friction: .16, bounce: .86 },
+      };
 
       // Pieces and obstacles use [x, bottom above the sand, width, height, shape].
       // The final piece in each castle carries the flag.
@@ -174,24 +182,6 @@
           ],
         },
         {
-          name: 'Over the Wall', hint: 'Lob it over the wall!',
-          obstacles: [[449, 0, 79, 140, 'wall']],
-          pieces: [
-            [669, 0, 61, 54], [753, 0, 82, 49], [814, 0, 38, 43],
-            [669, 54, 51, 57], [752, 49, 55, 50, 'turret'], [814, 43, 36, 44, 'turret'],
-            [672, 111, 44, 58], [677, 169, 50, 46, 'turret'],
-          ],
-        },
-        {
-          name: 'Umbrella Bounce', hint: 'Bounce it off the umbrella!',
-          bank: true,
-          obstacles: [[574, 0, 65, 163, 'wall'], [657, 142, 181, 21, 'wall']],
-          pieces: [
-            [631, 0, 44, 44], [628, 44, 36, 36, 'turret'],
-            [760, 0, 37, 59], [757, 59, 32, 31, 'turret'],
-          ],
-        },
-        {
           name: 'Twin Towers', hint: 'Drop the plank onto the other tower!',
           pieces: [
             [554, 0, 83, 55], [558, 55, 63, 54], [566, 109, 66, 59, 'turret'],
@@ -200,7 +190,18 @@
           ],
         },
         {
+          name: 'Over the Wall', hint: 'Lob it over the wall!',
+          coast: 'cove',
+          obstacles: [[449, 0, 79, 140, 'wall']],
+          pieces: [
+            [669, 0, 61, 54], [753, 0, 82, 49], [814, 0, 38, 43],
+            [669, 54, 51, 57], [752, 49, 55, 50, 'turret'], [814, 43, 36, 44, 'turret'],
+            [672, 111, 44, 58], [677, 169, 50, 46, 'turret'],
+          ],
+        },
+        {
           name: 'Low and Slow', hint: 'Skim the sand under the arch!',
+          coast: 'cove',
           obstacles: [[479, 90, 112, 95, 'arch']],
           pieces: [
             [604, 0, 66, 51], [775, 0, 62, 51],
@@ -209,25 +210,8 @@
           ],
         },
         {
-          name: 'The Big Keep', hint: 'Smash the wooden gate!',
-          obstacles: [[531, 90, 90, 123, 'arch'], [689, 189, 335, 24, 'wall'], [850, 0, 52, 190, 'wall']],
-          gate: [531, 0, 60, 90, 'gate'],
-          pieces: [
-            [643, 0, 42, 57], [650, 57, 38, 47],
-            [760, 0, 48, 47], [773, 47, 105, 17, 'wood'], [780, 64, 47, 48, 'turret'],
-            [649, 104, 49, 33, 'turret'],
-          ],
-        },
-        {
-          name: 'Bucket Bonanza', hint: 'Smash the bucket pyramid!',
-          pieces: [
-            [549, 0, 68, 51, 'bucket'], [622, 0, 70, 51, 'bucket'], [697, 0, 72, 51, 'bucket'], [774, 0, 71, 51, 'bucket'],
-            [585, 51, 61, 43, 'bucket'], [660, 51, 65, 43, 'bucket'], [738, 51, 64, 43, 'bucket'],
-            [622, 94, 59, 39, 'bucket'], [700, 94, 59, 39, 'bucket'], [661, 133, 52, 34, 'turret'],
-          ],
-        },
-        {
           name: 'Coconut Chute', hint: 'Roll the coconut down the ramp!',
+          coast: 'cove',
           obstacles: [[494, 126, 117, 18, 'ramp'], [624, 85, 186, 16, 'ramp', .32]],
           props: [[504, 144, 64, 64, 'coconut']],
           pieces: [
@@ -235,7 +219,26 @@
           ],
         },
         {
+          name: 'Crumbly Corner', hint: 'Hit a cracked block!',
+          coast: 'sunset',
+          pieces: [
+            [572, 0, 52, 80, 'crumbly'], [751, 0, 51, 80, 'crumbly'],
+            [660, 80, 260, 20, 'wood'], [597, 100, 58, 60, 'bucket'], [727, 100, 60, 60, 'bucket'],
+            [659, 160, 191, 20, 'wood'], [687, 180, 51, 40, 'turret'],
+          ],
+        },
+        {
+          name: 'Bucket Bonanza', hint: 'Smash the bucket pyramid!',
+          coast: 'sunset',
+          pieces: [
+            [549, 0, 68, 51, 'bucket'], [622, 0, 70, 51, 'bucket'], [697, 0, 72, 51, 'bucket'], [774, 0, 71, 51, 'bucket'],
+            [585, 51, 61, 43, 'bucket'], [660, 51, 65, 43, 'bucket'], [738, 51, 64, 43, 'bucket'],
+            [622, 94, 59, 39, 'bucket'], [700, 94, 59, 39, 'bucket'], [661, 133, 52, 34, 'turret'],
+          ],
+        },
+        {
           name: 'Shell Seesaw', hint: 'Hit the shell at the end of the seesaw!',
+          coast: 'sunset',
           props: [[639, 101, 230, 20, 'seesaw']],
           pieces: [
             [706, 121, 55, 43], [803, 0, 71, 48, 'bucket'], [811, 48, 47, 41, 'turret'],
@@ -244,6 +247,7 @@
         },
         {
           name: 'Tide Pool Skip', hint: 'Skip the ball off the tide pool!',
+          coast: 'cliffs',
           pool: [455, 234],
           obstacles: [[751, 0, 193, 139, 'wall']],
           pieces: [
@@ -251,15 +255,8 @@
           ],
         },
         {
-          name: 'Crumbly Corner', hint: 'Hit a cracked block!',
-          pieces: [
-            [572, 0, 52, 80, 'crumbly'], [751, 0, 51, 80, 'crumbly'],
-            [660, 80, 260, 20, 'wood'], [597, 100, 58, 60, 'bucket'], [727, 100, 60, 60, 'bucket'],
-            [659, 160, 191, 20, 'wood'], [687, 180, 51, 40, 'turret'],
-          ],
-        },
-        {
           name: 'Two-Ball Beach', hint: 'Knock the spare ball into the castle!',
+          coast: 'cliffs',
           obstacles: [[560, 82, 94, 94, 'arch']],
           props: [[495, 0, 56, 56, 'relay']],
           pieces: [
@@ -269,6 +266,7 @@
         },
         {
           name: 'Coconut Rain', hint: 'Break the crack to let the coconuts roll!',
+          coast: 'cliffs',
           props: [[520, 192, 52, 52, 'coconut'], [579, 192, 59, 59, 'coconut'], [642, 192, 60, 60, 'coconut']],
           obstacles: [[514, 90, 65, 84, 'arch']],
           pieces: [
@@ -278,6 +276,7 @@
         },
         {
           name: 'High Tide Finale', hint: 'Skip the ball into the bright pails!',
+          coast: 'moon',
           pool: [462, 234],
           props: [[699, 124, 56, 56, 'relay']],
           obstacles: [[752, 0, 188, 124, 'wall']],
@@ -285,6 +284,109 @@
             [760, 124, 53, 44, 'bucket'], [820, 124, 55, 44, 'bucket'],
             [792, 168, 130, 17, 'wood'], [769, 185, 44, 49, 'crumbly'], [823, 185, 48, 49, 'bucket'],
             [794, 234, 48, 33, 'turret'],
+          ],
+        },
+        {
+          name: 'Umbrella Bounce', hint: 'Bounce it off the umbrella!',
+          coast: 'moon',
+          bank: true,
+          obstacles: [[574, 0, 65, 163, 'wall'], [657, 142, 181, 21, 'wall']],
+          pieces: [
+            [631, 0, 44, 44], [628, 44, 36, 36, 'turret'],
+            [760, 0, 37, 59], [757, 59, 32, 31, 'turret'],
+          ],
+        },
+        {
+          name: 'The Big Keep', hint: 'Smash the wooden gate!',
+          coast: 'moon',
+          obstacles: [[531, 90, 90, 123, 'arch'], [689, 189, 335, 24, 'wall']],
+          gate: [531, 0, 60, 90, 'gate'],
+          pieces: [
+            [643, 0, 42, 57], [650, 57, 38, 47],
+            [760, 0, 48, 47], [773, 47, 105, 17, 'wood'], [780, 64, 47, 48, 'turret'],
+            [649, 104, 49, 33, 'turret'],
+          ],
+        },
+        {
+          name: 'Coconut Breaker', hint: 'Knock out the cracked feet!',
+          coast: 'cliffs', ammo: 'coconut',
+          pieces: [
+            [566, 0, 52, 70, 'crumbly'], [704, 0, 56, 70, 'crumbly'], [806, 0, 62, 70],
+            [638, 70, 193, 19, 'wood'],
+            [605, 89, 49, 52, 'bucket'], [683, 89, 49, 52, 'bucket'], [799, 70, 50, 55, 'turret'],
+            [645, 141, 132, 16, 'wood'], [649, 157, 56, 50, 'turret'],
+          ],
+        },
+        {
+          name: 'Pebble Passage', hint: 'Roll the little pebble through the tunnel!',
+          coast: 'cove', ammo: 'pebble',
+          obstacles: [[494, 68, 96, 98, 'arch']],
+          pieces: [
+            [650, 0, 45, 59], [651, 59, 49, 57, 'bucket'], [659, 116, 46, 40, 'turret'],
+            [753, 0, 59, 45, 'bucket'], [752, 45, 46, 44, 'bucket'],
+            [794, 0, 31, 43], [758, 89, 46, 43, 'turret'],
+          ],
+        },
+        {
+          name: 'Tipping Point', hint: 'Tip the long plank with the coconut!',
+          coast: 'cove', ammo: 'coconut',
+          props: [[647, 125, 236, 22, 'seesaw'], [722, 147, 50, 50, 'coconut']],
+          pieces: [
+            [575, 147, 52, 47, 'bucket'], [767, 0, 55, 65], [827, 0, 63, 48],
+            [784, 65, 50, 58, 'bucket'], [823, 48, 36, 60], [794, 123, 46, 41, 'turret'],
+          ],
+        },
+        {
+          name: 'Rubber Rebound', hint: 'Bounce off the sand onto the ledge!',
+          coast: 'sunset', ammo: 'rubber',
+          obstacles: [[433, 105, 88, 71, 'arch'], [744, 0, 176, 89, 'wall']],
+          pieces: [
+            [707, 89, 51, 53], [779, 89, 48, 53], [741, 142, 128, 16, 'wood'],
+            [711, 158, 46, 47, 'bucket'], [774, 158, 45, 49, 'bucket'], [774, 207, 42, 42, 'turret'],
+          ],
+        },
+        {
+          name: 'Keyhole Keep', hint: 'Fit the pebble through the stone window!',
+          coast: 'cliffs', ammo: 'pebble',
+          obstacles: [[518, 101, 83, 123, 'arch'], [518, 0, 83, 46, 'wall']],
+          pieces: [
+            [690, 0, 46, 63], [746, 0, 55, 48], [806, 0, 45, 47],
+            [698, 63, 49, 51], [747, 48, 42, 66, 'turret'], [722, 114, 100, 17, 'wood'],
+            [731, 131, 47, 45, 'turret'],
+          ],
+        },
+        {
+          name: 'Umbrella Carom', hint: 'Bounce the rubber ball back off the umbrella!',
+          coast: 'sunset', ammo: 'rubber', bank: true,
+          obstacles: [[616, 0, 61, 150, 'wall'], [675, 129, 124, 21, 'wall']],
+          pieces: [
+            [666, 0, 38, 48], [665, 48, 36, 36, 'bucket'], [782, 0, 38, 51],
+            [777, 51, 37, 43, 'turret'],
+          ],
+        },
+        {
+          name: 'Double Window', hint: 'Send a gentle pebble through both gaps!',
+          coast: 'moon', ammo: 'pebble',
+          obstacles: [
+            [460, 137, 54, 113, 'arch'], [460, 0, 54, 77, 'wall'],
+            [598, 126, 54, 124, 'arch'], [598, 0, 54, 60, 'wall'],
+          ],
+          pieces: [
+            [716, 0, 49, 61], [780, 0, 63, 51], [727, 61, 53, 56], [782, 51, 51, 66, 'bucket'],
+            [755, 117, 118, 17, 'wood'], [744, 134, 45, 45, 'turret'],
+          ],
+        },
+        {
+          name: 'Lighthouse Keep', hint: 'Break the gate with the coconut!',
+          coast: 'moon', ammo: 'coconut', afterGate: 'pebble', gateImpact: 13,
+          obstacles: [
+            [503, 114, 65, 99, 'arch'], [616, 118, 65, 95, 'arch'], [616, 0, 65, 38, 'wall'],
+            [706, 189, 438, 24, 'wall'],
+          ],
+          gate: [503, 0, 56, 114, 'gate'],
+          pieces: [
+            [706, 0, 41, 62], [709, 62, 39, 43], [798, 0, 57, 48, 'bucket'],
+            [806, 48, 56, 53], [816, 101, 57, 19, 'wood'], [713, 105, 52, 34, 'turret'],
           ],
         },
       ];
@@ -302,7 +404,30 @@
       ];
       const ballColors = ['#fa5848', '#ffc846', '#fff9df', '#22a8dd', '#40c681', '#fff9df'];
       const relayColors = ['#d552a2', '#ffd34f', '#fff6db', '#7b63d7', '#48cdbb', '#fff6db'];
+      const rubberColors = ['#ff855f', '#fff8c7', '#ff855f', '#ffc64e', '#fff8c7', '#ffc64e'];
       const confettiColors = ['#ff624d', '#ffd144', '#24c1a8', '#3e9ee9', '#fb81ac', '#fff6db'];
+      const coasts = {
+        sunny: {
+          sky: ['#75d3f6', '#c4f5f4'], sea: ['#47b9d1', '#17aebe', '#53c9d8', '#39c2cb', '#30b9c9', '#19aabf'],
+          sand: ['#ffe5a7', '#f1bb70', '#f7cb81', '#ffda93'], foam: ['#d7fff1', '#83e7df'],
+        },
+        cove: {
+          sky: ['#60c7e9', '#d2f6d6'], sea: ['#418c9e', '#1d9695', '#4eb8ae', '#38aca1', '#279e98', '#218b92'],
+          sand: ['#ffedab', '#ddb76e', '#ecc983', '#f7db99'], foam: ['#e7ffe0', '#7edccb'],
+        },
+        sunset: {
+          sky: ['#c5a5db', '#ffcf9c'], sea: ['#7777a9', '#546a99', '#8683b7', '#747aa9', '#6276a5', '#566c9b'],
+          sand: ['#ffe0ab', '#dfa17a', '#f1b987', '#f8cc9b'], foam: ['#ffe6c3', '#d4a9cc'],
+        },
+        cliffs: {
+          sky: ['#88bbeb', '#fce4c1'], sea: ['#588baa', '#356f9e', '#61a4bb', '#5296b3', '#4785aa', '#427aa1'],
+          sand: ['#ffdeb0', '#d59970', '#e7aa7b', '#f3c28d'], foam: ['#ffedce', '#a8d1d1'],
+        },
+        moon: {
+          sky: ['#293660', '#7582af'], sea: ['#344f79', '#2a5378', '#43658b', '#3a6086', '#355982', '#2c4f77'],
+          sand: ['#dfc9aa', '#ba9c90', '#cfaf97', '#e1c4a4'], foam: ['#d9e8ed', '#8eb8cf'],
+        },
+      };
       const particles = [];
       const sandTexture = [['#ffefbd9c', 340], ['#be85413c', 430], ['#dc9f565e', 180]].map(([color, count]) => {
         const dots = new Path2D();
@@ -317,6 +442,8 @@
       const startCastle = Number(new URLSearchParams(location.search).get('castle'));
       let level = Number.isInteger(startCastle) && startCastle >= 1 && startCastle <= layouts.length ? startCastle - 1 : 0;
       let castle, pieces, obstacles, props, canopy, flag, ball;
+      let ammo = ammoTypes.beach;
+      let rubberKick, bouncedOnSand = false;
       let gate, gateHit = false, bank = false, umbrellaKick;
       let pool, poolKick, skippedPool = false, seesawHit;
       const cracked = new Set();
@@ -440,6 +567,9 @@
       function loadBall() {
         if (ball) Composite.remove(world, ball);
         ball = null;
+        const layout = layouts[level];
+        ammo = ammoTypes[(!gate && layout.afterGate) || layout.ammo || 'beach'];
+        ammoName.textContent = ammo.name;
         pull = { x: 0, y: 0 };
         readyAt = time;
         reloadAt = Infinity;
@@ -447,7 +577,7 @@
       }
 
       function launchVelocity() {
-        return { x: -pull.x * .38, y: -pull.y * .38 - Math.max(0, -pull.x) * .068 };
+        return { x: -pull.x * ammo.speed, y: -pull.y * ammo.speed - Math.max(0, -pull.x) * .068 * (ammo.speed / .38) };
       }
 
       function launch() {
@@ -456,11 +586,11 @@
           pull = { x: 0, y: 0 };
           return;
         }
-        ball = Bodies.circle(sling.x + pull.x, sling.y + pull.y, ballRadius, {
-          density: .0069,
-          friction: .38,
-          frictionAir: airFriction,
-          restitution: .61,
+        ball = Bodies.circle(sling.x + pull.x, sling.y + pull.y, ammo.radius, {
+          density: ammo.density,
+          friction: ammo.friction,
+          frictionAir: ammo.drag,
+          restitution: ammo.bounce,
           collisionFilter: { category: projectileMask, mask: groundMask | castleMask | umbrellaMask | obstacleMask },
           label: 'beach ball',
         }, 26);
@@ -470,6 +600,7 @@
         firedAt = time;
         slowFor = 0;
         skippedPool = false;
+        bouncedOnSand = false;
         hasPlayed = true;
         hint.hidden = true;
         pull = { x: 0, y: 0 };
@@ -528,20 +659,28 @@
             burst('splash', ball.position.x, pool.y, 35);
             play('splash');
           } else if (projectileHit && other === canopy) {
-            umbrellaKick = umbrellaVelocity(ball.position.x, incoming);
+            umbrellaKick = umbrellaVelocity(ball.position.x, ammo === ammoTypes.rubber ? Body.getSpeed(ball) : incoming);
             umbrellaBounce = time + .65;
             crabCheers = time + .85;
             burst('star', ball.position.x, ball.position.y, 16);
             play('boing');
+          } else if (projectileHit && other === ground && ammo === ammoTypes.rubber && !bouncedOnSand && ball.velocity.y > 1) {
+            rubberKick = rubberVelocity(Body.getVelocity(ball));
+            bouncedOnSand = true;
+            burst('star', ball.position.x, groundY - 5, 14);
+            play('boing');
           } else if (projectileHit && other.collisionFilter.category === obstacleMask) {
-            if (other === gate?.body && incoming > 4) gateHit = true;
+            if (other === gate?.body) {
+              const gateImpact = layouts[level].gateImpact;
+              gateHit ||= gateImpact ? Body.getSpeed(ball) > gateImpact : incoming > 4;
+            }
             if (incoming > 5) crunch(incoming * .72);
           } else if (projectileHit && other.collisionFilter.category === castleMask) {
             if (incoming < 3) continue;
             if (prop?.kind === 'seesaw' && prop.body.isStatic) seesawHit = prop;
-            burst('sand', ball.position.x + ballRadius * .65, ball.position.y, clamp(Math.round(incoming * 1.7), 12, 55));
+            burst('sand', ball.position.x + ammo.radius * .65, ball.position.y, clamp(Math.round(incoming * 1.7), 12, 55));
             if (incoming > 10) {
-              burst('star', ball.position.x + ballRadius, ball.position.y, Math.round(incoming * .38));
+              burst('star', ball.position.x + ammo.radius, ball.position.y, Math.round(incoming * .38));
               shake = Math.max(shake, clamp(incoming / 5, 2, 8));
               crabCheers = time + .8;
             }
@@ -567,12 +706,16 @@
         return { x: clamp(speed * .88, 14, 25), y: -16 };
       }
 
+      function rubberVelocity({ x, y }) {
+        return { x: x * .91, y: -clamp(y * 1.03, 10, 22) };
+      }
+
       function tipSeesaw(prop) {
         const { body, x, y } = prop;
         Body.setStatic(body, false);
         Composite.add(castle, Constraint.create({ pointA: { x, y }, bodyB: body, length: 0, stiffness: .96 }));
         Body.setAngularVelocity(body, ball.position.x < x ? -.13 : .13);
-        burst('star', ball.position.x + ballRadius, ball.position.y, 13);
+        burst('star', ball.position.x + ammo.radius, ball.position.y, 13);
       }
 
       function crumbleBlocks() {
@@ -598,7 +741,7 @@
         burst('star', x, y, 12);
         shake = Math.max(shake, 5);
         crabCheers = time + .8;
-        hint.textContent = 'Shoot through the opening!';
+        hint.textContent = layouts[level].afterGate ? 'Send the pebble through the window!' : 'Shoot through the opening!';
         Body.setVelocity(ball, { x: -2.6, y: -2.2 });
         scheduleBall();
       }
@@ -643,6 +786,10 @@
           Body.setVelocity(ball, poolKick);
           poolKick = null;
         }
+        if (rubberKick) {
+          Body.setVelocity(ball, rubberKick);
+          rubberKick = null;
+        }
         if (seesawHit) {
           tipSeesaw(seesawHit);
           seesawHit = null;
@@ -655,7 +802,7 @@
         }
         if (ball) {
           const { x, y } = ball.position;
-          if (x + ballRadius > waterX + 10 && y + ballRadius > waterY && y < groundY + 75) {
+          if (x + ammo.radius > waterX + 10 && y + ammo.radius > waterY && y < groundY + 75) {
             burst('splash', clamp(x, waterX, width + 15), waterY, 42);
             play('splash');
             crabCheers = time + 1;
@@ -664,7 +811,7 @@
             scheduleBall(true);
           } else {
             const speed = Body.getSpeed(ball);
-            if (speed < 8 && y > groundY - ballRadius - 2 && x < waterX) {
+            if (speed < 8 && y > groundY - ammo.radius - 2 && x < waterX) {
               Body.setVelocity(ball, { x: ball.velocity.x * .987, y: ball.velocity.y });
               Body.setAngularVelocity(ball, ball.angularVelocity * .987);
             }
@@ -728,7 +875,7 @@
       function movePull(event) {
         const current = worldPoint(event);
         const x = Math.min(0, current.x - pointer.x);
-        const y = clamp(current.y - pointer.y, -89, groundY - ballRadius - sling.y);
+        const y = clamp(current.y - pointer.y, -89, groundY - ammo.radius - sling.y);
         const ratio = Math.min(1, maxPull / (Math.hypot(x, y) || 1));
         pull = { x: x * ratio, y: y * ratio };
         if (stretchSound) {
@@ -947,35 +1094,107 @@
         ctx.restore();
       }
 
-      function scenery() {
-        const left = -offsetX / scale;
-        const right = (viewWidth - offsetX) / scale;
-        const top = -offsetY / scale;
-        const bottom = (viewHeight - offsetY) / scale;
-        ctx.fillStyle = gradient(top, 290, '#75d3f6', '#c4f5f4');
-        ctx.fillRect(left - 12, top - 12, right - left + 24, 310 - top);
+      function palm(x, y, size, lean) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(size, size);
+        ctx.rotate(lean);
+        path('M-7 0Q-7-35 2-82L9-82Q2-31 6 0Z', '#7a7656');
+        for (const [angle, color] of [[-.83, '#467c68'], [-.39, '#5b9676'], [0, '#4e9872'], [.55, '#3c8069'], [.85, '#4d9475']]) {
+          ctx.save();
+          ctx.translate(4, -80);
+          ctx.rotate(angle);
+          path('M0 2Q-22-21 2-58Q19-28 0 2ZM0 2Q23-28 57-30Q39-6 0 2Z', color);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
 
-        const sunY = 111 + top * .56;
-        const sun = ctx.createRadialGradient(794, sunY, 42, 794, sunY, 92);
+      function coastHorizon(coast, top) {
+        if (coast === 'moon') {
+          for (let i = 0; i < 53; i++) {
+            const x = 14 + (i * 197 % 1012);
+            const y = top + 36 + (i * 31 % 173) / 173 * (191 - top);
+            const radius = i % 9 === 0 ? 2.8 : 1.15;
+            ellipse(x, y, radius, radius, i % 4 === 0 ? '#fff1be' : '#cdd9f5');
+          }
+          ctx.save();
+          ctx.translate(790, 111 + top * .56);
+          const halo = ctx.createRadialGradient(0, 0, 21, 0, 0, 83);
+          halo.addColorStop(0, '#f4eda365');
+          halo.addColorStop(1, '#f4eda300');
+          ellipse(0, 0, 83, 83, halo);
+          path('M14-39C-41-43-54 15-17 36Q12 50 32 19C0 28-25-3 14-39Z', '#fff3bb');
+          ctx.restore();
+          path('M-300 264Q91 255 148 228Q205 210 263 249Q310 251 352 264Z', '#435976');
+          path('M659 261Q745 236 778 241Q841 244 936 265Z', '#4a6384');
+          const sweep = 33 + Math.sin(time * .65) * 21;
+          path('M187 156L' + (517 + sweep) + ' 114L' + (534 + sweep) + ' 181Z', '#fcf2b025');
+          path('M155 230L164 168H188L198 229Z', '#e5cda9');
+          path('M160 195h33l2 15h-38Z', '#a7646d');
+          path('M160 167h31v-15h-31Z', '#405a7a');
+          path('M157 153l19-15 19 15Z', '#ab6e76');
+          path('M168 155h15v9h-15Z', '#ffe4a0');
+          return;
+        }
+
+        const sunY = coast === 'sunset' ? 223 + top * .14 : 111 + top * .56;
+        const sun = ctx.createRadialGradient(794, sunY, 42, 794, sunY, 105);
         sun.addColorStop(0, '#ffe991a8');
         sun.addColorStop(1, '#ffe99100');
-        ellipse(794, sunY, 92, 92, sun);
+        ellipse(794, sunY, 105, 105, sun);
         ellipse(794, sunY, 48, 48, '#fff3b3');
-        ellipse(794, sunY, 39, 39, '#ffdc6b');
+        ellipse(794, sunY, 39, 39, coast === 'sunset' ? '#ffd48c' : '#ffdc6b');
         cloud(274 + Math.sin(time * .18) * 18, 152 + top * .4, .89);
         cloud(502 + Math.sin(time * .14 + 1) * 22, 92 + top * .28, .54);
         cloud(952 + Math.sin(time * .20 + 2) * 15, 172 + top * .23, .65);
         path('M334 187q8-11 19 1q10-11 19-1m31 15q6-8 13 0q7-8 13-1', null, '#52829c', 2.5);
-        path('M0 258Q44 239 70 237Q117 233 156 251Q197 252 224 264H0Z', '#83b9b9');
-        path('M582 263Q646 251 666 236Q693 213 716 219Q740 220 767 244Q808 237 851 260Z', '#76b4b1');
-        path('M617 261Q655 253 690 251Q721 249 749 256L823 264Z', '#b0d7c6');
+        if (coast === 'cove') {
+          path('M-100 270Q-30 248 38 226Q107 209 168 233Q215 239 268 265ZM830 263Q919 211 962 226Q1001 220 1071 264Z', '#649678');
+          path('M-100 270Q70 242 123 241Q185 235 270 265ZM876 262Q953 237 1006 241Q1039 249 1078 266Z', '#8db997');
+          palm(42, 239, .84, -.32);
+          palm(119, 239, .72, .19);
+          palm(181, 249, .52, .28);
+          palm(994, 243, .65, .28);
+        } else if (coast === 'cliffs') {
+          path('M-300 264L-110 156L28 137L102 143L128 162L164 169L169 200L210 209L238 264Z', '#c68579');
+          path('M-170 183L23 153L105 153L128 170L160 179L163 194L106 184L23 169L-170 205Z', '#e1a58e');
+          path('M-210 251L5 196L77 195L125 209L166 212L216 240L238 265H-210Z', '#b77c77');
+          path('M625 264L675 225L720 222L755 234L775 262ZM913 262L933 211L975 189L1002 211L1048 223L1081 263Z', '#bc8e88');
+          path('M940 230L974 211L1007 220L1058 248L1014 241L971 226Z', '#d4a496');
+        } else if (coast === 'sunset') {
+          path('M-250 267Q48 231 111 241Q151 226 190 246Q220 249 286 266ZM468 267Q503 243 532 244Q555 231 589 263ZM872 269Q931 230 965 241Q1017 211 1096 263Z', '#9d7e9d');
+        } else {
+          path('M0 258Q44 239 70 237Q117 233 156 251Q197 252 224 264H0Z', '#83b9b9');
+          path('M582 263Q646 251 666 236Q693 213 716 219Q740 220 767 244Q808 237 851 260Z', '#76b4b1');
+          path('M617 261Q655 253 690 251Q721 249 749 256L823 264Z', '#b0d7c6');
+        }
+      }
 
-        ctx.fillStyle = gradient(254, 545, '#47b9d1', '#17aebe');
+      function scenery() {
+        const coast = layouts[level].coast ?? 'sunny';
+        const palette = coasts[coast];
+        const left = -offsetX / scale;
+        const right = (viewWidth - offsetX) / scale;
+        const top = -offsetY / scale;
+        const bottom = (viewHeight - offsetY) / scale;
+        ctx.fillStyle = gradient(top, 290, ...palette.sky);
+        ctx.fillRect(left - 12, top - 12, right - left + 24, 310 - top);
+        coastHorizon(coast, top);
+
+        ctx.fillStyle = gradient(254, 545, palette.sea[0], palette.sea[1]);
         ctx.fillRect(left - 12, 255, right - left + 24, Math.max(330, bottom - 248));
-        path('M-1000 293C170 272 314 307 484 286S819 263 2000 293V475H-1000Z', '#53c9d8');
-        path('M-1000 355C170 321 340 353 538 334S861 328 2000 346V515H-1000Z', '#39c2cb');
-        path('M-1000 419C250 378 409 413 610 382S861 375 2000 405V565H-1000Z', '#30b9c9');
-        path('M-1000 505C330 461 550 501 835 466S1010 437 2000 483V2100H-1000Z', '#19aabf');
+        path('M-1000 293C170 272 314 307 484 286S819 263 2000 293V475H-1000Z', palette.sea[2]);
+        path('M-1000 355C170 321 340 353 538 334S861 328 2000 346V515H-1000Z', palette.sea[3]);
+        path('M-1000 419C250 378 409 413 610 382S861 375 2000 405V565H-1000Z', palette.sea[4]);
+        path('M-1000 505C330 461 550 501 835 466S1010 437 2000 483V2100H-1000Z', palette.sea[5]);
+        if (coast === 'sunset' || coast === 'moon') {
+          for (let i = 0; i < 15; i++) {
+            const spread = 12 + i * 4;
+            const x = 794 - spread / 2 + Math.sin(time * .9 + i * 2) * i * 1.55;
+            ellipse(x, 259 + i * 8, spread, 1 + i * .12, coast === 'sunset' ? '#ffe4a855' : '#c9dcf340');
+          }
+        }
 
         ctx.lineCap = 'round';
         for (let i = 0; i < 38; i++) {
@@ -990,15 +1209,15 @@
         const beach = 'M-5000 428C-100 434 133 390 374 414S699 399 847 426C909 437 946 462 938 493C930 523 974 541 1024 561C1071 580 1103 619 1132 665L1500 3100H-5000Z';
         ctx.save();
         ctx.translate(4, -9);
-        path(beach, '#d7fff1');
+        path(beach, palette.foam[0]);
         ctx.translate(-1, 5);
-        path(beach, '#83e7df');
+        path(beach, palette.foam[1]);
         ctx.restore();
-        path(beach, gradient(395, Math.max(630, bottom), '#ffe5a7', '#f1bb70'));
+        path(beach, gradient(395, Math.max(630, bottom), palette.sand[0], palette.sand[1]));
         ctx.save();
         ctx.clip(new Path2D(beach));
-        path('M-1000 448Q147 441 276 436T542 459Q688 481 832 441Q922 448 941 506L1080 623Q794 545 615 553T240 544L-1000 583Z', '#f7cb81');
-        path('M-900 547Q122 521 333 550T724 550Q951 536 1160 658L1500 2600H-900Z', '#ffda93');
+        path('M-1000 448Q147 441 276 436T542 459Q688 481 832 441Q922 448 941 506L1080 623Q794 545 615 553T240 544L-1000 583Z', palette.sand[2]);
+        path('M-900 547Q122 521 333 550T724 550Q951 536 1160 658L1500 2600H-900Z', palette.sand[3]);
         path('M-400 500Q276 502 446 500T936 500', null, '#b9794834', 2);
         for (const { dots, color } of sandTexture) {
           ctx.fillStyle = color;
@@ -1242,15 +1461,18 @@
           ellipse(0, 0, 5, 5, '#546f71');
           shell(21 - w / 2, 0, .3, .56);
         } else {
-          const r = w / 2;
-          ellipse(0, 0, r, r, gradient(-r, r, '#ac6d47', '#6f4738'));
-          ctx.strokeStyle = '#623e36';
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
-          path('M' + (-r * .7) + ' ' + (-r * .46) + 'q' + r * .42 + ' ' + (-r * .52) + ' ' + r * .78 + ' ' + (-r * .42), null, '#df9d67', 3.4);
-          for (const [dx, dy] of [[-.27, -.13], [.04, -.30], [.10, .02]]) ellipse(dx * r, dy * r, 3.3, 3.3, '#4e382f');
+          drawCoconut(w / 2);
         }
         ctx.restore();
+      }
+
+      function drawCoconut(r) {
+        ellipse(0, 0, r, r, gradient(-r, r, '#ac6d47', '#6f4738'));
+        ctx.strokeStyle = '#623e36';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        path('M' + (-r * .7) + ' ' + (-r * .46) + 'q' + r * .42 + ' ' + (-r * .52) + ' ' + r * .78 + ' ' + (-r * .42), null, '#df9d67', 3.4);
+        for (const [dx, dy] of [[-.27, -.13], [.04, -.30], [.10, .02]]) ellipse(dx * r, dy * r, 3.3, 3.3, '#4e382f');
       }
 
       function drawFlag() {
@@ -1266,16 +1488,16 @@
         ctx.restore();
       }
 
-      function ballTouches(body, position) {
+      function ballTouches(body, position, radius) {
         const { min, max } = body.bounds;
         const { x, y } = position;
-        if (x + ballRadius < min.x || x - ballRadius > max.x || y + ballRadius < min.y || y - ballRadius > max.y) return false;
+        if (x + radius < min.x || x - radius > max.x || y + radius < min.y || y - radius > max.y) return false;
         if (Vertices.contains(body.vertices, position)) return true;
         return body.vertices.some((a, i, vertices) => {
           const b = vertices[(i + 1) % vertices.length];
           const dx = b.x - a.x, dy = b.y - a.y;
           const nearest = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy), 0, 1);
-          return (x - a.x - nearest * dx) ** 2 + (y - a.y - nearest * dy) ** 2 <= ballRadius ** 2;
+          return (x - a.x - nearest * dx) ** 2 + (y - a.y - nearest * dy) ** 2 <= radius ** 2;
         });
       }
 
@@ -1283,29 +1505,41 @@
         if (!pointer || Math.hypot(pull.x, pull.y) < 10) return;
         const position = { x: sling.x + pull.x, y: sling.y + pull.y };
         let velocity = launchVelocity();
-        let bounced = false;
+        let sandBounce = false, poolBounce = false, bankBounce = false;
+        let trail = '#fff7d1';
+        const floor = groundY - ammo.radius;
+        const drag = 1 - ammo.drag * .5;
         const solids = [...obstacles, ...props, ...pieces].filter(({ broken }) => !broken).map(({ body }) => sandPart(body));
         solids.push(flag);
-        for (let i = 1; i < 160; i++) {
-          velocity.x *= 1 - airFriction * .5;
-          velocity.y = velocity.y * (1 - airFriction * .5) + engine.gravity.y * engine.gravity.scale * step * step * 2;
+        for (let i = 1; i < 192; i++) {
+          velocity.x *= drag;
+          velocity.y = velocity.y * drag + engine.gravity.y * engine.gravity.scale * step * step * 2;
           position.x += velocity.x * .5;
           position.y += velocity.y * .5;
-          if (position.x < 0 || position.x > width || (position.x > waterX ? position.y > waterY : position.y > groundY - ballRadius)) break;
-          if (solids.some(body => ballTouches(body, position))) break;
-          if (!bounced && pool && velocity.x > 4 && velocity.y > 0 && ballTouches(pool.body, position)) {
+          if (position.x < 0 || position.x > width || (position.x > waterX && position.y > waterY)) break;
+          if (solids.some(body => ballTouches(body, position, ammo.radius))) break;
+          if (!poolBounce && pool && velocity.x > 4 && velocity.y > 0 && ballTouches(pool.body, position, ammo.radius)) {
             velocity = skipVelocity(velocity.x);
-            bounced = true;
+            poolBounce = true;
+            trail = '#a4ffef';
           }
-          if (!bounced && ballTouches(canopy, position)) {
+          if (!bankBounce && ballTouches(canopy, position, ammo.radius)) {
             if (!bank) break;
             velocity = umbrellaVelocity(position.x, Math.hypot(velocity.x, velocity.y));
-            bounced = true;
+            bankBounce = true;
+            trail = '#ffb8d2';
           }
-          if (i % (bounced ? 3 : 5) === 0) {
+          if (position.x <= waterX && position.y > floor) {
+            if (ammo !== ammoTypes.rubber || sandBounce || velocity.y <= 2) break;
+            position.y = floor;
+            velocity = rubberVelocity(velocity);
+            sandBounce = true;
+            trail = '#ffcd94';
+          }
+          if (i % (sandBounce || poolBounce || bankBounce ? 3 : 5) === 0) {
             const radius = Math.max(3, 7 - i * .037);
             ellipse(position.x, position.y, radius + 1.55, radius + 1.55, '#155575bc');
-            ellipse(position.x, position.y, radius, radius, bounced ? (pool ? '#a4ffef' : '#ffb8d2') : '#fff7d1');
+            ellipse(position.x, position.y, radius, radius, trail);
           }
         }
       }
@@ -1336,6 +1570,26 @@
         ctx.lineWidth = 2.2;
         ctx.stroke();
         ellipse(-6, -5, 5.5, 5.5, '#fff9e8');
+        ctx.restore();
+      }
+
+      function drawAmmo(x, y, angle, size = 1) {
+        const radius = ammo.radius * size;
+        if (ammo === ammoTypes.beach || ammo === ammoTypes.rubber) {
+          drawBall(x, y, angle, radius / ballRadius, ammo === ammoTypes.rubber ? rubberColors : ballColors);
+          return;
+        }
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        if (ammo === ammoTypes.coconut) {
+          drawCoconut(radius);
+        } else {
+          ctx.scale(radius / 16, radius / 16);
+          path('M-16-3Q-14-13-3-15Q7-18 15-9L16 3Q13 13 3 16Q-7 16-14 10Z', '#8eabb0', '#436676', 2.3);
+          path('M-15-3Q-11-12-2-13Q5-15 12-10L4-6L-7-3Z', '#d2e7d9');
+          path('M-10 4l6 3M5 10l5-3', null, '#648590', 2.2);
+        }
         ctx.restore();
       }
 
@@ -1383,7 +1637,7 @@
         }
         slingArm(false);
         if (loaded && (pointer || time - readyAt >= .30)) band(x, y, false);
-        if (loaded) drawBall(x, y, pull.x * .007 - .14, size);
+        if (loaded) drawAmmo(x, y, pull.x * .007 - .14, size);
         if (loaded && (pointer || time - readyAt >= .30)) band(x, y, true);
         else path('M142 415Q165 430 185 415', null, '#b1604c', 7);
         slingArm(true);
@@ -1406,7 +1660,7 @@
           if (x < waterX) ellipse(x, groundY + 2, w * .58, 4, 'rgba(134,81,39,' + clamp(.23 - (groundY - y) * .0014, 0, .17) + ')');
         }
         if (ball && ball.position.x < waterX) {
-          ellipse(ball.position.x, groundY + 2, 25, 5, 'rgba(134,81,39,' + clamp(.26 - (groundY - ball.position.y) * .0014, 0, .21) + ')');
+          ellipse(ball.position.x, groundY + 2, ammo.radius, 5, 'rgba(134,81,39,' + clamp(.26 - (groundY - ball.position.y) * .0014, 0, .21) + ')');
         }
         drawTrajectory();
         props.forEach(drawProp);
@@ -1415,7 +1669,7 @@
         }
         drawFlag();
         drawSlingshot();
-        if (ball) drawBall(ball.position.x, ball.position.y, ball.angle);
+        if (ball) drawAmmo(ball.position.x, ball.position.y, ball.angle);
         drawCrab();
         drawParticles(dt);
         ctx.restore();
