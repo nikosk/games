@@ -1,63 +1,25 @@
 import { spawn } from 'node:child_process';
-import { access, cp, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gamePath, games } from '../../../catalog.js';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const output = join(root, 'docs');
 const staging = join(root, '.docs-build');
 
-const legacyFiles = [
+const launcherFiles = [
   'index.html',
-  'animal-memory.html',
-  'code-adventure.html',
-  'hippo.html',
-  'monkey-banana.html',
-  'mouse-adventure.html',
+  'app.css',
+  'app.js',
+  'catalog.js',
+  'manifest.webmanifest',
+  'icon-192.png',
+  'icon-512.png',
   'robot-factory.html',
-  'sandcastle-smash.html',
-  'train-tracks.html',
-  'valley-explorer.html',
 ] as const;
-
-const launcherFiles = ['app.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'] as const;
-
-const legacyDirectories = [
-  {
-    destination: 'crocodile-game',
-    sources: ['index.html', 'styles.css', 'game.js', 'assets'],
-  },
-  {
-    destination: 'classic',
-    sources: ['index.html', 'train-tracks.html', 'animal-memory.html', 'monkey-banana.html', 'robot-factory.html'],
-  },
-] as const;
-
-interface GameManifest {
-  readonly id: string;
-}
-
-async function findWorkspaceGames(): Promise<Array<{ directory: string; manifest: GameManifest }>> {
-  const gamesDirectory = join(root, 'games');
-  const entries = await readdir(gamesDirectory, { withFileTypes: true });
-  const games: Array<{ directory: string; manifest: GameManifest }> = [];
-
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const directory = join(gamesDirectory, entry.name);
-    try {
-      const manifest = JSON.parse(await readFile(join(directory, 'game.json'), 'utf8')) as GameManifest;
-      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(manifest.id)) {
-        throw new Error(`Invalid game id in games/${entry.name}/game.json: ${manifest.id}`);
-      }
-      games.push({ directory, manifest });
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    }
-  }
-
-  return games.sort((left, right) => left.manifest.id.localeCompare(right.manifest.id));
-}
 
 async function copy(relativeSource: string, relativeDestination = relativeSource): Promise<void> {
   const destination = join(staging, relativeDestination);
@@ -75,13 +37,9 @@ async function listFiles(directory: string): Promise<string[]> {
   return files;
 }
 
-async function buildServiceWorker(gameIds: string[]): Promise<void> {
-  const files = [
-    'index.html',
-    ...launcherFiles,
-    ...(await Promise.all(gameIds.map((id) => listFiles(join(staging, id))))).flat(),
-  ];
-  const hash = (await import('node:crypto')).createHash('sha256');
+async function buildServiceWorker(): Promise<void> {
+  const files = (await listFiles(staging)).sort();
+  const hash = createHash('sha256');
   for (const file of files) {
     hash.update(file);
     hash.update(await readFile(join(staging, file)));
@@ -108,28 +66,33 @@ function run(command: string, args: string[], cwd: string): Promise<void> {
   });
 }
 
-async function buildWorkspaceGames(): Promise<void> {
-  for (const game of await findWorkspaceGames()) {
-    await run('npm', ['run', 'build'], game.directory);
-    await copy(join('games', game.manifest.id, 'dist'), game.manifest.id);
-  }
+async function buildSandcastleSmash(): Promise<void> {
+  const require = createRequire(import.meta.url);
+  const matter = require.resolve('matter-js/build/matter.min.js');
+  await cp(matter, join(staging, 'matter.min.js'));
+  await cp(join(dirname(matter), '..', 'LICENSE'), join(staging, 'matter-js.LICENSE.txt'));
+
+  const filename = 'sandcastle-smash.html';
+  const source = await readFile(join(root, filename), 'utf8');
+  // Keep the source HTML playable on its own and use a local script in the PWA.
+  const html = source.replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/matter-js@[^/]+\/build\/matter\.min\.js/, 'matter.min.js');
+  if (html === source) throw new Error('Missing Matter.js script in Sandcastle Smash');
+  await writeFile(join(staging, filename), html);
 }
 
-async function buildClassicCheeseHeist(): Promise<void> {
-  const gameDirectory = join(root, 'classic', 'cheese-heist');
-  await run('npm', ['run', 'build'], gameDirectory);
-  await copy('classic/cheese-heist/dist', 'classic/cheese-heist');
-}
-
-async function buildCritterTactics(): Promise<void> {
-  const gameDirectory = join(root, 'thegame');
-  try {
-    await access(join(gameDirectory, 'node_modules', '.bin', 'vite'));
-  } catch {
-    await run('npm', ['ci'], gameDirectory);
+async function buildGames(): Promise<void> {
+  for (const game of games) {
+    const path = gamePath(game);
+    if (game.id === 'sandcastle-smash') {
+      await buildSandcastleSmash();
+    } else if (path.endsWith('.html') && !path.includes('/')) {
+      await copy(path);
+    } else {
+      const directory = join('games', game.id);
+      await run('npm', ['run', 'build'], join(root, directory));
+      await copy(join(directory, 'dist'), game.id);
+    }
   }
-  await run('npm', ['run', 'build'], gameDirectory);
-  await copy('thegame/dist', 'thegame');
 }
 
 async function build(): Promise<void> {
@@ -137,21 +100,9 @@ async function build(): Promise<void> {
   await mkdir(staging, { recursive: true });
 
   try {
-    for (const file of legacyFiles) {
-      await copy(file);
-    }
     for (const file of launcherFiles) await copy(file);
-
-    for (const directory of legacyDirectories) {
-      for (const source of directory.sources) {
-        await copy(`${directory.destination}/${source}`);
-      }
-    }
-    await buildWorkspaceGames();
-    await buildClassicCheeseHeist();
-    await buildCritterTactics();
-
-    await buildServiceWorker((await findWorkspaceGames()).map((game) => game.manifest.id));
+    await buildGames();
+    await buildServiceWorker();
 
     await rm(output, { recursive: true, force: true });
     await rename(staging, output);

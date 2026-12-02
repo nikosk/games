@@ -20,7 +20,7 @@ EYE_RZ=.211
 EYE_Z=1.650
 
 # Clear only our named demo collections from the working scene. The previous
-# model's GLB and .blend remain intact on disk and in the comparison viewer.
+# model's scene collections are separate.
 for name in ('Bow bunny · character','Bow bunny · studio','Bunny · authored character','Bunny · studio'):
     previous=bpy.data.collections.get(name)
     if previous:

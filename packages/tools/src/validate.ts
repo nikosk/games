@@ -1,6 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, join, normalize, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gamePath, games } from '../../../catalog.js';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const site = join(root, 'docs');
@@ -9,49 +10,13 @@ const fixedExpectedEntries = [
   'index.html',
   'app.css',
   'app.js',
+  'catalog.js',
   'manifest.webmanifest',
   'service-worker.js',
   'icon-192.png',
   'icon-512.png',
-  'animal-memory.html',
-  'code-adventure.html',
-  'hippo.html',
-  'monkey-banana.html',
-  'mouse-adventure.html',
   'robot-factory.html',
-  'sandcastle-smash.html',
-  'train-tracks.html',
-  'valley-explorer.html',
-  'classic/index.html',
-  'classic/train-tracks.html',
-  'classic/animal-memory.html',
-  'classic/monkey-banana.html',
-  'classic/robot-factory.html',
-  'classic/cheese-heist/index.html',
-  'crocodile-game/index.html',
-  'thegame/index.html',
 ] as const;
-
-interface GameManifest {
-  readonly id: string;
-}
-
-async function workspaceGameEntries(): Promise<string[]> {
-  const gamesDirectory = join(root, 'games');
-  const entries: string[] = [];
-  for (const directory of await readdir(gamesDirectory, { withFileTypes: true })) {
-    if (!directory.isDirectory()) continue;
-    try {
-      const manifest = JSON.parse(
-        await readFile(join(gamesDirectory, directory.name, 'game.json'), 'utf8'),
-      ) as GameManifest;
-      entries.push(`${manifest.id}/index.html`);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    }
-  }
-  return entries.sort();
-}
 
 const errors: string[] = [];
 
@@ -153,7 +118,8 @@ async function validate(): Promise<void> {
     throw new Error('docs/ does not exist. Run npm run build first.');
   }
 
-  const expectedEntries = [...fixedExpectedEntries, ...await workspaceGameEntries()];
+  const gameEntries = games.map(gamePath).map((path) => path.endsWith('/') ? path + 'index.html' : path);
+  const expectedEntries = [...fixedExpectedEntries, ...gameEntries];
   for (const entry of expectedEntries) {
     if (!await exists(join(site, entry))) errors.push(`Missing portfolio entry: ${entry}`);
   }
@@ -164,6 +130,8 @@ async function validate(): Promise<void> {
     if (extension === '.ts' || extension === '.tsx') {
       errors.push(`${path.slice(site.length + 1)}: TypeScript source leaked into docs/`);
     } else if (extension === '.html') {
+      const entry = relative(site, path).replaceAll('\\', '/');
+      if (!expectedEntries.includes(entry)) errors.push(`Unexpected published page: ${entry}`);
       await checkHtml(path);
     } else if (extension === '.css') {
       await checkCss(path);

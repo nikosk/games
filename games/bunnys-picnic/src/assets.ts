@@ -1,5 +1,9 @@
 import Phaser from 'phaser';
-const pictures = import.meta.glob('../assets/{game,animation,review}/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string,string>;
+const pictures = import.meta.glob([
+  '../assets/game/*.png',
+  '../assets/animation/{pond-background,poses}.png',
+  '../assets/review/{actions-spaced,props}.png',
+], { eager: true, query: '?url', import: 'default' }) as Record<string,string>;
 const sounds = import.meta.glob('../assets/audio/*.wav', { eager: true, query: '?url', import: 'default' }) as Record<string,string>;
 export function preload(scene: Phaser.Scene): void {
   for (const room of ['garden','shed','nook','orchard']) scene.load.image(room,pictures[`../assets/game/${room}.png`]!);

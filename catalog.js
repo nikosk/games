@@ -1,0 +1,14 @@
+export const games = [
+  { id: 'pond-poppers', title: 'Pond Poppers', category: 'Build & Play', icon: '🐸', color: '#abd391', description: 'Take turns lobbing seeds and reshaping the pond bank.' },
+  { id: 'sandcastle-smash', title: 'Sandcastle Smash!', category: 'Build & Play', icon: '🏖️', color: '#f1bb70', description: 'Pull back a beach ball and topple the sandcastle.', path: 'sandcastle-smash.html' },
+  { id: 'wild-pairs', title: 'Wild Pairs', category: 'Puzzles', icon: '🦊', color: '#6b9f70', description: 'Find matching meadow friends.' },
+  { id: 'sparky-assembly', title: 'Sparky’s Assembly Line', category: 'Puzzles', icon: '🤖', color: '#7192c4', description: 'Help Sparky move the crate home.' },
+  { id: 'cheese-heist', title: 'The Enchanted Toyshop', category: 'Adventures', icon: '🧸', color: '#ae7fb6', description: 'Find the stars in a magical toyshop.' },
+  { id: 'bunnys-picnic', title: 'Bunny’s Picnic', category: 'Adventures', icon: '🐰', color: '#d99787', description: 'Help woodland friends get ready for a picnic.' },
+  { id: 'bunny-3d', title: 'Pip & the Lost Colors', category: 'Adventures', icon: '🌈', color: '#86a2d8', description: 'Bring the colors back to the meadow.', path: 'bunny-3d/adventure.html' },
+];
+
+/** @param {{ id: string, path?: string }} game */
+export function gamePath(game) {
+  return game.path ?? game.id + '/';
+}

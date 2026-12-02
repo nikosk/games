@@ -22,7 +22,7 @@ Level 1 randomly assigns eight distinct visual puzzles: colour match, light melo
 
 Level 2 randomly assigns eight early-number puzzles: count and match, picture addition, number train, more or fewer, number dials, number melody, find the group, and numeral/group odd one out. Generated challenges stay within numerals 1–5 and have one unambiguous solution.
 
-Each solved object restores a star without losing earlier progress. All eight stars open the moon door. A generated paper fairy guides the child, flies through the Level 1 door, and celebrates after Level 2 before returning to the picker. The original Cheese Heist is preserved at `classic/cheese-heist/`.
+Each solved object restores a star without losing earlier progress. All eight stars open the moon door. A generated paper fairy guides the child, flies through the Level 1 door, and celebrates after Level 2 before returning to the picker.
 
 The production art direction is **handcrafted paper theatre**: layered cut paper, felt toys, painted wood, embroidered details, deckled edges, and shallow material shadows. Generated assets carry the room and character presentation; Phaser provides deterministic hit areas, rules, animation, timing, input, and feedback.
 

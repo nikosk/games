@@ -1,10 +1,7 @@
 # Sparky's Assembly Line
 
-**Existing version:** `robot-factory.html`
-
-**Status (implemented):** The Phaser+TS rewrite lives at `games/sparky-assembly/` and replaces
-`robot-factory.html`, which now redirects to the new game; the original is kept at
-`classic/robot-factory.html`.
+**Status (implemented):** The Phaser+TS rewrite lives at `games/sparky-assembly/`.
+The original URL at `robot-factory.html` redirects to the new game.
 
 Every playable puzzle is now a deterministic, solver-checked **Random Shift** on a 5×5 floor.
 Shifts vary the robot start, walls, cargo types, docks, orientation, and whether one or two parts

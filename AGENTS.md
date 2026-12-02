@@ -63,13 +63,12 @@ A game package may contain only what it needs:
 games/<game-id>/
   package.json
   vite.config.ts
-  game.json
   src/
   assets/
   tests/
 ```
 
-Do not create empty folders, unused manifest fields, or speculative packages. Keep `game.json` small and add a field only when the build or catalog uses it.
+Do not create empty folders, unused manifest fields, or speculative packages. Add finished games to `catalog.js` for the PWA build.
 
 ## Making a game
 
@@ -117,14 +116,9 @@ npm run validate
 npm run game:create
 ```
 
-The root workspace currently provides `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run validate`. `npm run game:create` has not been created. For current legacy checks:
+The root workspace currently provides `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run validate`. `npm run game:create` has not been created.
 
-```bash
-cd crocodile-game && npm run check
-cd thegame && npm run build
-```
-
-`npm run build` will eventually generate `docs/`. GitHub Pages publishes the committed `docs/` directory from `master`. Never hand-edit `docs/` or hashed Vite output. Build asset paths for the `/games/` project path, not the domain root.
+`npm run build` generates `docs/`. GitHub Pages publishes the committed `docs/` directory from `master`. Never hand-edit `docs/` or hashed Vite output. Build asset paths for the `/games/` project path, not the domain root.
 
 ## Working safely
 

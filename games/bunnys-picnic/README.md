@@ -33,16 +33,10 @@ npm test --workspace @games/bunnys-picnic
 npm run build --workspace @games/bunnys-picnic
 ```
 
-For a built preview, run `../../node_modules/.bin/vite preview --host 0.0.0.0 --port 4176` from this folder. The root site build includes this package through `game.json`, and the public catalog links to [Bunny’s Picnic](https://nikosk.github.io/games/bunnys-picnic/).
-
-`review.html` preserves the design/art collection. `sample.html` preserves the original pond animation and the seven action studies (`?study=cloth`, `bridge`, `leaves`, `box`, `apples`, `plates`, `sharing`). These studies are separate from the playable adventure.
+For a built preview, run `../../node_modules/.bin/vite preview --host 0.0.0.0 --port 4176` from this folder. The public catalog links to [Bunny’s Picnic](https://nikosk.github.io/games/bunnys-picnic/).
 
 Painted artwork was generated with the built-in image tool; exact prompts and reference names live beside the images. Phaser animates the painted poses and separate props. See `assets/audio/README.md` for sound provenance. The original design is in `DESIGN.md`; v1 uses butterflies and birds for optional scenery play alongside the pond ripples and shed toys.
 
-## Revised walk preview
-
-`walk.html` shows the revised Bunny walk on the garden background, with pause, slow motion, frame stepping, and tap-to-walk. It uses the painted pieces in `assets/animation/bunny-rig-v1.png` and the articulated leg motion in `src/bunny-walk.ts`. Feet stay level during stance; movement distance drives the gait. This is a standalone parent preview and has not replaced the adventure’s old walking animation yet. The two `bunny-walk-v2/v3` sheets were unsuccessful frame-generation attempts and are not used in this preview. All three image prompts are preserved beside their files.
-
 ## Wordless guidance
 
-Tap a character to see its request again. Help shows the needed object and destination, then a ghost demonstration on the next tap. Remote items get a picture route through the garden. Demonstrations never complete a puzzle or use an item. `src/guidance.ts` chooses cues from saved progress; `scripts/make-reactions.py` authors the short synthetic animal reactions. Retired speech assets remain as source history but are excluded from the built game and review.
+Tap a character to see its request again. Help shows the needed object and destination, then a ghost demonstration on the next tap. Remote items get a picture route through the garden. Demonstrations never complete a puzzle or use an item. `src/guidance.ts` chooses cues from saved progress; `scripts/make-reactions.py` authors the short synthetic animal reactions.

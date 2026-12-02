@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, Matrix4, Quaternion, Vector3 } from 'three';
 
-for (const model of ['bunny', 'bow-bunny', 'garden-bunny']) {
+for (const model of ['bow-bunny', 'garden-bunny']) {
   const file = readFileSync(new URL(`../assets/${model}.glb`, import.meta.url));
   const jsonLength = file.readUInt32LE(12);
   const gltf = JSON.parse(file.subarray(20, 20 + jsonLength).toString());
@@ -45,7 +45,7 @@ for (const model of ['bunny', 'bow-bunny', 'garden-bunny']) {
     for (const image of gltf.images) { assert.equal(image.uri, undefined); assert.ok(Number.isInteger(image.bufferView)); }
     for (const buffer of gltf.buffers) assert.equal(buffer.uri, undefined);
     const textured = gltf.materials.filter(m => m.pbrMetallicRoughness?.baseColorTexture);
-    assert.ok(textured.length >= (model === 'bunny' ? 4 : 1), 'authored surface textures are embedded');
+    assert.ok(textured.length > 0, 'authored surface textures are embedded');
     for (const mesh of gltf.meshes) for (const p of mesh.primitives) {
       for (const key of ['POSITION', 'NORMAL', 'TEXCOORD_0']) assert.ok(Number.isInteger(p.attributes[key]), `missing ${key}`);
       const positions = accessor(p.attributes.POSITION);
@@ -72,8 +72,7 @@ for (const model of ['bunny', 'bow-bunny', 'garden-bunny']) {
   });
 
   test(`${model}: exported animations have finite keys and seamless endpoints`, () => {
-    const expected = ['Curious', 'Hop', 'Idle', 'Wave'];
-    if (model !== 'bunny') expected.push('Talk');
+    const expected = ['Curious', 'Hop', 'Idle', 'Talk', 'Wave'];
     assert.deepEqual(gltf.animations.map(a => a.name).sort(), expected.sort());
     for (const animation of gltf.animations) {
       assert.ok(animation.channels.length >= (animation.name === 'Talk' ? 1 : 10));
@@ -92,7 +91,7 @@ for (const model of ['bunny', 'bow-bunny', 'garden-bunny']) {
     }
   });
 
-  if (model !== 'bunny') test(`${model}: mouth rests closed and speech can layer over every body pose`, () => {
+  test(`${model}: mouth rests closed and speech can layer over every body pose`, () => {
     let moved = 0;
     let largestOpening = 0;
     for (const mesh of gltf.meshes) {
@@ -148,7 +147,7 @@ for (const model of ['bunny', 'bow-bunny', 'garden-bunny']) {
     assert.ok(values.every(v => Math.abs(v[0]) < .001 && Math.abs(v[2]) < .001), 'no sideways or backwards drift');
   });
 
-  if (model !== 'bunny') test(`${model}: the greeting raises an upright paw smoothly and returns it to rest`, () => {
+  test(`${model}: the greeting raises an upright paw smoothly and returns it to rest`, () => {
     const skin = gltf.skins[0];
     const handNode = gltf.nodes.findIndex(n => n.name === 'Hand.R');
     const handJoint = skin.joints.indexOf(handNode);

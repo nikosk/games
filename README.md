@@ -14,4 +14,4 @@ The PWA opens in full-screen mode, but Android controls app pinning. A web app c
 
 `npm run dev` builds and previews the full game shelf at `/games/`. `npm run typecheck`, `npm test`, `npm run build`, and `npm run validate` are the repository checks. `npm run build` writes the site and offline service worker to `docs/`; do not edit `docs/` by hand. Build and commit `docs/` when publishing.
 
-The next games come from [.plans/research/game-ideas-by-category.md](.plans/research/game-ideas-by-category.md), in list order. Existing briefs under `.plans/` remain as references. A new game goes in `games/<id>/` and gets a launcher card when it is ready to play. The original games stay available under `classic/`.
+The next games come from [.plans/research/game-ideas-by-category.md](.plans/research/game-ideas-by-category.md), in list order. A new game goes in `games/<id>/`. Add it to `catalog.js` when it is ready for the shelf and offline play.

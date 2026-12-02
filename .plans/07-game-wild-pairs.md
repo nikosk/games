@@ -1,6 +1,6 @@
 # Wild Pairs
 
-**Existing version:** `animal-memory.html`
+**Predecessor:** Animal Memory
 
 ## Idea
 
