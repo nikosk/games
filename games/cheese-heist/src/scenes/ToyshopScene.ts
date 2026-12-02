@@ -11,7 +11,6 @@ import {
   peekabooPairMatches,
   shadowTileMatches,
   towerNextExpected,
-  type MelodyProgress,
 } from '../game/checks';
 import { createRng } from '../game/rng';
 import {
@@ -33,6 +32,7 @@ import {
   type ShadowFitChallenge,
   type ToyTowerChallenge,
 } from '../game/puzzleTypes';
+import { addMelodyControls } from '../ui/melodyPuzzle';
 import { installSceneShell } from '../ui/sceneShell';
 
 const W = 1280;
@@ -197,7 +197,7 @@ export class ToyshopScene extends Phaser.Scene {
   private createGuide(): void {
     const guide = this.add.container(640, 90).setDepth(25);
     const glow = this.add.circle(0, 8, 52, GOLD, 0.13);
-    const fairy = this.add.image(0, 0, 'moon-fairy-paper').setDisplaySize(132, 132);
+    const fairy = this.add.image(0, 0, 'moon-fairy-paper').setDisplaySize(154, 154);
     guide.add([glow, fairy]);
     this.tweens.add({ targets: glow, scale: 1.3, alpha: 0.035, duration: 800, yoyo: true, repeat: -1 });
     this.tweens.add({ targets: guide, y: '+=10', duration: 1000, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -394,26 +394,25 @@ export class ToyshopScene extends Phaser.Scene {
   }
 
   private makeToy(variant: number, colourId: number, scale = 1): Phaser.GameObjects.Container {
-    const toy = this.add.container(0, 0).setSize(150 * scale, 170 * scale);
-    const g = this.add.graphics();
+    const toy = this.add.container(0, 0).setSize(152, 220);
+    const g = this.add.graphics().setPosition(0, -30);
     const color = COLOURS[colourId] ?? ROSE;
     g.fillStyle(color, 1);
-    g.fillCircle(-35 * scale, -45 * scale, 23 * scale);
-    g.fillCircle(35 * scale, -45 * scale, 23 * scale);
-    g.fillCircle(0, -22 * scale, 52 * scale);
-    g.fillEllipse(0, 73 * scale, 96 * scale, 125 * scale);
+    g.fillCircle(-35, -45, 23);
+    g.fillCircle(35, -45, 23);
+    g.fillCircle(0, -22, 52);
+    g.fillEllipse(0, 73, 96, 125);
     g.fillStyle(CREAM, 0.82);
-    g.fillEllipse(0, -8 * scale, 35 * scale, 25 * scale);
-    g.fillEllipse(0, 80 * scale, 52 * scale, 60 * scale);
+    g.fillEllipse(0, -8, 35, 25);
+    g.fillEllipse(0, 80, 52, 60);
     g.fillStyle(INK, 1);
-    g.fillCircle(-15 * scale, -29 * scale, 5 * scale);
-    g.fillCircle(15 * scale, -29 * scale, 5 * scale);
-    g.fillCircle(0, -7 * scale, 6 * scale);
-    g.fillStyle(variant % 2 === 0 ? GOLD : WOOD, 1);
-    g.fillCircle(0, 41 * scale, 11 * scale);
-    g.lineStyle(5 * scale, INK, 0.72);
-    g.strokeCircle(0, -22 * scale, 52 * scale);
-    g.strokeEllipse(0, 73 * scale, 96 * scale, 125 * scale);
+    g.fillCircle(-15, -29, 5);
+    g.fillCircle(15, -29, 5);
+    g.fillCircle(0, -7, 6);
+    this.drawSymbol(g, variant, 0, 81, 18, variant % 2 === 0 ? INK : WOOD);
+    g.lineStyle(5, INK, 0.72);
+    g.strokeCircle(0, -22, 52);
+    g.strokeEllipse(0, 73, 96, 125);
     toy.add(g);
     toy.setScale(scale);
     return toy;
@@ -447,75 +446,30 @@ export class ToyshopScene extends Phaser.Scene {
   }
 
   private createLightMelodyPuzzle(overlay: Phaser.GameObjects.Container, challenge: LightMelodyChallenge, token: number): void {
-    const xs = [-235, 0, 235];
-    const colors = [ROSE, TEAL, BLUE];
-    const buttons = xs.map((x, index) => {
-      const button = this.makeLightButton(x, 95, colors[index]!, index);
-      overlay.add(button);
-      return button;
+    const colours = [ROSE, TEAL, BLUE];
+    const buttons = [-260, 0, 260].map((x, index) => this.makeLightButton(x, 75, colours[index]!, index));
+    overlay.add(buttons);
+    addMelodyControls(this, overlay, {
+      sequence: challenge.sequence,
+      buttons,
+      colours,
+      makeMark: (note) => {
+        const mark = this.add.graphics();
+        this.drawSymbol(mark, note, 0, 0, 22, INK);
+        return mark;
+      },
+      isOpen: () => this.overlayToken === token,
+      onSolved: () => this.delayedFinish(challenge, token, 430),
     });
-    const dots = xs.map((x) => {
-      const dot = this.add.graphics().setPosition(x, -125);
-      overlay.add(dot);
-      return dot;
-    });
-    let progress: MelodyProgress = { notes: [], mistake: false, complete: false };
-    let accepting = false;
-    const clearDots = (): void => {
-      dots.forEach((dot) => {
-        dot.clear(); dot.fillStyle(CREAM, 0.14); dot.fillCircle(0, 0, 25); dot.lineStyle(4, CREAM, 0.3); dot.strokeCircle(0, 0, 25);
-      });
-    };
-    const flash = (index: number): void => {
-      const button = buttons[index]!;
-      const aura = button.getData('aura') as Phaser.GameObjects.Ellipse;
-      this.tweens.add({ targets: button, scale: 1.18, duration: 130, yoyo: true, ease: 'Sine.inOut' });
-      this.tweens.add({ targets: aura, alpha: 0.55, scale: 1.3, duration: 160, yoyo: true });
-    };
-    const showSequence = (): void => {
-      if (this.overlayToken !== token) return;
-      accepting = false;
-      progress = { notes: [], mistake: false, complete: false };
-      clearDots();
-      challenge.sequence.forEach((note, index) => {
-        this.time.delayedCall(260 + index * 520, () => {
-          if (this.overlayToken === token) flash(note);
-        });
-      });
-      this.time.delayedCall(260 + challenge.sequence.length * 520, () => {
-        if (this.overlayToken === token) accepting = true;
-      });
-    };
-    buttons.forEach((button, index) => button.on('pointerdown', () => {
-      if (!accepting || this.overlayToken !== token) return;
-      flash(index);
-      const expected = challenge.sequence[progress.notes.length];
-      if (expected !== index) {
-        progress = { notes: [], mistake: true, complete: false };
-        accepting = false;
-        this.cameras.main.shake(120, 0.002);
-        this.time.delayedCall(420, () => { if (this.overlayToken === token) showSequence(); });
-        return;
-      }
-      progress = { notes: [...progress.notes, index], mistake: false, complete: progress.notes.length + 1 === challenge.sequence.length };
-      const dot = dots[progress.notes.length - 1]!;
-      dot.clear(); dot.fillStyle(colors[index]!, 1); dot.fillCircle(0, 0, 25); dot.fillStyle(CREAM, 1); dot.fillPoints(starPoints(0, 0, 13, 6), true);
-      if (progress.complete) {
-        accepting = false;
-        this.delayedFinish(challenge, token, 430);
-      }
-    }));
-    this.time.delayedCall(420, () => { if (this.overlayToken === token) showSequence(); });
   }
 
   private makeLightButton(x: number, y: number, color: number, symbol: number): Phaser.GameObjects.Container {
-    const button = this.add.container(x, y).setSize(190, 220).setInteractive({ useHandCursor: true });
-    const aura = this.add.ellipse(0, 0, 190, 190, color, 0.12);
+    const button = this.add.container(x, y).setSize(212, 212);
     const g = this.add.graphics();
-    g.fillStyle(color, 1); g.fillCircle(0, 0, 72); g.lineStyle(8, CREAM, 0.82); g.strokeCircle(0, 0, 72);
-    this.drawSymbol(g, symbol, 0, 0, 35, CREAM);
-    g.fillStyle(WOOD, 1); g.fillRoundedRect(-16, 70, 32, 82, 12); g.fillStyle(GOLD, 1); g.fillCircle(0, 152, 19);
-    button.add([aura, g]); button.setData('aura', aura);
+    g.fillStyle(color, 1); g.fillCircle(0, 0, 90); g.lineStyle(8, CREAM, 0.95); g.strokeCircle(0, 0, 90);
+    this.drawSymbol(g, symbol, 0, 0, 48, INK);
+    g.fillStyle(WOOD, 1); g.fillRoundedRect(-16, 91, 32, 58, 12); g.fillStyle(GOLD, 1); g.fillCircle(0, 149, 19);
+    button.add(g);
     return button;
   }
 
@@ -549,8 +503,9 @@ export class ToyshopScene extends Phaser.Scene {
   }
 
   private makeShape(x: number, y: number, shape: number, shadow: boolean): Phaser.GameObjects.Container {
-    const tile = this.add.container(x, y).setSize(175, 150).setInteractive({ useHandCursor: !shadow, draggable: false });
+    const tile = this.add.container(x, y).setSize(196, 175).setInteractive({ useHandCursor: !shadow, draggable: false });
     const g = this.add.graphics();
+    g.setScale(1.2);
     const color = [ROSE, TEAL, BLUE][shape] ?? GOLD;
     g.fillStyle(shadow ? FELT : color, shadow ? 0.84 : 1);
     this.fillShape(g, shape);
@@ -620,12 +575,12 @@ export class ToyshopScene extends Phaser.Scene {
   }
 
   private createTwinPuzzle(overlay: Phaser.GameObjects.Container, challenge: FindTheTwinChallenge, token: number): void {
-    const model = this.makeToy(challenge.model, challenge.model, 1.1);
+    const model = this.makeToy(challenge.model, challenge.model, 1.13);
     model.setPosition(0, -115); overlay.add(model);
     const halo = this.add.ellipse(0, -115, 210, 195, GOLD, 0.08).setStrokeStyle(6, GOLD, 0.6); overlay.add(halo);
     challenge.options.forEach((variant, index) => {
-      const option = this.makeToy(variant, variant, 0.82);
-      option.setPosition([-280, 0, 280][index]!, 165).setSize(220, 175).setInteractive({ useHandCursor: true });
+      const option = this.makeToy(variant, variant, 1.04);
+      option.setPosition([-280, 0, 280][index]!, 145).setSize(202, 220).setInteractive({ useHandCursor: true });
       overlay.add(option);
       option.on('pointerdown', () => {
         if (this.overlayToken !== token) return;
@@ -639,8 +594,8 @@ export class ToyshopScene extends Phaser.Scene {
     const common = challenge.options.find((_value, index) => index !== challenge.oddIndex) ?? 0;
     const oddColour = challenge.options[challenge.oddIndex]!;
     challenge.options.forEach((_variant, index) => {
-      const option = this.makeToy(common, index === challenge.oddIndex ? oddColour : common, 0.85);
-      option.setPosition([-300, -100, 100, 300][index]!, 85).setSize(190, 180).setInteractive({ useHandCursor: true });
+      const option = this.makeToy(common, index === challenge.oddIndex ? oddColour : common, 1.14);
+      option.setPosition([-300, -100, 100, 300][index]!, 60).setSize(164, 220).setInteractive({ useHandCursor: true });
       overlay.add(option);
       option.on('pointerdown', () => {
         if (this.overlayToken !== token) return;
@@ -662,9 +617,21 @@ export class ToyshopScene extends Phaser.Scene {
       { x: 0, y: -25, width: 105, height: 46 },
     ];
     const slotGraphic = this.add.graphics();
-    slots.forEach((slot) => { slotGraphic.fillStyle(FELT, 0.34); slotGraphic.fillRoundedRect(slot.x - slot.width / 2, slot.y - slot.height / 2, slot.width, slot.height, 18); slotGraphic.lineStyle(5, GOLD, 0.4); slotGraphic.strokeRoundedRect(slot.x - slot.width / 2, slot.y - slot.height / 2, slot.width, slot.height, 18); });
     overlay.add(slotGraphic);
     let placed: number[] = [];
+    const drawSlots = (): void => {
+      slotGraphic.clear();
+      slots.forEach((slot, index) => {
+        const current = index === placed.length;
+        const x = slot.x - slot.width / 2;
+        const y = slot.y - slot.height / 2;
+        slotGraphic.fillStyle(current ? GOLD : FELT, current ? 0.24 : 0.34);
+        slotGraphic.fillRoundedRect(x, y, slot.width, slot.height, 18);
+        slotGraphic.lineStyle(current ? 7 : 4, GOLD, current ? 1 : 0.35);
+        slotGraphic.strokeRoundedRect(x, y, slot.width, slot.height, 18);
+      });
+    };
+    drawSlots();
     challenge.pieces.forEach((pieceId, index) => {
       const homeX = [-280, 0, 280][index]!;
       const homeY = 225;
@@ -681,6 +648,7 @@ export class ToyshopScene extends Phaser.Scene {
         const slot = slots[placed.length];
         if (expected === pieceId && slot !== undefined && Phaser.Math.Distance.Between(piece.x, piece.y, slot.x, slot.y) < 105) {
           piece.setData('placed', true); piece.disableInteractive(); placed = [...placed, pieceId];
+          drawSlots();
           this.tweens.add({ targets: piece, x: slot.x, y: slot.y, duration: 300, ease: 'Back.out' });
           this.burst(overlay, slot.x, slot.y, COLOURS[pieceId] ?? GOLD, token);
           if (placed.length === challenge.pieces.length) this.delayedFinish(challenge, token, 450);
@@ -737,7 +705,7 @@ export class ToyshopScene extends Phaser.Scene {
   }
 
   private makeMemoryCard(x: number, y: number, value: number, revealed: boolean): Phaser.GameObjects.Container {
-    const card = this.add.container(x, y).setSize(195, 140);
+    const card = this.add.container(x, y).setSize(214, 162);
     this.drawMemoryCard(card, value, revealed, false);
     return card;
   }
@@ -745,12 +713,12 @@ export class ToyshopScene extends Phaser.Scene {
   private drawMemoryCard(card: Phaser.GameObjects.Container, value: number, revealed: boolean, matched: boolean): void {
     card.removeAll(true);
     const g = this.add.graphics();
-    g.fillStyle(revealed || matched ? CREAM : FELT, 1); g.fillRoundedRect(-88, -62, 176, 124, 22); g.lineStyle(7, matched ? TEAL : GOLD, 0.9); g.strokeRoundedRect(-88, -62, 176, 124, 22);
+    g.fillStyle(revealed || matched ? CREAM : FELT, 1); g.fillRoundedRect(-102, -75, 204, 150, 22); g.lineStyle(7, matched ? TEAL : GOLD, 0.9); g.strokeRoundedRect(-102, -75, 204, 150, 22);
     if (revealed || matched) {
       g.fillStyle(COLOURS[value] ?? GOLD, 1);
-      if (value === 0) g.fillCircle(0, 0, 33);
-      else if (value === 1) g.fillPoints(starPoints(0, 0, 42, 18), true);
-      else g.fillRoundedRect(-39, -39, 78, 78, 17);
+      if (value === 0) g.fillCircle(0, 0, 46);
+      else if (value === 1) g.fillPoints(starPoints(0, 0, 56, 23), true);
+      else g.fillRoundedRect(-48, -48, 96, 96, 20);
     } else {
       g.fillStyle(GOLD, 0.8); g.fillPoints(starPoints(0, 0, 34, 15), true); g.fillStyle(CREAM, 0.62); g.fillCircle(0, 0, 9);
     }

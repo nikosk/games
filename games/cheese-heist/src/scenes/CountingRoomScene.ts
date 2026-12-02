@@ -10,9 +10,7 @@ import {
   moreOrFewerAnswer,
   numberDialsSolved,
   oddOneOutAnswer,
-  playMelody,
   trainAnswer,
-  type MelodyProgress,
 } from '../game/checks';
 import { createRoomSetup, type RoomSetup } from '../game/generation';
 import { level2OddOneOutCards } from '../game/level2OddOneOut';
@@ -36,6 +34,7 @@ import {
   type OddOneOutChallenge,
   type PictureAdditionChallenge,
 } from '../game/puzzleTypes';
+import { addMelodyControls } from '../ui/melodyPuzzle';
 import { installSceneShell } from '../ui/sceneShell';
 
 const W = 1280;
@@ -178,7 +177,7 @@ export class CountingRoomScene extends Phaser.Scene {
   private createGuide(): void {
     const guide = this.add.container(640, 100).setDepth(30);
     const glow = this.add.circle(0, 8, 52, GOLD, 0.13);
-    const fairy = this.add.image(0, 0, 'moon-fairy-paper').setDisplaySize(132, 132);
+    const fairy = this.add.image(0, 0, 'moon-fairy-paper').setDisplaySize(154, 154);
     guide.add([glow, fairy]);
     this.tweens.add({ targets: glow, scale: 1.3, alpha: 0.035, duration: 800, yoyo: true, repeat: -1 });
     this.tweens.add({ targets: guide, y: '+=10', duration: 1000, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -360,8 +359,8 @@ export class CountingRoomScene extends Phaser.Scene {
       const box = this.add.graphics();
       box.fillStyle(FELT, 0.22); box.fillRoundedRect(x - 140, -190, 280, 330, 28); box.lineStyle(5, GOLD, 0.45); box.strokeRoundedRect(x - 140, -190, 280, 330, 28);
       overlay.add(box);
-      const animals = this.add.graphics().setPosition(x, -82);
-      this.drawAnimalGroup(animals, group.animal, group.count, 0, 0, 0.64);
+      const animals = this.add.graphics().setPosition(x, -94);
+      this.drawAnimalGroup(animals, group.animal, group.count, 0, 0, 0.95);
       overlay.add(animals);
       const zone = this.add.graphics().setPosition(x, 55);
       zone.fillStyle(CREAM, 0.1); zone.fillRoundedRect(-65, -65, 130, 130, 28); zone.lineStyle(6, GOLD, 0.85); zone.strokeRoundedRect(-65, -65, 130, 130, 28);
@@ -477,7 +476,7 @@ export class CountingRoomScene extends Phaser.Scene {
     const xs = [-275, 0, 275];
     challenge.targets.forEach((count, index) => {
       const card = this.add.graphics(); card.fillStyle(FELT, 0.2); card.fillRoundedRect(xs[index]! - 120, -195, 240, 245, 28); card.lineStyle(5, GOLD, 0.5); card.strokeRoundedRect(xs[index]! - 120, -195, 240, 245, 28); overlay.add(card);
-      const group = this.add.graphics(); this.drawAnimalGroup(group, index, count, xs[index]!, -75, 0.6); overlay.add(group);
+      const group = this.add.graphics(); this.drawAnimalGroup(group, index, count, xs[index]!, -73, 0.85); overlay.add(group);
     });
     const dials = [...challenge.dials];
     const lenses = xs.map((x, index) => {
@@ -499,36 +498,17 @@ export class CountingRoomScene extends Phaser.Scene {
     station: Level2Station,
     token: number,
   ): void {
-    const xs = [-240, 0, 240];
     const colours = [ROSE, TEAL, BLUE];
-    const buttons = xs.map((x, index) => { const button = this.makeNumberButton(x, 120, challenge.buttons[index]!, colours[index]!); overlay.add(button); return button; });
-    const dots = this.makeProgressDots(overlay, 3);
-    let progress: MelodyProgress = { notes: [], mistake: false, complete: false };
-    let accepting = false;
-    const flash = (index: number): void => {
-      if (this.overlayToken !== token) return;
-      const button = buttons[index]!;
-      this.tweens.add({ targets: button, scale: 1.16, duration: 130, yoyo: true, ease: 'Sine.inOut' });
-    };
-    const showSequence = (): void => {
-      if (this.overlayToken !== token) return;
-      accepting = false; progress = { notes: [], mistake: false, complete: false }; this.updateDots(dots, 0);
-      challenge.sequence.forEach((note, index) => this.time.delayedCall(260 + index * 520, () => { if (this.overlayToken === token) flash(note); }));
-      this.time.delayedCall(260 + challenge.sequence.length * 520, () => { if (this.overlayToken === token) accepting = true; });
-    };
-    buttons.forEach((button, index) => button.on('pointerdown', () => {
-      if (!accepting || this.overlayToken !== token) return;
-      flash(index);
-      progress = playMelody(challenge.sequence, progress.notes, index);
-      if (progress.mistake) {
-        accepting = false; this.cameras.main.shake(120, 0.002);
-        this.time.delayedCall(420, () => { if (this.overlayToken === token) showSequence(); });
-        return;
-      }
-      this.updateDots(dots, progress.notes.length);
-      if (progress.complete) { accepting = false; this.burst(overlay, 0, 10, GOLD, token); this.delayedFinish(station, token, 500); }
-    }));
-    this.time.delayedCall(420, () => { if (this.overlayToken === token) showSequence(); });
+    const buttons = [-260, 0, 260].map((x, index) => this.makeNumberButton(x, 75, challenge.buttons[index]!, colours[index]!));
+    overlay.add(buttons);
+    addMelodyControls(this, overlay, {
+      sequence: challenge.sequence,
+      buttons,
+      colours,
+      makeMark: (note) => this.makeNumeral(0, 0, challenge.buttons[note]!, 46, INK),
+      isOpen: () => this.overlayToken === token,
+      onSolved: () => this.delayedFinish(station, token, 500),
+    });
   }
 
   private createFindGroupPuzzle(
@@ -544,7 +524,7 @@ export class CountingRoomScene extends Phaser.Scene {
     challenge.groups.forEach((count, index) => {
       const card = this.add.container(xs[index]!, 80).setSize(260, 250).setInteractive({ useHandCursor: true });
       const g = this.add.graphics(); g.fillStyle(PURPLE, 0.18); g.fillRoundedRect(-125, -120, 250, 240, 30); g.lineStyle(7, PURPLE, 0.76); g.strokeRoundedRect(-125, -120, 250, 240, 30); card.add(g);
-      const animals = this.add.graphics(); this.drawAnimalGroup(animals, index, count, 0, 0, 0.63); card.add(animals); overlay.add(card);
+      const animals = this.add.graphics(); this.drawAnimalGroup(animals, index, count, 0, 0, 0.88); card.add(animals); overlay.add(card);
       card.on('pointerdown', () => {
         if (this.overlayToken !== token) return;
         if (findGroupAnswer(challenge, index)) { card.disableInteractive(); this.burst(overlay, xs[index]!, 80, GOLD, token); this.delayedFinish(station, token, 500); }
@@ -563,10 +543,10 @@ export class CountingRoomScene extends Phaser.Scene {
     const xs = [-330, -110, 110, 330];
     cards.forEach((cardData, index) => {
       const card = this.add.container(xs[index]!, 20).setSize(190, 300).setInteractive({ useHandCursor: true });
-      const g = this.add.graphics(); g.fillStyle(index === challenge.oddIndex ? ROSE : TEAL, 0.2); g.fillRoundedRect(-90, -145, 180, 290, 26); g.lineStyle(6, index === challenge.oddIndex ? ROSE : TEAL, 0.8); g.strokeRoundedRect(-90, -145, 180, 290, 26); card.add(g);
+      const g = this.add.graphics(); g.fillStyle(TEAL, 0.2); g.fillRoundedRect(-90, -145, 180, 290, 26); g.lineStyle(6, TEAL, 0.8); g.strokeRoundedRect(-90, -145, 180, 290, 26); card.add(g);
       // Three cards show numeral = group. One card visibly shows a different numeral over the same group.
       card.add(this.makeNumeral(0, -75, cardData.numeral, 58, CREAM));
-      const animals = this.add.graphics(); this.drawAnimalGroup(animals, index, cardData.groupCount, 0, 55, 0.44); card.add(animals);
+      const animals = this.add.graphics(); this.drawAnimalGroup(animals, index, cardData.groupCount, 0, 55, 0.7); card.add(animals);
       overlay.add(card);
       card.on('pointerdown', () => {
         if (this.overlayToken !== token) return;
@@ -612,8 +592,13 @@ export class CountingRoomScene extends Phaser.Scene {
   }
 
   private makeNumberButton(x: number, y: number, value: number, color: number): Phaser.GameObjects.Container {
-    const button = this.add.container(x, y).setSize(205, 220).setInteractive({ useHandCursor: true });
-    const aura = this.add.ellipse(0, 0, 200, 190, color, 0.15); const g = this.add.graphics(); g.fillStyle(color, 1); g.fillCircle(0, 0, 78); g.lineStyle(8, CREAM, 0.85); g.strokeCircle(0, 0, 78); button.add([aura, g, this.makeNumeral(0, 0, value, 78, CREAM)]);
+    const button = this.add.container(x, y).setSize(212, 212);
+    const face = this.add.graphics();
+    face.fillStyle(color, 1);
+    face.fillCircle(0, 0, 90);
+    face.lineStyle(8, CREAM, 0.95);
+    face.strokeCircle(0, 0, 90);
+    button.add([face, this.makeNumeral(0, 0, value, 98, INK)]);
     return button;
   }
 
@@ -718,12 +703,12 @@ export class CountingRoomScene extends Phaser.Scene {
     const positions: Array<[number, number]> = count === 1
       ? [[0, 0]]
       : count === 2
-        ? [[-35, 0], [35, 0]]
+        ? [[-37, 0], [37, 0]]
         : count === 3
-          ? [[-42, 0], [0, 0], [42, 0]]
+          ? [[-72, 0], [0, 0], [72, 0]]
           : count === 4
-            ? [[-32, -28], [32, -28], [-32, 28], [32, 28]]
-            : [[-42, -25], [0, -25], [42, -25], [-22, 28], [22, 28]];
+            ? [[-37, -52], [37, -52], [-37, 52], [37, 52]]
+            : [[-72, -52], [0, -52], [72, -52], [-37, 52], [37, 52]];
     positions.forEach(([x, y]) => this.drawAnimal(g, animal % 3, centerX + x * scale, centerY + y * scale, scale));
   }
 
