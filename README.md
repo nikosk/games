@@ -12,6 +12,28 @@ The PWA opens in full-screen mode, but Android controls app pinning. A web app c
 
 ## Development
 
-`npm run dev` builds and previews the full game shelf at `/games/`. `npm run typecheck`, `npm test`, `npm run build`, and `npm run validate` are the repository checks. `npm run build` writes the site and offline service worker to `docs/`; do not edit `docs/` by hand. Build and commit `docs/` when publishing.
+Use Git, Node.js 22.12 or later in the 22.x series, and npm. The fresh-clone check used Node.js 22.22.2 and npm 10.9.7.
 
-The next games come from [.plans/research/game-ideas-by-category.md](.plans/research/game-ideas-by-category.md), in list order. A new game goes in `games/<id>/`. Add it to `catalog.js` when it is ready for the shelf and offline play.
+```bash
+git clone https://github.com/nikosk/games.git
+cd games
+npm ci
+npm run dev
+```
+
+Open the `/games/` URL printed in the terminal. The preview serves a production build of the whole shelf. Restart it after editing source files to rebuild.
+
+The launcher and `catalog.js` live at the repo root. Game sources live in `games/<id>/`. The catalog controls the shelf, the site build, and the offline cache.
+
+The next games come from [.plans/research/game-ideas-by-category.md](.plans/research/game-ideas-by-category.md), in list order. Add each game to `catalog.js` when it is ready for the shelf and offline play.
+
+## Checks and publishing
+
+```bash
+npm run typecheck
+npm test
+npm run build
+npm run validate
+```
+
+The build generates `docs/`, including the offline service worker. For a release, check the built game in the preview, commit the source changes and the generated `docs/` changes, then push to `master` with an account that has write access. Open the live site once GitHub Pages finishes publishing and check the changed game.

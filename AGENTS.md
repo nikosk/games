@@ -48,13 +48,12 @@ Keep code direct and easy to change. A little duplication is better than a prema
 
 ## Simple repository shape
 
-Build this gradually:
+The launcher source, including `index.html` and `catalog.js`, lives at the repo root.
 
 ```text
-games/       rewritten game packages
-packages/    small pieces genuinely shared by games
-classic/     preserved original versions
-docs/        generated GitHub Pages site
+games/           game sources, including standalone HTML games
+packages/tools/  site build and validation
+docs/            generated GitHub Pages site
 ```
 
 A game package may contain only what it needs:
@@ -88,6 +87,8 @@ Game canvases should fill the available viewport. In landscape, center the game 
 
 ## Code and checks
 
+For a fresh checkout, follow the Node.js setup in [README.md](README.md), then run `npm ci`. Use `npm run dev` to build and preview the shelf at `/games/`.
+
 Keep scenes focused. Put complicated rules in small TypeScript modules when that makes them easier to understand or test. Clean up listeners, timers, tweens, and audio when scenes stop.
 
 Test code where a bug would be annoying or hard to spot, especially game rules, saves, generated levels, pathfinding, simulations, and build output. Do not write tests merely to satisfy a quota.
@@ -105,20 +106,16 @@ Optimize only after a real performance problem appears.
 
 Keep existing public games working while replacements are developed. Before replacing a game, preserve its original version under `classic/`. Do not delete classic versions unless the owner asks. Keep public URLs stable where practical.
 
-The intended root commands are:
+Run the release checks from the repo root before publishing.
 
 ```bash
-npm run dev
 npm run typecheck
 npm test
 npm run build
 npm run validate
-npm run game:create
 ```
 
-The root workspace currently provides `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run validate`. `npm run game:create` has not been created.
-
-`npm run build` generates `docs/`. GitHub Pages publishes the committed `docs/` directory from `master`. Never hand-edit `docs/` or hashed Vite output. Build asset paths for the `/games/` project path, not the domain root.
+`npm run build` generates `docs/`, including the offline service worker. GitHub Pages publishes the committed `docs/` directory from `master`. Make changes in the source files and rebuild. Keep published asset paths under the `/games/` project base.
 
 ## Working safely
 
