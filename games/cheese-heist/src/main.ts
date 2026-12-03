@@ -5,6 +5,7 @@ import { CountingRoomScene } from './scenes/CountingRoomScene';
 import { MoonWorkshopScene } from './scenes/MoonWorkshopScene';
 import { WindUpGardenScene } from './scenes/WindUpGardenScene';
 import { ClockworkCarnivalScene } from './scenes/ClockworkCarnivalScene';
+import { UnderseaTheatreScene } from './scenes/UnderseaTheatreScene';
 
 export const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -12,7 +13,10 @@ export const game = new Phaser.Game({
   width: window.innerWidth,
   height: window.innerHeight,
   backgroundColor: '#241b38',
-  scene: [LevelSelectScene, ToyshopScene, CountingRoomScene, MoonWorkshopScene, WindUpGardenScene, ClockworkCarnivalScene],
+  scene: [
+    LevelSelectScene, ToyshopScene, CountingRoomScene, MoonWorkshopScene, WindUpGardenScene, ClockworkCarnivalScene,
+    UnderseaTheatreScene,
+  ],
   scale: {
     mode: Phaser.Scale.RESIZE,
     autoCenter: Phaser.Scale.NO_CENTER,

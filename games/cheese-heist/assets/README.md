@@ -1,6 +1,6 @@
 # Art sources
 
-Rooms 1 and 2 use original game illustrations generated with ByteDance Seedream 4.5 through OpenRouter on 2026-07-31. The Moon Workshop puzzle art, Wind-Up Garden, and Clockwork Carnival were illustrated with Codex ImageGen.
+Rooms 1 and 2 use original game illustrations generated with ByteDance Seedream 4.5 through OpenRouter on 2026-07-31. The later room and puzzle illustrations use Codex ImageGen.
 
 | File | Source | Purpose |
 |---|---|---|
@@ -21,6 +21,8 @@ Rooms 1 and 2 use original game illustrations generated with ByteDance Seedream 
 | `images/wind-up-garden-puzzle-toys.webp` | `source/wind-up-garden-puzzle-toys.prompt.md` + original garden and paper-theatre references | Transparent ladybug, snail, watering can, and firefly lantern |
 | `images/clockwork-carnival-room.webp` | `source/clockwork-carnival-room.prompt.md` + paper-theatre and garden references | Eight-station carnival backdrop and room picker preview |
 | `images/clockwork-carnival-toys.webp` | `source/clockwork-carnival-toys.prompt.md` + paper-theatre and garden references | Transparent felt and painted-wood carnival toys and clues |
+| `images/undersea-theatre-room.webp` | `source/undersea-theatre-room.prompt.md` + paper-theatre and carnival references | Eight-station underwater backdrop and room picker preview |
+| `images/undersea-theatre-toys.webp` | `source/undersea-theatre-toys.prompt.md` + paper-theatre and carnival references | Transparent felt sea creatures, pearls, and submarine |
 
 The original assets use bold preschool-cartoon shapes. Production rooms now use the selected handcrafted paper-theatre direction: layered paper, felt toys, painted wood, embroidered details, and shallow material shadows. They do not contain copied television characters or locations. No attribution requirement was supplied by the generation API.
 

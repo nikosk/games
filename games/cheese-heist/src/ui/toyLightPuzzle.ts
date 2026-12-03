@@ -5,7 +5,7 @@ import { puzzleButton, type ToyPuzzle } from './toyPuzzle';
 
 export function lightPuzzle(
   puzzle: ToyPuzzle, count: number, wiring: readonly (readonly number[])[], goal: readonly number[],
-  lamp: () => Phaser.GameObjects.Image,
+  lamp: () => Phaser.GameObjects.Image, nextGoal?: readonly number[],
 ): void {
   const { scene, overlay } = puzzle;
   const selected = new Set<number>();
@@ -20,19 +20,29 @@ export function lightPuzzle(
     const colour = colours[i]!;
     const bloom = scene.add.circle(x(i), -58, 62, colour, 0.18);
     const image = lamp().setPosition(x(i), -58);
-    marker.fillStyle(goal.includes(i) ? colour : NIGHT); marker.fillCircle(x(i), -180, 17);
-    marker.lineStyle(4, colour); marker.strokeCircle(x(i), -180, 17);
-    marker.lineStyle(2, colour, 0.52); marker.lineBetween(x(i), -147, x(i), -128);
     overlay.add([bloom, image]);
     return { bloom, image };
   });
+  let target = goal;
+  let changing = false;
   let done = false;
   const buttons = wiring.map((_, i) => {
     const tile = puzzleButton(puzzle, (i - (wiring.length - 1) / 2) * 172, 142, 160, 133, () => {
-      if (done) return;
+      if (done || changing) return;
       if (!selected.delete(i)) selected.add(i);
       puzzle.chime(i + 1);
       if (redraw()) {
+        if (nextGoal && target === goal) {
+          changing = true;
+          puzzle.chime(5);
+          scene.time.delayedCall(500, () => {
+            if (!puzzle.isOpen()) return;
+            target = nextGoal;
+            changing = false;
+            drawTarget();
+          });
+          return;
+        }
         done = true;
         buttons.forEach(({ tile: item }) => item.disableInteractive());
         puzzle.solved();
@@ -42,6 +52,20 @@ export function lightPuzzle(
     tile.add(face);
     return { tile, face };
   });
+
+  function drawTarget(): void {
+    marker.clear();
+    for (let i = 0; i < count; i++) {
+      const colour = colours[i]!;
+      marker.fillStyle(target.includes(i) ? colour : NIGHT); marker.fillCircle(x(i), -180, 17);
+      marker.lineStyle(4, colour); marker.strokeCircle(x(i), -180, 17);
+      marker.lineStyle(2, colour, 0.52); marker.lineBetween(x(i), -147, x(i), -128);
+    }
+    if (nextGoal) {
+      marker.fillStyle(target === goal ? GOLD : TEAL); marker.fillCircle(-15, -233, 7);
+      marker.fillStyle(target === goal ? BLUE : GOLD); marker.fillCircle(15, -233, 7);
+    }
+  }
 
   function redraw(): boolean {
     const lit = switchedLights(wiring, selected);
@@ -62,7 +86,8 @@ export function lightPuzzle(
       face.fillStyle(active ? TEAL : 0x839bb7); face.fillCircle(active ? 21 : -21, 20, 15);
       face.fillStyle(CREAM, 0.65); face.fillCircle(active ? 18 : -24, 15, 5);
     }
-    return lightsMatch(lit, goal);
+    return lightsMatch(lit, target);
   }
+  drawTarget();
   redraw();
 }

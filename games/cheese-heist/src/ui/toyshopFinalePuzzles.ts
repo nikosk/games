@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { FINALE_LIGHT_WIRING, FINALE_ROUNDS, finaleLightTarget, turnLinkedDial } from '../game/toyshopFinale';
+import { linkedDialsPuzzle } from './linkedDialsPuzzle';
 import { addMelodyControls } from './melodyPuzzle';
-import { BLUE, CREAM, GOLD, NIGHT, PANEL, TEAL, plate } from './moonWorkshopArt';
+import { BLUE, CREAM, GOLD, PANEL, TEAL, plate } from './moonWorkshopArt';
 import { lightPuzzle } from './toyLightPuzzle';
 import { nudge, puzzleButton as button } from './toyPuzzle';
 import { copyMirror, runToyTrail, slidePictureCrate, type FinalePuzzle } from './toyshopFinaleBoards';
@@ -167,73 +168,6 @@ function matchLights(p: FinalePuzzle): void {
 }
 
 function lineUpDials(p: FinalePuzzle): void {
-  const { dials: goal } = FINALE_ROUNDS[p.round % FINALE_ROUNDS.length]!;
-  const positions = [0, 0, 0];
-  const x = (i: number): number => (i - 1) * 243;
-  const top = -117;
-  const bottom = 122;
-  let spinning = false;
-  let done = false;
-
-  function dial(yy: number, turn: number): Phaser.GameObjects.Container {
-    const holder = p.scene.add.container(0, yy);
-    const rim = p.scene.add.graphics();
-    rim.fillStyle(NIGHT); rim.fillCircle(0, 0, 84);
-    rim.lineStyle(5, BLUE); rim.strokeCircle(0, 0, 82);
-    for (const [xx, py] of [[0, -69], [69, 0], [0, 69], [-69, 0]] as const) {
-      rim.fillStyle(CREAM, 0.63); rim.fillCircle(xx, py, 5);
-    }
-    const needle = p.scene.add.container();
-    const pointer = p.scene.add.graphics();
-    pointer.fillStyle(GOLD);
-    pointer.fillTriangle(-14, -52, 0, -74, 14, -52);
-    needle.add([p.toy(3, 117), pointer]);
-    needle.setAngle(turn * 90);
-    holder.add([rim, needle]);
-    return holder;
-  }
-  for (const [i, mark] of goal.entries()) {
-    p.overlay.add(dial(top, mark).setX(x(i)));
-    const arrow = p.scene.add.graphics().setPosition(x(i), 5);
-    arrow.fillStyle(CREAM, 0.74); arrow.fillTriangle(-12, -9, 12, -9, 0, 11);
-    p.overlay.add(arrow);
-  }
-  const links = p.scene.add.graphics();
-  for (const i of [0, 1]) {
-    const lineX = (x(i) + x(i + 1)) / 2;
-    links.lineStyle(5, TEAL, 0.86);
-    links.lineBetween(lineX - 18, bottom, lineX + 9, bottom);
-    links.fillStyle(TEAL); links.fillTriangle(lineX + 7, bottom - 9, lineX + 22, bottom, lineX + 7, bottom + 9);
-  }
-  p.overlay.add(links);
-  const controls = positions.map((_, i) => {
-    const tile = button(p, x(i), bottom, 177, 172, () => {
-      if (spinning || done) return;
-      spinning = true;
-      turnLinkedDial(positions, i);
-      p.chime(i + 1);
-      const affected = controls.slice(i, i + 2).map((control) => control.needle);
-      p.scene.tweens.add({
-        targets: affected, angle: '+=90', duration: 240, ease: 'Cubic.out',
-        onComplete: () => {
-          if (!p.isOpen()) return;
-          spinning = false;
-          drawRings();
-          if (positions.every((value, index) => value === goal[index])) { done = true; p.solved(); }
-        },
-      });
-    });
-    const holder = dial(0, 0);
-    const ring = p.scene.add.graphics();
-    tile.add([holder, ring]);
-    return { needle: holder.getAt(1) as Phaser.GameObjects.Container, ring };
-  });
-  function drawRings(): void {
-    controls.forEach(({ ring }, i) => {
-      ring.clear();
-      ring.lineStyle(5, positions[i] === goal[i] ? GOLD : TEAL);
-      ring.strokeCircle(0, 0, 83);
-    });
-  }
-  drawRings();
+  const { dials } = FINALE_ROUNDS[p.round % FINALE_ROUNDS.length]!;
+  linkedDialsPuzzle(p, dials, () => p.toy(3, 117), turnLinkedDial);
 }

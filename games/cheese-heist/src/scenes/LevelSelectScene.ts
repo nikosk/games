@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import gardenRoomUrl from '../../assets/images/wind-up-garden-eight.webp';
 import carnivalRoomUrl from '../../assets/images/clockwork-carnival-room.webp';
+import underseaRoomUrl from '../../assets/images/undersea-theatre-room.webp';
 import { charm, star, stationIcon } from '../ui/moonWorkshopArt';
 import { installSceneShell } from '../ui/sceneShell';
 import { GARDEN_ROOM } from './WindUpGardenScene';
 import { CARNIVAL_ROOM } from './ClockworkCarnivalScene';
+import { UNDERSEA_ROOM } from './UnderseaTheatreScene';
 
 const W = 1280;
 const H = 720;
@@ -29,23 +31,28 @@ export class LevelSelectScene extends Phaser.Scene {
   preload(): void {
     if (!this.textures.exists(GARDEN_ROOM)) this.load.image(GARDEN_ROOM, gardenRoomUrl);
     if (!this.textures.exists(CARNIVAL_ROOM)) this.load.image(CARNIVAL_ROOM, carnivalRoomUrl);
+    if (!this.textures.exists(UNDERSEA_ROOM)) this.load.image(UNDERSEA_ROOM, underseaRoomUrl);
   }
 
   create(): void {
     this.cameras.main.setBackgroundColor(NIGHT);
     this.drawBackground();
     this.createFairy();
-    this.createLevelCard(222, 395, 1, PLUM, () => this.drawToyshopCard(), 'Toyshop', 'Toyshop');
-    this.createLevelCard(431, 395, 2, CORAL, () => this.drawCountingCard(), 'Counting Room', 'CountingRoom');
-    this.createLevelCard(640, 395, 3, 0x385779, () => this.drawWorkshopCard(), 'Moon Workshop', 'MoonWorkshop');
-    this.createLevelCard(849, 395, 4, 0x4e6b56, () => {
+    this.createLevelCard(330, 207, 1, PLUM, () => this.drawToyshopCard(), 'Toyshop', 'Toyshop');
+    this.createLevelCard(640, 207, 2, CORAL, () => this.drawCountingCard(), 'Counting Room', 'CountingRoom');
+    this.createLevelCard(950, 207, 3, 0x385779, () => this.drawWorkshopCard(), 'Moon Workshop', 'MoonWorkshop');
+    this.createLevelCard(330, 516, 4, 0x4e6b56, () => {
       const preview = this.add.image(0, 4, GARDEN_ROOM).setDisplaySize(328, 184);
       return this.add.container(0, 0, [preview]);
     }, 'Wind-Up Garden', 'WindUpGarden');
-    this.createLevelCard(1058, 395, 5, 0x934e65, () => {
+    this.createLevelCard(640, 516, 5, 0x934e65, () => {
       const preview = this.add.image(0, 4, CARNIVAL_ROOM).setDisplaySize(328, 184);
       return this.add.container(0, 0, [preview]);
     }, 'Clockwork Carnival', 'ClockworkCarnival');
+    this.createLevelCard(950, 516, 6, 0x376b79, () => {
+      const preview = this.add.image(0, 4, UNDERSEA_ROOM).setDisplaySize(328, 184);
+      return this.add.container(0, 0, [preview]);
+    }, 'Undersea Theatre', 'UnderseaTheatre');
     installSceneShell(this);
   }
 
@@ -76,7 +83,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private createFairy(): void {
-    const fairy = this.add.container(640, 116);
+    const fairy = this.add.container(640, 363).setScale(0.5);
     const g = this.add.graphics();
     g.fillStyle(CREAM, 0.7);
     g.fillEllipse(-24, 0, 34, 55);
@@ -99,7 +106,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.tweens.add({
       targets: fairy,
-      y: 102,
+      y: 354,
       angle: { from: -3, to: 3 },
       duration: 900,
       yoyo: true,
@@ -117,7 +124,7 @@ export class LevelSelectScene extends Phaser.Scene {
     title: string,
     sceneKey: string,
   ): void {
-    const scale = 0.63;
+    const scale = 0.68;
     const card = this.add.container(x, y).setSize(318, 398).setScale(scale).setInteractive({ useHandCursor: true });
     const frame = this.add.graphics();
     frame.fillStyle(color, 1);
