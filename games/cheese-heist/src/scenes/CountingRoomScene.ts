@@ -34,7 +34,7 @@ import {
   type OddOneOutChallenge,
   type PictureAdditionChallenge,
 } from '../game/puzzleTypes';
-import { layoutAnimalGroup } from '../ui/animalGroupLayout';
+import { ANIMAL_ICON_SIZE, layoutAnimalGroup } from '../ui/animalGroupLayout';
 import { addMelodyControls } from '../ui/melodyPuzzle';
 import { installSceneShell } from '../ui/sceneShell';
 
@@ -356,14 +356,14 @@ export class CountingRoomScene extends Phaser.Scene {
     let matched = 0;
     challenge.groups.forEach((group, index) => {
       const x = xs[index]!;
-      const zoneY = 65;
+      const zoneY = 77;
       zones.push({ x, y: zoneY });
-      const box = this.add.graphics();
-      box.fillStyle(FELT, 0.22); box.fillRoundedRect(x - 140, -190, 280, 330, 28); box.lineStyle(5, GOLD, 0.45); box.strokeRoundedRect(x - 140, -190, 280, 330, 28);
+      const box = this.add.graphics().setPosition(x, -37);
+      this.drawAnimalCard(box, 286, 352, GOLD);
       overlay.add(box);
-      overlay.add(this.makeAnimalGroup(x, -95, group.animal, group.count, 230, 162));
+      overlay.add(this.makeAnimalGroup(x, -100, group.animal, group.count, 264, 198));
       const zone = this.add.graphics().setPosition(x, zoneY);
-      zone.fillStyle(CREAM, 0.1); zone.fillRoundedRect(-65, -65, 130, 130, 28); zone.lineStyle(6, GOLD, 0.85); zone.strokeRoundedRect(-65, -65, 130, 130, 28);
+      zone.fillStyle(CREAM, 0.1); zone.fillRoundedRect(-55, -55, 110, 110, 24); zone.lineStyle(6, GOLD, 0.85); zone.strokeRoundedRect(-55, -55, 110, 110, 24);
       overlay.add(zone);
     });
 
@@ -383,7 +383,7 @@ export class CountingRoomScene extends Phaser.Scene {
         if (zoneIndex >= 0 && countPieceMatches(challenge, position, zoneIndex)) {
           tile.setData('matched', true); tile.disableInteractive(); this.input.setDraggable(tile, false); matched += 1;
           const zone = zones[zoneIndex]!;
-          this.tweens.add({ targets: tile, x: zone.x, y: zone.y, scale: 0.9, duration: 280, ease: 'Back.out' });
+          this.tweens.add({ targets: tile, x: zone.x, y: zone.y, scale: 0.8, duration: 280, ease: 'Back.out' });
           this.burst(overlay, zone.x, zone.y, GOLD, token);
           if (matched === challenge.numerals.length) this.delayedFinish(station, token, 450);
         } else this.resetToHome(tile, token);
@@ -399,19 +399,19 @@ export class CountingRoomScene extends Phaser.Scene {
   ): void {
     const equation = this.add.container(0, -35);
     overlay.add(equation);
-    const left = this.makeAnimalGroup(-235, 0, 0, challenge.left, 184, 110);
-    const right = this.makeAnimalGroup(40, 0, 1, challenge.right, 184, 110);
-    equation.add([left, right, this.makeSymbol(-105, 0, '+', 66), this.makeSymbol(170, 0, '=', 66)]);
-    const slot = this.add.graphics(); slot.fillStyle(CREAM, 0.1); slot.fillRoundedRect(190, -68, 136, 136, 28); slot.lineStyle(6, GOLD, 0.8); slot.strokeRoundedRect(190, -68, 136, 136, 28); equation.add(slot);
+    const left = this.makeAnimalGroup(-286, 0, 0, challenge.left, 250, 122);
+    const right = this.makeAnimalGroup(34, 0, 1, challenge.right, 250, 122);
+    equation.add([left, right, this.makeSymbol(-126, 0, '+', 66), this.makeSymbol(194, 0, '=', 66)]);
+    const slot = this.add.graphics(); slot.fillStyle(CREAM, 0.1); slot.fillRoundedRect(232, -68, 136, 136, 28); slot.lineStyle(6, GOLD, 0.8); slot.strokeRoundedRect(232, -68, 136, 136, 28); equation.add(slot);
     const dots = this.makeProgressDots(overlay, 1);
     const choices = [-240, 0, 240].map((x, index) => {
       const button = this.makeAnswerButton(x, 190, challenge.choices[index]!, (choice, target) => {
         if (this.overlayToken !== token) return;
         if (additionAnswer(challenge, choice)) {
           target.disableInteractive();
-          equation.add(this.makeNumeral(258, 0, challenge.answer, 76, GOLD));
+          equation.add(this.makeNumeral(300, 0, challenge.answer, 76, GOLD));
           this.updateDots(dots, 1);
-          this.burst(overlay, 258, -35, GOLD, token);
+          this.burst(overlay, 300, -35, GOLD, token);
           this.delayedFinish(station, token, 550);
         } else this.shake(target, token);
       });
@@ -450,13 +450,16 @@ export class CountingRoomScene extends Phaser.Scene {
     token: number,
   ): void {
     const sides: Array<'left' | 'right'> = ['left', 'right'];
-    const xs = [-250, 250];
+    const xs = [-230, 230];
+    const width = 342;
+    const height = 254;
+    const { size } = layoutAnimalGroup(Math.max(challenge.left, challenge.right), width, height);
     sides.forEach((side, index) => {
       const count = side === 'left' ? challenge.left : challenge.right;
-      const card = this.add.container(xs[index]!, -10).setSize(320, 310).setInteractive({ useHandCursor: true });
-      const g = this.add.graphics(); g.fillStyle(side === 'left' ? ROSE : TEAL, 0.18); g.fillRoundedRect(-150, -145, 300, 290, 34); g.lineStyle(7, side === 'left' ? ROSE : TEAL, 0.78); g.strokeRoundedRect(-150, -145, 300, 290, 34);
-      card.add(g);
-      card.add(this.makeAnimalGroup(0, 0, index, count, 250, 234));
+      const card = this.add.container(xs[index]!, -10).setSize(388, 310).setInteractive({ useHandCursor: true });
+      const g = this.add.graphics();
+      this.drawAnimalCard(g, 382, 304, side === 'left' ? ROSE : TEAL);
+      card.add([g, this.makeAnimalGroup(0, 0, index, count, width, height, size)]);
       overlay.add(card);
       card.on('pointerdown', () => {
         if (this.overlayToken !== token) return;
@@ -473,19 +476,22 @@ export class CountingRoomScene extends Phaser.Scene {
     station: Level2Station,
     token: number,
   ): void {
-    const xs = [-275, 0, 275];
+    const xs = [-294, 0, 294];
+    const dialY = 150;
     challenge.targets.forEach((count, index) => {
-      const card = this.add.graphics(); card.fillStyle(FELT, 0.2); card.fillRoundedRect(xs[index]! - 120, -195, 240, 245, 28); card.lineStyle(5, GOLD, 0.5); card.strokeRoundedRect(xs[index]! - 120, -195, 240, 245, 28); overlay.add(card);
-      overlay.add(this.makeAnimalGroup(xs[index]!, -80, index, count, 208, 192));
+      const x = xs[index]!;
+      const card = this.add.graphics().setPosition(x, -77);
+      this.drawAnimalCard(card, 280, 244, GOLD);
+      overlay.add([card, this.makeAnimalGroup(x, -77, index, count, 254, 216)]);
     });
     const dials = [...challenge.dials];
     const lenses = xs.map((x, index) => {
-      const lens = this.makeNumberDial(x, 120, dials[index]!); overlay.add(lens);
+      const lens = this.makeNumberDial(x, dialY, dials[index]!); overlay.add(lens);
       lens.on('pointerdown', () => {
         if (this.overlayToken !== token) return;
         dials[index] = cycleNumeral(dials[index]!, challenge.symbolCount);
         this.redrawNumberDial(lens, dials[index]!);
-        if (dials[index] === challenge.targets[index]) this.burst(overlay, x, 120, GOLD, token);
+        if (dials[index] === challenge.targets[index]) this.burst(overlay, x, dialY, GOLD, token);
         if (numberDialsSolved(challenge, dials)) { lenses.forEach((dial) => dial.disableInteractive()); this.delayedFinish(station, token, 500); }
       });
       return lens;
@@ -520,11 +526,12 @@ export class CountingRoomScene extends Phaser.Scene {
     const ticket = this.makeNumeral(0, -150, challenge.ticket, 92, GOLD);
     overlay.add(ticket);
     const ticketRing = this.add.graphics(); ticketRing.lineStyle(7, GOLD, 0.8); ticketRing.strokeCircle(0, -150, 68); ticketRing.fillStyle(FELT, 0.25); ticketRing.fillCircle(0, -150, 68); overlay.addAt(ticketRing, overlay.length - 1);
-    const xs = [-285, 0, 285];
+    const xs = [-300, 0, 300];
     challenge.groups.forEach((count, index) => {
-      const card = this.add.container(xs[index]!, 80).setSize(260, 250).setInteractive({ useHandCursor: true });
-      const g = this.add.graphics(); g.fillStyle(PURPLE, 0.18); g.fillRoundedRect(-125, -120, 250, 240, 30); g.lineStyle(7, PURPLE, 0.76); g.strokeRoundedRect(-125, -120, 250, 240, 30); card.add(g);
-      card.add(this.makeAnimalGroup(0, 0, index, count, 218, 202));
+      const card = this.add.container(xs[index]!, 80).setSize(288, 252).setInteractive({ useHandCursor: true });
+      const g = this.add.graphics();
+      this.drawAnimalCard(g, 282, 246, PURPLE);
+      card.add([g, this.makeAnimalGroup(0, 0, index, count, 258, 218)]);
       overlay.add(card);
       card.on('pointerdown', () => {
         if (this.overlayToken !== token) return;
@@ -541,17 +548,21 @@ export class CountingRoomScene extends Phaser.Scene {
     token: number,
   ): void {
     const cards = level2OddOneOutCards(challenge);
-    const xs = [-330, -110, 110, 330];
     cards.forEach((cardData, index) => {
-      const card = this.add.container(xs[index]!, 20).setSize(206, 300).setInteractive({ useHandCursor: true });
-      const g = this.add.graphics(); g.fillStyle(TEAL, 0.2); g.fillRoundedRect(-100, -145, 200, 290, 26); g.lineStyle(6, TEAL, 0.8); g.strokeRoundedRect(-100, -145, 200, 290, 26); card.add(g);
+      const x = index % 2 === 0 ? -222 : 222;
+      const y = index < 2 ? -101 : 124;
+      const card = this.add.container(x, y).setSize(430, 214).setInteractive({ useHandCursor: true });
+      const g = this.add.graphics();
+      this.drawAnimalCard(g, 424, 208, TEAL);
+      g.lineStyle(3, TEAL, 0.55);
+      g.lineBetween(-110, -74, -110, 74);
       // Three cards show numeral = group. One card visibly shows a different numeral over the same group.
-      card.add(this.makeNumeral(0, -75, cardData.numeral, 58, CREAM));
-      card.add(this.makeAnimalGroup(0, 53, index, cardData.groupCount, 176, 150));
+      card.add([g, this.makeNumeral(-160, 0, cardData.numeral, 68, CREAM)]);
+      card.add(this.makeAnimalGroup(49, 0, index, cardData.groupCount, 286, 182));
       overlay.add(card);
       card.on('pointerdown', () => {
         if (this.overlayToken !== token) return;
-        if (oddOneOutAnswer(challenge, index)) { card.disableInteractive(); this.burst(overlay, xs[index]!, 20, GOLD, token); this.delayedFinish(station, token, 500); }
+        if (oddOneOutAnswer(challenge, index)) { card.disableInteractive(); this.burst(overlay, x, y, GOLD, token); this.delayedFinish(station, token, 500); }
         else this.shake(card, token);
       });
     });
@@ -700,22 +711,40 @@ export class CountingRoomScene extends Phaser.Scene {
     this.time.delayedCall(2700, () => { if (this.overlayToken === token) this.scene.start('LevelSelect'); });
   }
 
-  private makeAnimalGroup(centerX: number, centerY: number, animal: number, count: number, width: number, height: number): Phaser.GameObjects.Graphics {
+  private drawAnimalCard(g: Phaser.GameObjects.Graphics, width: number, height: number, border: number): void {
+    g.fillStyle(FELT, 1);
+    g.fillRoundedRect(-width / 2, -height / 2, width, height, 28);
+    g.lineStyle(5, border, 0.75);
+    g.strokeRoundedRect(-width / 2, -height / 2, width, height, 28);
+  }
+
+  private makeAnimalGroup(centerX: number, centerY: number, animal: number, count: number, width: number, height: number, maxSize?: number): Phaser.GameObjects.Graphics {
     const g = this.add.graphics().setPosition(centerX, centerY);
-    const kind = animal % 3;
-    const { scale, positions } = layoutAnimalGroup(kind, count, width, height);
-    positions.forEach(({ x, y }) => this.drawAnimal(g, kind, x, y, scale));
+    const { size, positions } = layoutAnimalGroup(count, width, height, maxSize);
+    positions.forEach(({ x, y }) => this.drawAnimal(g, animal % 3, x, y, size / ANIMAL_ICON_SIZE));
     return g;
   }
 
   private drawAnimal(g: Phaser.GameObjects.Graphics, animal: number, x: number, y: number, scale: number): void {
     g.save(); g.translateCanvas(x, y); g.scaleCanvas(scale, scale); g.lineStyle(4, INK, 1);
     if (animal === 0) {
-      g.fillStyle(ROSE, 1); g.fillEllipse(-10, -43, 17, 30); g.strokeEllipse(-10, -43, 17, 30); g.fillEllipse(10, -43, 17, 30); g.strokeEllipse(10, -43, 17, 30); g.fillCircle(0, -18, 21); g.strokeCircle(0, -18, 21); g.fillEllipse(0, 17, 40, 46); g.strokeEllipse(0, 17, 40, 46); g.fillStyle(CREAM, 0.9); g.fillEllipse(0, 20, 19, 24); g.fillStyle(INK, 1); g.fillCircle(-7, -20, 3); g.fillCircle(7, -20, 3); g.fillCircle(0, -12, 3);
+      g.fillStyle(ROSE, 1);
+      for (const ear of [-17, 17]) { g.fillEllipse(ear, -17, 21, 41); g.strokeEllipse(ear, -17, 21, 41); }
+      g.fillStyle(CREAM, 0.8);
+      for (const ear of [-17, 17]) g.fillEllipse(ear, -20, 9, 23);
+      g.fillStyle(ROSE, 1); g.fillEllipse(0, 11, 64, 51); g.strokeEllipse(0, 11, 64, 51);
+      g.fillStyle(CREAM, 0.9); g.fillEllipse(0, 22, 30, 17);
+      g.fillStyle(INK, 1); g.fillCircle(-11, 8, 4); g.fillCircle(11, 8, 4); g.fillCircle(0, 19, 3.5);
     } else if (animal === 1) {
-      g.fillStyle(GOLD, 1); g.fillEllipse(0, 9, 43, 35); g.strokeEllipse(0, 9, 43, 35); g.fillCircle(0, -20, 19); g.strokeCircle(0, -20, 19); g.fillStyle(0xff8c42, 1); g.fillTriangle(-7, -16, 7, -16, 0, -5); g.strokeTriangle(-7, -16, 7, -16, 0, -5); g.fillStyle(INK, 1); g.fillCircle(0, -24, 3);
+      g.fillStyle(GOLD, 1); g.fillEllipse(-7, 0, 60, 67); g.strokeEllipse(-7, 0, 60, 67);
+      g.fillStyle(0xffa44f, 1); g.fillEllipse(24, 9, 25, 16); g.strokeEllipse(24, 9, 25, 16);
+      g.fillStyle(INK, 1); g.fillCircle(4, -10, 5);
+      g.fillStyle(CREAM, 0.8); g.fillEllipse(-20, 12, 12, 8);
     } else {
-      g.fillStyle(BLUE, 1); g.fillTriangle(-38, 0, -18, -16, -18, 16); g.strokeTriangle(-38, 0, -18, -16, -18, 16); g.fillEllipse(0, 0, 56, 34); g.strokeEllipse(0, 0, 56, 34); g.fillStyle(CREAM, 0.8); g.fillEllipse(-6, 8, 28, 13); g.fillStyle(INK, 1); g.fillCircle(16, -6, 3.5);
+      g.fillStyle(BLUE, 1); g.fillTriangle(-36, -22, -9, 0, -36, 22); g.strokeTriangle(-36, -22, -9, 0, -36, 22);
+      g.fillEllipse(9, 0, 54, 57); g.strokeEllipse(9, 0, 54, 57);
+      g.fillStyle(CREAM, 0.8); g.fillEllipse(3, 10, 27, 16);
+      g.fillStyle(INK, 1); g.fillCircle(21, -6, 5);
     }
     g.restore();
   }
