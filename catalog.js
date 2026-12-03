@@ -1,4 +1,5 @@
 export const games = [
+  { id: 'doodle-pad', title: 'Doodle Pad', category: 'Build & Play', icon: '🖍️', color: '#bba7e5', description: 'Draw, add felt stamps, and make mirror pictures.' },
   { id: 'pond-poppers', title: 'Pond Poppers', category: 'Build & Play', icon: '🐸', color: '#abd391', description: 'Take turns lobbing seeds and reshaping the pond bank.' },
   { id: 'sandcastle-smash', title: 'Sandcastle Smash!', category: 'Build & Play', icon: '🏖️', color: '#f1bb70', description: 'Pull back a beach ball and topple the sandcastle.', path: 'sandcastle-smash.html' },
   { id: 'wild-pairs', title: 'Wild Pairs', category: 'Puzzles', icon: '🦊', color: '#6b9f70', description: 'Find matching meadow friends.' },
