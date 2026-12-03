@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { LevelSelectScene } from './scenes/LevelSelectScene';
 import { ToyshopScene } from './scenes/ToyshopScene';
 import { CountingRoomScene } from './scenes/CountingRoomScene';
+import { MoonWorkshopScene } from './scenes/MoonWorkshopScene';
 
 export const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -9,7 +10,7 @@ export const game = new Phaser.Game({
   width: window.innerWidth,
   height: window.innerHeight,
   backgroundColor: '#241b38',
-  scene: [LevelSelectScene, ToyshopScene, CountingRoomScene],
+  scene: [LevelSelectScene, ToyshopScene, CountingRoomScene, MoonWorkshopScene],
   scale: {
     mode: Phaser.Scale.RESIZE,
     autoCenter: Phaser.Scale.NO_CENTER,

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { charm, star, stationIcon } from '../ui/moonWorkshopArt';
 import { installSceneShell } from '../ui/sceneShell';
 
 const W = 1280;
@@ -25,8 +26,9 @@ export class LevelSelectScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(NIGHT);
     this.drawBackground();
     this.createFairy();
-    this.createLevelCard(350, 405, 1, PLUM, () => this.drawToyshopCard(), 'Toyshop');
-    this.createLevelCard(930, 405, 2, CORAL, () => this.drawCountingCard(), 'CountingRoom');
+    this.createLevelCard(300, 405, 1, PLUM, () => this.drawToyshopCard(), 'Toyshop', 'Toyshop');
+    this.createLevelCard(640, 405, 2, CORAL, () => this.drawCountingCard(), 'Counting Room', 'CountingRoom');
+    this.createLevelCard(980, 405, 3, 0x385779, () => this.drawWorkshopCard(), 'Moon Workshop', 'MoonWorkshop');
     installSceneShell(this);
   }
 
@@ -95,31 +97,36 @@ export class LevelSelectScene extends Phaser.Scene {
     numeral: number,
     color: number,
     makePicture: () => Phaser.GameObjects.Container,
+    title: string,
     sceneKey: string,
   ): void {
-    const card = this.add.container(x, y).setSize(440, 420).setInteractive({ useHandCursor: true });
+    const card = this.add.container(x, y).setSize(318, 398).setInteractive({ useHandCursor: true });
     const frame = this.add.graphics();
     frame.fillStyle(color, 1);
-    frame.fillRoundedRect(-220, -210, 440, 420, 46);
-    frame.lineStyle(10, INK, 1);
-    frame.strokeRoundedRect(-220, -210, 440, 420, 46);
-    frame.lineStyle(5, CREAM, 0.86);
-    frame.strokeRoundedRect(-202, -192, 404, 384, 34);
+    frame.fillRoundedRect(-158, -198, 316, 396, 40);
+    frame.lineStyle(8, INK, 1);
+    frame.strokeRoundedRect(-158, -198, 316, 396, 40);
+    frame.lineStyle(4, CREAM, 0.86);
+    frame.strokeRoundedRect(-143, -184, 286, 368, 29);
     card.add(frame);
 
     const picture = makePicture();
-    picture.setPosition(0, 18);
+    picture.setPosition(0, -6).setScale(0.79);
     card.add(picture);
+    card.add(this.add.text(0, 144, title, {
+      fontFamily: NUMERAL_FONT, fontSize: '28px', color: '#ffedce', fontStyle: 'bold',
+      stroke: '#35253f', strokeThickness: 6,
+    }).setOrigin(0.5));
 
     const badge = this.add.graphics();
     badge.fillStyle(CREAM, 1);
-    badge.fillCircle(0, -160, 58);
-    badge.lineStyle(8, INK, 1);
-    badge.strokeCircle(0, -160, 58);
+    badge.fillCircle(0, -154, 49);
+    badge.lineStyle(7, INK, 1);
+    badge.strokeCircle(0, -154, 49);
     card.add(badge);
-    card.add(this.add.text(0, -160, String(numeral), {
+    card.add(this.add.text(0, -154, String(numeral), {
       fontFamily: NUMERAL_FONT,
-      fontSize: '70px',
+      fontSize: '62px',
       color: '#35253f',
       fontStyle: 'bold',
     }).setOrigin(0.5));
@@ -209,6 +216,18 @@ export class LevelSelectScene extends Phaser.Scene {
     g.strokeCircle(0, -2, 22);
     g.strokeCircle(105, -2, 22);
 
+    picture.add(g);
+    return picture;
+  }
+
+  private drawWorkshopCard(): Phaser.GameObjects.Container {
+    const picture = this.add.container();
+    const g = this.add.graphics();
+    g.fillStyle(NIGHT); g.fillRoundedRect(-164, -82, 328, 224, 28);
+    charm(g, 0, 11, -11, 58, NIGHT);
+    star(g, -100, -38, 17); star(g, 108, 15, 21); star(g, 75, -53, 12, BLUE);
+    g.fillStyle(0x58638a); g.fillRoundedRect(-145, 81, 290, 40, 16);
+    stationIcon(g, 'track', 0, 75, NIGHT);
     picture.add(g);
     return picture;
   }
