@@ -74,12 +74,43 @@ export function stationIcon(g: Graphics, station: WorkshopStation, x: number, y:
     basketDrawing(g, x, y + 1, 0.75);
     star(g, x, y + 15, 16, CREAM);
   } else if (station === 'track') trainDrawing(g, x, y + 5, 1.15);
-  else {
+  else if (station === 'constellation') {
     g.lineStyle(4, BLUE); g.strokePoints([
       new Phaser.Geom.Point(x - 52, y + 21), new Phaser.Geom.Point(x - 13, y - 26), new Phaser.Geom.Point(x + 48, y + 9),
     ]);
     star(g, x - 52, y + 21, 17); star(g, x - 13, y - 26, 19); star(g, x + 48, y + 9, 17);
+  } else if (station === 'mirror') {
+    g.fillStyle(NIGHT); g.fillRoundedRect(x - 52, y - 34, 104, 68, 16);
+    g.lineStyle(3, TEAL); g.strokeRoundedRect(x - 52, y - 34, 104, 68, 16);
+    g.lineBetween(x, y - 38, x, y + 38);
+    star(g, x - 25, y + 2, 15, GOLD); star(g, x + 25, y + 2, 15, GOLD);
+  } else if (station === 'mail') {
+    g.fillStyle(ROSE); g.fillRoundedRect(x - 47, y - 30, 94, 60, 12);
+    g.lineStyle(4, CREAM); g.strokePoints([
+      new Phaser.Geom.Point(x - 42, y - 23), new Phaser.Geom.Point(x, y + 7), new Phaser.Geom.Point(x + 42, y - 23),
+    ]);
+    star(g, x, y + 6, 14);
+  } else if (station === 'gearbox') {
+    for (const [dx, dy, color] of [[-36, -22, BLUE], [-36, 8, BLUE], [-6, 8, BLUE], [-6, -22, GOLD], [24, -22, GOLD], [24, 8, TEAL]] as const) {
+      g.fillStyle(color); g.fillRoundedRect(x + dx - 11, y + dy, 27, 27, 6);
+    }
+  } else {
+    lantern(g, x - 36, y + 1, BLUE, true, 0.6);
+    lantern(g, x, y + 1, GOLD, true, 0.72);
+    lantern(g, x + 36, y + 1, ROSE, true, 0.6);
   }
+}
+
+export function lantern(g: Graphics, x: number, y: number, color: number, lit: boolean, scale = 1): void {
+  g.save(); g.translateCanvas(x, y); g.scaleCanvas(scale, scale);
+  if (lit) { g.fillStyle(color, 0.18); g.fillCircle(0, 0, 48); }
+  g.lineStyle(4, color, 0.8); g.strokeCircle(0, -32, 8);
+  g.fillStyle(lit ? color : NIGHT); g.fillRoundedRect(-21, -25, 42, 51, 10);
+  g.lineStyle(3, color, 0.95); g.strokeRoundedRect(-21, -25, 42, 51, 10);
+  g.fillStyle(lit ? CREAM : 0x637b9b); g.fillRoundedRect(-23, -27, 46, 8, 4); g.fillRoundedRect(-23, 21, 46, 8, 4);
+  if (lit) star(g, 0, 0, 13, CREAM);
+  else { g.fillStyle(color, 0.32); g.fillCircle(0, 0, 5); }
+  g.restore();
 }
 
 export function drawWorkshopRoom(g: Graphics): void {

@@ -9,12 +9,16 @@ import {
   BLUE, CREAM, GOLD, INK, NIGHT, PANEL, ROSE, TEAL, basketDrawing, charm, drawWorkshopRoom,
   plate, star, stationIcon, trainDrawing,
 } from '../ui/moonWorkshopArt';
+import { openWorkshopExtra } from '../ui/moonWorkshopExtras';
 import { installSceneShell } from '../ui/sceneShell';
 
 type Container = Phaser.GameObjects.Container;
 type Graphics = Phaser.GameObjects.Graphics;
 const ROW_Y = [-53, 87] as const;
 const TILE = 140;
+const STATION_W = 168;
+const STATION_H = 156;
+const STATION_X = [214, 878, 214, 878, 398, 1062, 398, 1062] as const;
 const SHELF = 0x3c5175;
 const ACTIVE = 0x58638a;
 const ERROR = 0x984f6d;
@@ -57,13 +61,13 @@ export class MoonWorkshopScene extends Phaser.Scene {
       this.playChime(0, true);
       visit = { round: visit.round + 1, solved: new Set() };
       this.refreshRoom();
-    });
+    }).setScale(0.9, 1);
     this.gate.disableInteractive();
 
     WORKSHOP_STATIONS.forEach((station, i) => {
-      const x = i % 2 === 0 ? 283 : 997;
-      const y = i < 2 ? 297 : 524;
-      this.stations.set(station, this.button(undefined, x, y, 298, 173, () => this.openPuzzle(station)));
+      const x = STATION_X[i]!;
+      const y = i % 4 < 2 ? 297 : 524;
+      this.stations.set(station, this.button(undefined, x, y, STATION_W, STATION_H, () => this.openPuzzle(station)));
     });
 
     this.guide = this.add.container(640, 231).setDepth(10);
@@ -103,16 +107,15 @@ export class MoonWorkshopScene extends Phaser.Scene {
     this.sockets.clear();
     for (const [i, station] of WORKSHOP_STATIONS.entries()) {
       const solved = visit.solved.has(station);
-      star(this.sockets, (i - 1.5) * 47, 0, 18, solved ? GOLD : 0x637b9b);
+      star(this.sockets, (i - (WORKSHOP_STATIONS.length - 1) / 2) * 39, 0, 15, solved ? GOLD : 0x637b9b);
       const button = this.stations.get(station)!;
       const g = this.face(button).clear();
       const fill = solved ? 0x355565 : PANEL;
-      plate(g, 298, 173, fill, solved ? TEAL : GOLD, 32);
-      g.lineStyle(2, 0x798aab, 0.7); g.strokeRoundedRect(-135, -72, 270, 144, 25);
+      plate(g, STATION_W, STATION_H, fill, solved ? TEAL : GOLD, 27);
+      g.lineStyle(2, 0x798aab, 0.7); g.strokeRoundedRect(-73, -67, 146, 134, 20);
       stationIcon(g, station, 0, 6, fill);
-      for (const x of [-111, 111]) { g.fillStyle(CREAM, 0.27); g.fillCircle(x, 0, 5); }
       if (solved) {
-        star(g, 112, -53, 25); button.disableInteractive();
+        star(g, 56, -49, 18); button.disableInteractive();
       } else if (!this.overlay) button.setInteractive({ useHandCursor: true });
     }
     const next = WORKSHOP_STATIONS.find((station) => !visit.solved.has(station));
@@ -146,7 +149,17 @@ export class MoonWorkshopScene extends Phaser.Scene {
     if (station === 'garland') this.openGarland(overlay);
     else if (station === 'basket') this.openBasket(overlay);
     else if (station === 'track') this.openTrack(overlay);
-    else this.openConstellation(overlay);
+    else if (station === 'constellation') this.openConstellation(overlay);
+    else openWorkshopExtra(station, {
+      scene: this,
+      overlay,
+      round: visit.round,
+      isOpen: () => this.overlay === overlay,
+      chime: (step) => this.playChime(step),
+      solved: (pause = 430) => {
+        if (this.markSolved(overlay, station)) this.time.delayedCall(pause, () => this.celebrate(overlay));
+      },
+    });
     overlay.setAlpha(0);
     this.tweens.add({ targets: overlay, alpha: 1, duration: 190 });
   }

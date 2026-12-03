@@ -1,5 +1,9 @@
-export type WorkshopStation = 'garland' | 'basket' | 'track' | 'constellation';
-export const WORKSHOP_STATIONS: readonly WorkshopStation[] = ['garland', 'basket', 'track', 'constellation'];
+import type { WorkshopExtra } from './moonWorkshopExtras';
+
+export type WorkshopStation = 'garland' | 'basket' | 'track' | 'constellation' | WorkshopExtra;
+export const WORKSHOP_STATIONS: readonly WorkshopStation[] = [
+  'garland', 'basket', 'track', 'constellation', 'mirror', 'mail', 'gearbox', 'lanterns',
+];
 
 export const GARLANDS = [
   { pattern: [0, 1, 2], holes: [4, 8] },
