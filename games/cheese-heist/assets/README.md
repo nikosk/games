@@ -1,6 +1,6 @@
 # Art sources
 
-Rooms 1 and 2 use original game illustrations generated with ByteDance Seedream 4.5 through OpenRouter on 2026-07-31. The Moon Workshop panel and charms were generated with Codex ImageGen.
+Rooms 1 and 2 use original game illustrations generated with ByteDance Seedream 4.5 through OpenRouter on 2026-07-31. The Moon Workshop puzzle art and Wind-Up Garden art were generated with Codex ImageGen.
 
 | File | Source | Purpose |
 |---|---|---|
@@ -15,6 +15,8 @@ Rooms 1 and 2 use original game illustrations generated with ByteDance Seedream 
 | `images/moon-fairy-paper.webp` | `source/moon-fairy-paper.prompt.md` + selected paper-theatre reference | Transparent fairy guide and story character |
 | `images/moon-workshop-panel.webp` | `source/moon-workshop-panel.prompt.md` + paper-theatre and Counting Room references | Painted-wood and felt backdrop for Garland and Mirror Machine |
 | `images/moon-workshop-charms.webp` | `source/moon-workshop-charms.prompt.md` + paper-theatre and Counting Room references | Three transparent Garland charms, with the moon and star shared by Mirror Machine |
+| `images/wind-up-garden-room.webp` | `source/wind-up-garden-room.prompt.md` + paper-theatre and Counting Room references | Wind-Up Garden backdrop and room picker preview |
+| `images/wind-up-garden-toys.webp` | `source/wind-up-garden-toys.prompt.md` + paper-theatre and Counting Room references | Transparent felt bee, blossoms, pinwheel, and frog sprites |
 
 The original assets use bold preschool-cartoon shapes. Production rooms now use the selected handcrafted paper-theatre direction: layered paper, felt toys, painted wood, embroidered details, and shallow material shadows. They do not contain copied television characters or locations. No attribution requirement was supplied by the generation API.
 

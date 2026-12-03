@@ -10,15 +10,16 @@ interface MelodyOptions {
   readonly sequence: readonly number[];
   readonly buttons: readonly Phaser.GameObjects.Container[];
   readonly colours: readonly number[];
-  readonly makeMark: (note: number) => Phaser.GameObjects.Graphics | Phaser.GameObjects.Text;
+  readonly makeMark: (note: number) => Phaser.GameObjects.Graphics | Phaser.GameObjects.Text | Phaser.GameObjects.Image;
   readonly isOpen: () => boolean;
   readonly onSolved: () => void;
+  readonly onNote?: (note: number) => void;
 }
 
 export function addMelodyControls(
   scene: Phaser.Scene,
   overlay: Phaser.GameObjects.Container,
-  { sequence, buttons, colours, makeMark, isOpen, onSolved }: MelodyOptions,
+  { sequence, buttons, colours, makeMark, isOpen, onSolved, onNote }: MelodyOptions,
 ): void {
   const panel = scene.add.graphics();
   panel.fillStyle(INK, 0.96);
@@ -130,6 +131,7 @@ export function addMelodyControls(
         paintSlots(sequence.slice(0, step + 1), step);
         highlights[note]!.setVisible(true);
         buttons[note]!.setAlpha(1);
+        onNote?.(note);
         after(540, () => clearHighlight(note));
       });
     });
@@ -145,6 +147,7 @@ export function addMelodyControls(
       if (!accepting || !isOpen()) return;
       const result = playMelody(sequence, notes, note);
       notes = result.notes;
+      onNote?.(note);
 
       if (result.mistake) {
         setTurn(false);

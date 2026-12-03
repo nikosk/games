@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
+import gardenRoomUrl from '../../assets/images/wind-up-garden-room.webp';
 import { charm, star, stationIcon } from '../ui/moonWorkshopArt';
 import { installSceneShell } from '../ui/sceneShell';
+import { GARDEN_ROOM } from './WindUpGardenScene';
 
 const W = 1280;
 const H = 720;
@@ -22,13 +24,21 @@ export class LevelSelectScene extends Phaser.Scene {
     super('LevelSelect');
   }
 
+  preload(): void {
+    if (!this.textures.exists(GARDEN_ROOM)) this.load.image(GARDEN_ROOM, gardenRoomUrl);
+  }
+
   create(): void {
     this.cameras.main.setBackgroundColor(NIGHT);
     this.drawBackground();
     this.createFairy();
-    this.createLevelCard(300, 405, 1, PLUM, () => this.drawToyshopCard(), 'Toyshop', 'Toyshop');
-    this.createLevelCard(640, 405, 2, CORAL, () => this.drawCountingCard(), 'Counting Room', 'CountingRoom');
-    this.createLevelCard(980, 405, 3, 0x385779, () => this.drawWorkshopCard(), 'Moon Workshop', 'MoonWorkshop');
+    this.createLevelCard(235, 395, 1, PLUM, () => this.drawToyshopCard(), 'Toyshop', 'Toyshop');
+    this.createLevelCard(505, 395, 2, CORAL, () => this.drawCountingCard(), 'Counting Room', 'CountingRoom');
+    this.createLevelCard(775, 395, 3, 0x385779, () => this.drawWorkshopCard(), 'Moon Workshop', 'MoonWorkshop');
+    this.createLevelCard(1045, 395, 4, 0x4e6b56, () => {
+      const preview = this.add.image(0, 4, GARDEN_ROOM).setDisplaySize(328, 184);
+      return this.add.container(0, 0, [preview]);
+    }, 'Wind-Up Garden', 'WindUpGarden');
     installSceneShell(this);
   }
 
@@ -100,7 +110,8 @@ export class LevelSelectScene extends Phaser.Scene {
     title: string,
     sceneKey: string,
   ): void {
-    const card = this.add.container(x, y).setSize(318, 398).setInteractive({ useHandCursor: true });
+    const scale = 0.76;
+    const card = this.add.container(x, y).setSize(318, 398).setScale(scale).setInteractive({ useHandCursor: true });
     const frame = this.add.graphics();
     frame.fillStyle(color, 1);
     frame.fillRoundedRect(-158, -198, 316, 396, 40);
@@ -135,15 +146,15 @@ export class LevelSelectScene extends Phaser.Scene {
       card.disableInteractive();
       this.tweens.add({
         targets: card,
-        scale: 0.94,
+        scale: scale * 0.94,
         duration: 90,
         yoyo: true,
         onComplete: () => this.scene.start(sceneKey),
       });
     };
     card.on('pointerdown', choose);
-    card.on('pointerover', () => this.tweens.add({ targets: card, scale: 1.025, duration: 120 }));
-    card.on('pointerout', () => this.tweens.add({ targets: card, scale: 1, duration: 120 }));
+    card.on('pointerover', () => this.tweens.add({ targets: card, scale: scale * 1.025, duration: 120 }));
+    card.on('pointerout', () => this.tweens.add({ targets: card, scale, duration: 120 }));
 
     this.tweens.add({
       targets: card,
