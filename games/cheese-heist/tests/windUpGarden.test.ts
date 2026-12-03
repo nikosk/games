@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { beeNeighbors, makeBeeTrail } from '../src/game/windUpGarden';
+import { lightsMatch, switchedLights } from '../src/game/toyLights';
+import { GARDEN_LIGHT_TARGET, GARDEN_LIGHT_WIRING, beeNeighbors, makeBeeTrail } from '../src/game/windUpGarden';
 
 describe('Wind-Up Garden bee trail', () => {
   it('only offers flowers one step away on the board', () => {
@@ -21,5 +22,20 @@ describe('Wind-Up Garden bee trail', () => {
       }
       expect(beeNeighbors(cell, flowers.length)).toContain(finish);
     }
+  });
+});
+
+describe('Wind-Up Garden fireflies', () => {
+  it('cancels a shared lamp when both connected switches are on', () => {
+    expect([...switchedLights(GARDEN_LIGHT_WIRING, [0, 1])]).toEqual([0, 1, 3, 4]);
+  });
+
+  it('has a single combination that lights the whole row', () => {
+    const solutions: number[][] = [];
+    for (let mask = 0; mask < 2 ** GARDEN_LIGHT_WIRING.length; mask++) {
+      const active = GARDEN_LIGHT_WIRING.map((_, i) => i).filter((i) => (mask & (1 << i)) !== 0);
+      if (lightsMatch(switchedLights(GARDEN_LIGHT_WIRING, active), GARDEN_LIGHT_TARGET)) solutions.push(active);
+    }
+    expect(solutions).toEqual([[0, 1, 2]]);
   });
 });

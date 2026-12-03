@@ -16,13 +16,15 @@ Ages 3–5. Every clue must be visual. Mistakes should gently reset only the cur
 
 ## Current version
 
-The playable version replaces Cheese Heist at `games/cheese-heist/` while keeping its public URL. A visual level picker gives direct access to all four rooms. Each room has large clickable objects, home and fullscreen controls, and a full-viewport responsive canvas.
+The playable version replaces Cheese Heist at `games/cheese-heist/` while keeping its public URL. A visual level picker gives direct access to all five rooms. Each room has eight large clickable objects, home and fullscreen controls, and a full-viewport responsive canvas.
 
 Level 1 randomly assigns eight distinct visual puzzles: colour match, light melody, shadow fit, kaleidoscope dials, find the twin, odd one out, toy tower, and peekaboo pairs.
 
 Level 2 randomly assigns eight early-number puzzles: count and match, picture addition, number train, more or fewer, number dials, number melody, find the group, and numeral/group odd one out. Generated challenges stay within numerals 1–5 and have one unambiguous solution.
 
-Room 3 is the Moon Workshop, with eight picture puzzles. Room 4 is Wind-Up Garden. Tap toys in a felt-and-painted-wood greenhouse at dusk to guide a bee, plant matching blooms, turn pinwheels, and echo a frog chorus. Four stars wake the garden gate, which starts a fresh set of clues.
+Room 3 is the Moon Workshop, with eight picture puzzles. Room 4 is Wind-Up Garden. Start by guiding a bee, planting matching blooms, turning pinwheels, and echoing a frog chorus. Then match flower-and-spot clues, finish a seed ribbon, turn waterways, and light the fireflies. Eight stars wake the garden gate, which starts a fresh set of clues.
+
+In Room 5, Clockwork Carnival, start by ordering four drums, repeating five notes, reflecting three shapes, and balancing two groups. Then collect both tickets on a route, slide the picture crate into order, match a pattern of lit and unlit lanterns, and align three linked dials.
 
 Each solved object restores a star without losing earlier progress. All eight stars open the moon door. A generated paper fairy guides the child, flies through the Level 1 door, and celebrates after Level 2 before returning to the picker.
 

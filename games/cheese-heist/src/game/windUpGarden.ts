@@ -1,3 +1,5 @@
+import { gridNeighbors } from './tileGrid';
+
 export type GardenFlower = 1 | 2 | 3;
 
 const FLOWER_BED: readonly (GardenFlower | null)[] = [
@@ -24,11 +26,7 @@ export function makeBeeTrail(round: number) {
 }
 
 export function beeNeighbors(cell: number, flowerCount: number): number[] {
-  return [cell - BED_COLUMNS, cell + BED_COLUMNS, cell - 1, cell + 1].filter((next) =>
-    next >= 0 && next < flowerCount && (
-      Math.abs(cell - next) === BED_COLUMNS || Math.floor(cell / BED_COLUMNS) === Math.floor(next / BED_COLUMNS)
-    ),
-  );
+  return gridNeighbors(cell, BED_COLUMNS, flowerCount);
 }
 
 export const GARDEN_ROUNDS = [
@@ -36,3 +34,12 @@ export const GARDEN_ROUNDS = [
   { pots: [2, 1, 3], blooms: [3, 2, 1], wheels: [2, 1], frogs: [2, 0, 2] },
   { pots: [3, 2, 1], blooms: [1, 3, 2], wheels: [3, 2], frogs: [1, 2, 0] },
 ] as const;
+
+export const GARDEN_RIBBONS = [
+  { pattern: [1, 2, 2, 3], gaps: [5, 7, 9] },
+  { pattern: [2, 3, 1, 1], gaps: [4, 6, 9] },
+  { pattern: [3, 2, 3, 1], gaps: [5, 6, 8] },
+] as const;
+
+export const GARDEN_LIGHT_WIRING = [[0, 1, 2], [2, 3, 4], [2], [0, 4]] as const;
+export const GARDEN_LIGHT_TARGET = [0, 1, 2, 3, 4] as const;

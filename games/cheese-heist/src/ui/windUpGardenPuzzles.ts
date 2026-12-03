@@ -1,53 +1,25 @@
 import Phaser from 'phaser';
 import { BED_COLUMNS, GARDEN_ROUNDS, beeNeighbors, makeBeeTrail } from '../game/windUpGarden';
 import { addMelodyControls } from './melodyPuzzle';
+import { gardenToy } from './gardenToyArt';
 import { CREAM, GOLD, NIGHT, PANEL, TEAL, plate } from './moonWorkshopArt';
+import { nudge, puzzleButton as button, type ToyPuzzle as Puzzle } from './toyPuzzle';
+import { fillWaterways, matchLadybugs, restoreSeedRibbon, wakeFireflies } from './windUpGardenMorePuzzles';
 
-type Container = Phaser.GameObjects.Container;
-type Image = Phaser.GameObjects.Image;
-export type GardenPuzzle = 'bee' | 'blooms' | 'wheels' | 'frogs';
-export const GARDEN_TOYS = 'wind-up-garden-toys';
-export const GARDEN_TOY_SIZE = 192;
-export const GARDEN_EMBLEMS = { bee: 0, blooms: 1, wheels: 4, frogs: 5 } as const;
+export const GARDEN_EMBLEMS = {
+  bee: 0, blooms: 1, wheels: 4, frogs: 5, ladybugs: 8, ribbon: 9, waterways: 10, fireflies: 11,
+} as const;
+export type GardenPuzzle = keyof typeof GARDEN_EMBLEMS;
 const MOSS = 0x344d56;
 const SAGE = 0x83a88f;
 const CARD_X = [-226, 0, 226] as const;
 
-interface Puzzle {
-  readonly scene: Phaser.Scene;
-  readonly overlay: Container;
-  readonly round: number;
-  readonly isOpen: () => boolean;
-  readonly chime: (step: number) => void;
-  readonly solved: () => void;
-}
-
-export function gardenToy(scene: Phaser.Scene, frame: number, size: number): Image {
-  return scene.add.image(0, 0, GARDEN_TOYS, frame).setDisplaySize(size, size);
-}
-
 export function openGardenPuzzle(station: GardenPuzzle, puzzle: Puzzle): void {
-  if (station === 'bee') guideBee(puzzle);
-  else if (station === 'blooms') plantBlooms(puzzle);
-  else if (station === 'wheels') turnPinwheels(puzzle);
-  else frogChorus(puzzle);
-}
-
-function button(p: Puzzle, x: number, y: number, width: number, height: number, tap?: () => void): Container {
-  const tile = p.scene.add.container(x, y).setSize(width, height);
-  p.overlay.add(tile);
-  if (tap) {
-    tile.setInteractive({ useHandCursor: true });
-    tile.on('pointerdown', () => { if (p.isOpen()) tap(); });
-  }
-  return tile;
-}
-
-function nudge(p: Puzzle, tile: Container): void {
-  p.chime(-1);
-  p.scene.tweens.killTweensOf(tile);
-  tile.setScale(1);
-  p.scene.tweens.add({ targets: tile, scale: 0.9, duration: 100, yoyo: true });
+  const puzzles = {
+    bee: guideBee, blooms: plantBlooms, wheels: turnPinwheels, frogs: frogChorus,
+    ladybugs: matchLadybugs, ribbon: restoreSeedRibbon, waterways: fillWaterways, fireflies: wakeFireflies,
+  };
+  puzzles[station](puzzle);
 }
 
 function guideBee(p: Puzzle): void {

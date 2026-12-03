@@ -26,10 +26,13 @@ export function addMelodyControls(
   panel.fillRoundedRect(-337, -203, 674, 126, 48);
   panel.lineStyle(4, GOLD, 0.48);
   panel.strokeRoundedRect(-337, -203, 674, 126, 48);
-  for (let index = 1; index < sequence.length; index += 1) {
-    const x = (index - sequence.length / 2) * 112;
-    panel.fillStyle(CREAM, 0.55);
-    panel.fillTriangle(x - 5, -148, x + 7, -140, x - 5, -132);
+  const stride = sequence.length > 4 ? 84 : 112;
+  if (stride === 112) {
+    for (let index = 1; index < sequence.length; index += 1) {
+      const x = (index - sequence.length / 2) * stride;
+      panel.fillStyle(CREAM, 0.55);
+      panel.fillTriangle(x - 5, -148, x + 7, -140, x - 5, -132);
+    }
   }
   overlay.add(panel);
 
@@ -37,7 +40,7 @@ export function addMelodyControls(
   overlay.add(phaseIcon);
 
   const slots = sequence.map((_, index) => {
-    const x = (index - (sequence.length - 1) / 2) * 112;
+    const x = (index - (sequence.length - 1) / 2) * stride;
     const slot = scene.add.container(x, -140);
     const frame = scene.add.graphics();
     const marks = buttons.map((_, note) => makeMark(note).setVisible(false));

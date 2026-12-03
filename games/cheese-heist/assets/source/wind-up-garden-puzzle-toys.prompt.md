@@ -1,0 +1,7 @@
+# Wind-Up Garden foreground toys
+
+Generated with Codex ImageGen using the [original garden](../images/wind-up-garden-room.webp) and [paper-theatre study](../images/style-study-paper-theatre.webp). Cropped the four cutouts into transparent 192 × 192 frames and packed them into a WebP sheet.
+
+## Prompt
+
+Use case: style-transfer. Four isolated sprites on a transparent game sheet for the Wind-Up Garden in the paper-theatre toyshop. Image 1 is the main reference for soft layered felt and wood, colors and light; Image 2 is a secondary material reference. A single horizontal row of four fully separate evenly spaced cutouts with large transparent gutters. From left to right: (1) a profile-free overhead round strawberry-coral felt ladybug with bold deliberately simple dark chocolate dots, (2) a side-view mint-green felt snail facing right with a golden embroidered spiral shell and a small brass wind-up key, (3) a chunky cornflower-blue felt and painted wood watering can in three-quarter view with a short brass spout facing right, (4) a squat amber yellow glowworm lamp with a dark teal curved wooden handle and warm gold felt seams. Child-readable thick silhouettes, consistent proportions and muted textile fibers. The props are isolated with transparent padding. True transparent background, no hanging effects, floor shadow, lettering, borders, extra objects, checkerboard, or shiny plastic.

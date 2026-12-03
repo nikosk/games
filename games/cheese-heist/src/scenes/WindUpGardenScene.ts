@@ -1,219 +1,40 @@
-import Phaser from 'phaser';
-import gardenRoomUrl from '../../assets/images/wind-up-garden-room.webp';
+import gardenRoomUrl from '../../assets/images/wind-up-garden-eight.webp';
 import gardenToysUrl from '../../assets/images/wind-up-garden-toys.webp';
-import fairyUrl from '../../assets/images/moon-fairy-paper.webp';
-import panelUrl from '../../assets/images/moon-workshop-panel.webp';
-import { CREAM, GOLD, INK, NIGHT, star } from '../ui/moonWorkshopArt';
-import { installSceneShell } from '../ui/sceneShell';
-import {
-  GARDEN_EMBLEMS, GARDEN_TOYS, GARDEN_TOY_SIZE, gardenToy, openGardenPuzzle, type GardenPuzzle,
-} from '../ui/windUpGardenPuzzles';
+import gardenPuzzleToysUrl from '../../assets/images/wind-up-garden-puzzle-toys.webp';
+import { GARDEN_PUZZLE_TOYS, GARDEN_TOYS, GARDEN_TOY_SIZE, gardenToy } from '../ui/gardenToyArt';
+import { GARDEN_EMBLEMS, openGardenPuzzle, type GardenPuzzle } from '../ui/windUpGardenPuzzles';
+import { PaperToyRoomScene } from './PaperToyRoomScene';
 
-type Container = Phaser.GameObjects.Container;
 export const GARDEN_ROOM = 'wind-up-garden-room';
 const STATIONS = [
-  { puzzle: 'bee', x: 291, y: 270, width: 248, height: 200 },
-  { puzzle: 'blooms', x: 289, y: 502, width: 300, height: 225 },
-  { puzzle: 'wheels', x: 987, y: 276, width: 242, height: 222 },
-  { puzzle: 'frogs', x: 994, y: 521, width: 344, height: 206 },
+  { puzzle: 'bee', x: 295, y: 242, width: 242, height: 179 },
+  { puzzle: 'blooms', x: 292, y: 433, width: 291, height: 184 },
+  { puzzle: 'wheels', x: 983, y: 247, width: 225, height: 202 },
+  { puzzle: 'frogs', x: 984, y: 448, width: 301, height: 156 },
+  { puzzle: 'ladybugs', x: 328, y: 597, width: 154, height: 119 },
+  { puzzle: 'ribbon', x: 532, y: 597, width: 174, height: 119 },
+  { puzzle: 'waterways', x: 737, y: 597, width: 182, height: 119 },
+  { puzzle: 'fireflies', x: 926, y: 596, width: 163, height: 124 },
 ] as const;
 const visit = { round: 0, solved: new Set<GardenPuzzle>() };
 
-export class WindUpGardenScene extends Phaser.Scene {
-  private readonly stations = new Map<GardenPuzzle, Container>();
-  private overlay: Container | undefined;
-  private guide!: Container;
-  private stars!: Phaser.GameObjects.Graphics;
-  private gate!: Container;
-  private audio: AudioContext | undefined;
-
-  constructor() { super('WindUpGarden'); }
-
-  preload(): void {
-    if (!this.textures.exists(GARDEN_ROOM)) this.load.image(GARDEN_ROOM, gardenRoomUrl);
-    this.load.image('moon-fairy-paper', fairyUrl);
-    this.load.image('moon-workshop-panel', panelUrl);
-    this.load.spritesheet(GARDEN_TOYS, gardenToysUrl, {
-      frameWidth: GARDEN_TOY_SIZE, frameHeight: GARDEN_TOY_SIZE,
+export class WindUpGardenScene extends PaperToyRoomScene<GardenPuzzle> {
+  constructor() {
+    super({
+      key: 'WindUpGarden',
+      title: 'Wind-Up Garden',
+      titleColor: '#365242',
+      texture: GARDEN_ROOM,
+      backdrop: gardenRoomUrl,
+      gateY: 328,
+      stations: STATIONS,
+      sheets: [
+        { key: GARDEN_TOYS, url: gardenToysUrl, frameSize: GARDEN_TOY_SIZE },
+        { key: GARDEN_PUZZLE_TOYS, url: gardenPuzzleToysUrl, frameSize: GARDEN_TOY_SIZE },
+      ],
+      visit,
+      emblem: (scene, station, size) => gardenToy(scene, GARDEN_EMBLEMS[station], size),
+      open: openGardenPuzzle,
     });
-  }
-
-  create(): void {
-    this.cameras.main.setBackgroundColor(0x302438);
-    this.stations.clear();
-    this.overlay = undefined;
-    this.add.image(640, 360, GARDEN_ROOM).setDisplaySize(1280, 720);
-    this.add.text(640, 73, 'Wind-Up Garden', {
-      fontFamily: '"Trebuchet MS", sans-serif', fontSize: '38px', fontStyle: 'bold', color: '#365242',
-    }).setOrigin(0.5);
-    this.stars = this.add.graphics();
-
-    for (const { puzzle, x, y, width, height } of STATIONS) {
-      const station = this.add.container(x, y).setSize(width, height);
-      station.add(this.add.graphics());
-      station.on('pointerdown', () => this.openPuzzle(puzzle));
-      this.stations.set(puzzle, station);
-    }
-
-    this.gate = this.add.container(640, 365).setSize(308, 390);
-    const glow = this.add.ellipse(0, -38, 300, 385, GOLD, 0.19);
-    const replay = this.add.graphics().setPosition(0, 55);
-    replay.fillStyle(CREAM); replay.fillCircle(0, 0, 54);
-    replay.lineStyle(5, 0x7b6847); replay.strokeCircle(0, 0, 52);
-    replay.lineStyle(7, 0x365242);
-    replay.beginPath(); replay.arc(0, 0, 23, -0.5, 4.7); replay.strokePath();
-    replay.fillStyle(0x365242); replay.fillTriangle(-17, -30, 7, -25, -7, -11);
-    this.gate.add(glow);
-    for (const [i, [x, y]] of [[-98, -101], [-56, -159], [69, -117], [113, -45], [-117, 83], [88, 122]].entries()) {
-      const firefly = this.add.graphics().setPosition(x, y);
-      firefly.fillStyle(GOLD, 0.19); firefly.fillCircle(0, 0, 20);
-      star(firefly, 0, 0, 10, CREAM);
-      this.gate.add(firefly);
-      this.tweens.add({
-        targets: firefly, y: '-=22', alpha: 0.28, duration: 920 + i * 95,
-        yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: i * 135,
-      });
-    }
-    this.gate.add(replay);
-    this.tweens.add({ targets: glow, alpha: 0.41, duration: 930, repeat: -1, yoyo: true, ease: 'Sine.inOut' });
-    this.gate.on('pointerdown', () => {
-      if (visit.solved.size !== STATIONS.length) return;
-      visit.solved.clear();
-      visit.round++;
-      this.chime(0);
-      this.refreshRoom();
-    });
-
-    this.guide = this.add.container(640, 180).setDepth(10);
-    const fairy = this.add.image(0, 0, 'moon-fairy-paper').setDisplaySize(102, 102);
-    this.guide.add([this.add.circle(0, 7, 32, GOLD, 0.17), fairy]);
-    this.tweens.add({ targets: fairy, y: -8, duration: 870, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    installSceneShell(this, { homeScene: 'LevelSelect' });
-    const escape = (): void => this.closePuzzle();
-    this.input.keyboard?.on('keydown-ESC', escape);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.input.keyboard?.off('keydown-ESC', escape);
-      this.overlay = undefined;
-      if (this.audio) void this.audio.close().catch(() => undefined);
-      this.audio = undefined;
-    });
-    this.refreshRoom();
-  }
-
-  private refreshRoom(): void {
-    const next = STATIONS.find(({ puzzle }) => !visit.solved.has(puzzle));
-    this.stars.clear();
-    for (const [i, { puzzle, width, height }] of STATIONS.entries()) {
-      const station = this.stations.get(puzzle)!;
-      const g = (station.first as Phaser.GameObjects.Graphics).clear();
-      const solved = visit.solved.has(puzzle);
-      const sx = 640 + (i - 1.5) * 44;
-      star(this.stars, sx, 109, 18, 0x6a654c);
-      star(this.stars, sx, 109, 15, solved ? GOLD : 0xe9cc9d);
-      if (solved) {
-        station.disableInteractive();
-        g.fillStyle(0x53654c, 0.9);
-        g.fillCircle(width / 2 - 19, -height / 2 + 19, 23);
-        star(g, width / 2 - 19, -height / 2 + 19, 20, GOLD);
-      } else {
-        station.setInteractive({ useHandCursor: true });
-        if (puzzle === next?.puzzle) {
-          g.lineStyle(4, GOLD, 0.67);
-          g.strokeRoundedRect(-width / 2, -height / 2, width, height, 37);
-        }
-      }
-    }
-    this.gate.setVisible(!next);
-    if (next) this.gate.disableInteractive();
-    else this.gate.setInteractive({ useHandCursor: true });
-    this.guide.setVisible(true);
-    this.tweens.killTweensOf(this.guide);
-    this.tweens.add({
-      targets: this.guide, x: next ? next.x + next.width * 0.38 : 640,
-      y: next ? next.y - next.height * 0.46 : 205, duration: 440, ease: 'Sine.out',
-    });
-  }
-
-  private openPuzzle(station: GardenPuzzle): void {
-    if (this.overlay || visit.solved.has(station)) return;
-    this.chime(0);
-    for (const button of this.stations.values()) button.disableInteractive();
-    this.guide.setVisible(false);
-    const overlay = this.add.container(640, 360).setDepth(90);
-    this.overlay = overlay;
-    overlay.add([
-      this.add.rectangle(0, 0, 1700, 1300, NIGHT, 0.83).setInteractive(),
-      this.add.image(0, 0, 'moon-workshop-panel').setDisplaySize(1040, 590),
-      gardenToy(this, GARDEN_EMBLEMS[station], 66).setPosition(-458, -221),
-    ]);
-
-    const close = this.add.container(459, -229).setSize(88, 88).setInteractive({ useHandCursor: true });
-    const icon = this.add.graphics();
-    icon.fillStyle(INK); icon.fillCircle(0, 0, 35);
-    icon.lineStyle(4, CREAM); icon.strokeCircle(0, 0, 34);
-    icon.lineStyle(7, CREAM);
-    icon.lineBetween(-11, -11, 11, 11);
-    icon.lineBetween(11, -11, -11, 11);
-    close.add(icon).on('pointerdown', () => this.closePuzzle());
-    overlay.add(close);
-
-    const isOpen = (): boolean => this.overlay === overlay;
-    openGardenPuzzle(station, {
-      scene: this, overlay, round: visit.round, isOpen,
-      chime: (step) => this.chime(step),
-      solved: () => {
-        if (!isOpen() || visit.solved.has(station)) return;
-        visit.solved.add(station);
-        this.time.delayedCall(280, () => { if (isOpen()) this.celebrate(overlay, station); });
-      },
-    });
-    overlay.setAlpha(0);
-    this.tweens.add({ targets: overlay, alpha: 1, duration: 175 });
-  }
-
-  private closePuzzle(): void {
-    const overlay = this.overlay;
-    if (!overlay) return;
-    this.overlay = undefined;
-    const stop = (object: Phaser.GameObjects.GameObject): void => {
-      if (object instanceof Phaser.GameObjects.Container) object.each(stop);
-      this.tweens.killTweensOf(object);
-    };
-    stop(overlay);
-    overlay.destroy();
-    this.refreshRoom();
-  }
-
-  private celebrate(overlay: Container, station: GardenPuzzle): void {
-    const badge = this.add.container();
-    const medal = this.add.graphics();
-    medal.fillStyle(0x344d56, 1); medal.fillCircle(0, 0, 94);
-    medal.lineStyle(5, CREAM); medal.strokeCircle(0, 0, 91);
-    star(medal, -77, -56, 21, GOLD);
-    star(medal, 79, 48, 23, GOLD);
-    badge.add([medal, gardenToy(this, GARDEN_EMBLEMS[station], 158)]);
-    overlay.add(badge.setScale(0.3));
-    this.tweens.add({ targets: badge, scale: 1, duration: 360, ease: 'Back.out' });
-    this.chime(5);
-    this.time.delayedCall(135, () => { if (this.overlay === overlay) this.chime(8); });
-    this.time.delayedCall(1120, () => { if (this.overlay === overlay) this.closePuzzle(); });
-  }
-
-  private chime(step: number): void {
-    try {
-      this.audio ??= new AudioContext();
-      const audio = this.audio;
-      if (audio.state === 'suspended') void audio.resume().catch(() => undefined);
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-      const now = audio.currentTime;
-      oscillator.type = 'sine';
-      oscillator.frequency.value = step < 0 ? 230 : 392 * 2 ** (step / 8);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.12, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.31);
-      oscillator.connect(gain); gain.connect(audio.destination);
-      oscillator.start(now); oscillator.stop(now + 0.32);
-    } catch { /* The same clues work with sound muted. */ }
   }
 }
