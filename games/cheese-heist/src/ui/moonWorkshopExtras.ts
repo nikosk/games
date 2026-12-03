@@ -4,7 +4,7 @@ import {
   fitsTray, lanternsSolved, litLanterns, mailMark, mailMatches, mirrorCell, mirrorMatches, trayCells,
   type Cell, type MirrorMark, type WorkshopExtra,
 } from '../game/moonWorkshopExtras';
-import { BLUE, CREAM, GOLD, INK, NIGHT, PANEL, ROSE, TEAL, charm, lantern, plate, star } from './moonWorkshopArt';
+import { BLUE, CREAM, GOLD, INK, NIGHT, PANEL, ROSE, TEAL, feltCharm, lantern, plate, star } from './moonWorkshopArt';
 
 type Container = Phaser.GameObjects.Container;
 type Graphics = Phaser.GameObjects.Graphics;
@@ -88,40 +88,44 @@ function mirror(p: Puzzle): void {
     }
   }));
   fixed.forEach((id) => cells[id]!.disableInteractive());
-  const palettes = ([0, 1] as const).map((mark) => button(p, (mark - 0.5) * 170, 190, 133, 101, () => {
-    if (checking) return;
-    selected = mark;
-    p.chime(1);
-    draw();
-  }));
+  const reflectedCharms = cells.map((cell) => {
+    const image = feltCharm(p.scene, 0, 56).setFlipX(true);
+    cell.add(image);
+    return image;
+  });
+  const palettes = ([0, 1] as const).map((mark) => {
+    const tile = button(p, (mark - 0.5) * 170, 190, 133, 101, () => {
+      if (checking) return;
+      selected = mark;
+      p.chime(1);
+      draw();
+    });
+    tile.add(feltCharm(p.scene, mark, 72).setFlipX(true));
+    return tile;
+  });
   model.forEach((mark, i) => {
-    const g = p.scene.add.graphics().setPosition(x(-1, i), y(i));
+    const px = x(-1, i);
+    const py = y(i);
+    const g = p.scene.add.graphics().setPosition(px, py);
     pane(g, mark, false, false);
     p.overlay.add(g);
+    if (mark !== null) p.overlay.add(feltCharm(p.scene, mark, 56).setPosition(px, py));
   });
-  function reflectedCharm(g: Graphics, mark: number, size: number, fill: number): void {
-    g.save(); g.scaleCanvas(-1, 1);
-    charm(g, mark, 0, 0, size, fill);
-    g.restore();
-  }
-  function pane(g: Graphics, mark: MirrorMark, editable: boolean, wrong: boolean, reflected = false): void {
+  function pane(g: Graphics, mark: MirrorMark, editable: boolean, wrong: boolean): void {
     const fill = wrong ? WRONG : editable ? PANEL : 0x36536c;
     plate(g, 78, 78, fill, wrong ? ROSE : editable ? 0x7897bd : TEAL, 17);
-    if (mark !== null) {
-      if (reflected) reflectedCharm(g, mark, 24, fill);
-      else charm(g, mark, 0, 0, 24, fill);
-    } else if (editable) { g.fillStyle(BLUE, 0.55); g.fillCircle(0, 0, 4); }
+    if (mark === null && editable) { g.fillStyle(BLUE, 0.55); g.fillCircle(0, 0, 4); }
   }
   function draw(wrong = false): void {
     for (const [i, cell] of cells.entries()) {
       const mark = reflection[i]!;
-      pane(face(cell).clear(), mark, !fixed.has(i), wrong && mark !== null && mark !== model[mirrorCell(i)], true);
+      pane(face(cell).clear(), mark, !fixed.has(i), wrong && mark !== null && mark !== model[mirrorCell(i)]);
+      reflectedCharms[i]!.setFrame(mark ?? 0).setVisible(mark !== null);
     }
     for (const [i, tile] of palettes.entries()) {
       const fill = selected === i ? SELECTED : PANEL;
       const g = face(tile).clear();
       plate(g, 128, 95, fill, selected === i ? GOLD : BLUE);
-      reflectedCharm(g, i, 31, fill);
     }
   }
   draw();

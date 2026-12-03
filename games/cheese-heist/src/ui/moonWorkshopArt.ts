@@ -11,6 +11,13 @@ export const ROSE = 0xed96a0;
 export const BLUE = 0x85bee9;
 export const TEAL = 0x83dbc8;
 
+export const FELT_CHARM_TEXTURE = 'workshop-felt-charms';
+export const FELT_CHARM_FRAME = 128;
+
+export function feltCharm(scene: Phaser.Scene, symbol: number, size: number): Phaser.GameObjects.Image {
+  return scene.add.image(0, 0, FELT_CHARM_TEXTURE, symbol).setDisplaySize(size, size);
+}
+
 export function plate(g: Graphics, width: number, height: number, fill: number, edge: number, radius = 23): void {
   g.fillStyle(NIGHT, 0.6); g.fillRoundedRect(-width / 2, -height / 2 + 5, width, height, radius);
   g.fillStyle(fill); g.fillRoundedRect(-width / 2, -height / 2, width, height, radius);

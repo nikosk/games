@@ -1,6 +1,6 @@
 # Art sources
 
-The Enchanted Toyshop uses original game-bound illustrations generated with ByteDance Seedream 4.5 through OpenRouter on 2026-07-31.
+Rooms 1 and 2 use original game illustrations generated with ByteDance Seedream 4.5 through OpenRouter on 2026-07-31. The Moon Workshop panel and charms were generated with Codex ImageGen.
 
 | File | Source | Purpose |
 |---|---|---|
@@ -13,6 +13,8 @@ The Enchanted Toyshop uses original game-bound illustrations generated with Byte
 | `images/counting-room-paper.webp` | `source/counting-room-paper.prompt.md` + selected paper-theatre reference | Level 2 eight-object room; stray generated train digits removed locally |
 | `images/puzzle-panel-paper.webp` | `source/puzzle-panel-paper.prompt.md` + selected paper-theatre reference | Reusable paper-theatre puzzle stage study |
 | `images/moon-fairy-paper.webp` | `source/moon-fairy-paper.prompt.md` + selected paper-theatre reference | Transparent fairy guide and story character |
+| `images/moon-workshop-panel.webp` | `source/moon-workshop-panel.prompt.md` + paper-theatre and Counting Room references | Painted-wood and felt backdrop for Garland and Mirror Machine |
+| `images/moon-workshop-charms.webp` | `source/moon-workshop-charms.prompt.md` + paper-theatre and Counting Room references | Three transparent Garland charms, with the moon and star shared by Mirror Machine |
 
 The original assets use bold preschool-cartoon shapes. Production rooms now use the selected handcrafted paper-theatre direction: layered paper, felt toys, painted wood, embroidered details, and shallow material shadows. They do not contain copied television characters or locations. No attribution requirement was supplied by the generation API.
 

@@ -1,13 +1,15 @@
 import Phaser from 'phaser';
 import moonFairyUrl from '../../assets/images/moon-fairy-paper.webp';
+import puzzlePanelUrl from '../../assets/images/moon-workshop-panel.webp';
+import feltCharmsUrl from '../../assets/images/moon-workshop-charms.webp';
 import {
   BASKETS, CONSTELLATIONS, GARLANDS, GRID_STEPS, WORKSHOP_STATIONS, basketMatches, constellationMatches,
   garlandSymbol, makeTrack, rotatePorts, traceTrack, type Direction, type WorkshopStation,
 } from '../game/moonWorkshop';
 import { drawCountingAnimal } from '../ui/countingAnimals';
 import {
-  BLUE, CREAM, GOLD, INK, NIGHT, PANEL, ROSE, TEAL, basketDrawing, charm, drawWorkshopRoom,
-  plate, star, stationIcon, trainDrawing,
+  BLUE, CREAM, FELT_CHARM_FRAME, FELT_CHARM_TEXTURE, GOLD, INK, NIGHT, PANEL, ROSE, TEAL,
+  basketDrawing, charm, drawWorkshopRoom, feltCharm, plate, star, stationIcon, trainDrawing,
 } from '../ui/moonWorkshopArt';
 import { openWorkshopExtra } from '../ui/moonWorkshopExtras';
 import { installSceneShell } from '../ui/sceneShell';
@@ -46,7 +48,13 @@ export class MoonWorkshopScene extends Phaser.Scene {
 
   constructor() { super('MoonWorkshop'); }
 
-  preload(): void { this.load.image('moon-fairy-paper', moonFairyUrl); }
+  preload(): void {
+    this.load.image('moon-fairy-paper', moonFairyUrl);
+    this.load.image('moon-workshop-panel', puzzlePanelUrl);
+    this.load.spritesheet(FELT_CHARM_TEXTURE, feltCharmsUrl, {
+      frameWidth: FELT_CHARM_FRAME, frameHeight: FELT_CHARM_FRAME,
+    });
+  }
 
   create(): void {
     this.cameras.main.setBackgroundColor(NIGHT);
@@ -134,8 +142,12 @@ export class MoonWorkshopScene extends Phaser.Scene {
     this.overlay = overlay;
     overlay.add(this.add.rectangle(0, 0, 1600, 1300, NIGHT, 0.82).setInteractive());
     const g = this.add.graphics();
-    plate(g, 980, 530, INK, GOLD, 38);
-    g.lineStyle(2, 0x8e9abb); g.strokeRoundedRect(-479, -253, 958, 506, 29);
+    if (station === 'garland' || station === 'mirror') {
+      overlay.add(this.add.image(0, 0, 'moon-workshop-panel').setDisplaySize(980, 588));
+    } else {
+      plate(g, 980, 530, INK, GOLD, 38);
+      g.lineStyle(2, 0x8e9abb); g.strokeRoundedRect(-479, -253, 958, 506, 29);
+    }
     g.fillStyle(PANEL); g.fillCircle(-414, -207, 32);
     g.save(); g.translateCanvas(-414, -207); g.scaleCanvas(0.47, 0.47);
     stationIcon(g, station, 0, 0, PANEL);
@@ -210,6 +222,11 @@ export class MoonWorkshopScene extends Phaser.Scene {
       this.playChime(1);
       drawTiles();
     }));
+    const charms = tiles.map((tile, i) => {
+      const image = feltCharm(this, garlandSymbol(pattern, i), 62);
+      tile.add(image);
+      return image;
+    });
     const choices = [0, 1, 2].map((symbol) => {
       const button = this.button(overlay, (symbol - 1) * 174, 145, 137, 122, () => {
         if (placed.size === gaps.length) return;
@@ -225,7 +242,7 @@ export class MoonWorkshopScene extends Phaser.Scene {
       });
       const g = this.face(button);
       plate(g, 130, 116, PANEL, BLUE);
-      charm(g, symbol, 0, 0, 38, PANEL);
+      button.add(feltCharm(this, symbol, 88));
       return button;
     });
     const drawTiles = (): void => tiles.forEach((tile, i) => {
@@ -235,7 +252,8 @@ export class MoonWorkshopScene extends Phaser.Scene {
       const g = this.face(tile).clear();
       plate(g, 84, 84, fill, focused ? GOLD : missing ? BLUE : 0x7183a5, 20);
       g.fillStyle(CREAM, 0.7); g.fillCircle(0, -47, 5);
-      if (!missing) { charm(g, garlandSymbol(pattern, i), 0, 0, 27, fill); tile.disableInteractive(); }
+      charms[i]!.setVisible(!missing);
+      if (!missing) tile.disableInteractive();
       else {
         g.lineStyle(focused ? 4 : 3, focused ? CREAM : BLUE, 0.8); g.strokeCircle(0, 0, 22);
         tile.setInteractive({ useHandCursor: true });
