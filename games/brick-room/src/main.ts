@@ -1,11 +1,12 @@
 import roomUrl from '../assets/bedroom-panorama.webp';
-import { brickCells, buildBounds, cellKey, footprint, nextBrick, placementAt, type Cell, type PlacedBrick } from './blocks';
+import { buildBounds, nextBrick, type Cell } from './blocks';
 import { HOME_VIEW, newBuild, openBuilds, readBuilds, writeBuild, type Build } from './builds';
 import { paintBrick, paintBrickPreview, paintThumbnail } from './paint';
+import { BrickPhysics, brickPose, makePhysicalBrick, physicsStep, type PhysicalBrick } from './physics';
 import './style.css';
 
 type Mode = 'build' | 'pan' | 'remove';
-type Edit = { kind: 'add' | 'remove'; brick: PlacedBrick; position: number; index: number; turn: number };
+type Edit = Pick<Build, 'bricks' | 'index' | 'turn'>;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#room')!;
 const ctx = canvas.getContext('2d')!;
@@ -20,24 +21,28 @@ const removeButton = document.querySelector<HTMLButtonElement>('#remove')!;
 const notice = document.querySelector<HTMLDivElement>('#notice')!;
 const room = new Image();
 const known = new Map<string, Build>();
-const occupied = new Map<string, PlacedBrick>();
 const pointers = new Map<number, Cell>();
 const undo: Edit[] = [];
 const floorInPanorama = 586.5 / 724;
 
 let build = newBuild();
+let physics = new BrickPhysics();
 let database: IDBDatabase | undefined;
 let ready = false;
 let mode: Mode = 'build';
 let navigating = false;
-let trayPointer: number | undefined;
+let drag: { pointer: number; piece: PhysicalBrick } | undefined;
+let pressedAt: Cell | undefined;
 let aim: Cell | undefined;
-let pulse: { brick: PlacedBrick; started: number } | undefined;
+let pulse: { piece: PhysicalBrick; started: number } | undefined;
 let audio: AudioContext | undefined;
 let width = 1;
 let height = 1;
 let frame = 0;
 let noticeTimer = 0;
+let lastTick: number | undefined;
+let elapsed = 0;
+let lastSave = 0;
 
 function announce(message: string): void {
   clearTimeout(noticeTimer);
@@ -47,19 +52,24 @@ function announce(message: string): void {
 }
 
 function store(): void {
+  build.bricks = physics.snapshot();
   if (!build.bricks.length && !known.has(build.id)) return;
   build.updated = Date.now();
   known.set(build.id, build);
+  lastSave = performance.now();
   if (database) void writeBuild(database, build).catch(() => announce('This build could not be saved.'));
 }
 
-function indexBrick(brick: PlacedBrick): void {
-  for (const [x, y] of brickCells(brick)) occupied.set(cellKey(brick.x + x, brick.y + y), brick);
-}
-
-function rebuildIndex(): void {
-  occupied.clear();
-  build.bricks.forEach(indexBrick);
+function advancePhysics(time: number): void {
+  if (!physics.active) { lastTick = undefined; elapsed = 0; return; }
+  elapsed += lastTick === undefined ? physicsStep : Math.min(Math.max(0, time - lastTick), 4 * physicsStep);
+  lastTick = time;
+  while (elapsed >= physicsStep && physics.active) {
+    physics.step();
+    elapsed -= physicsStep;
+  }
+  if (!physics.active || time - lastSave > 350) store();
+  if (physics.active) redraw();
 }
 
 function currentBrick() { return nextBrick(build.seed, build.index, build.turn); }
@@ -110,6 +120,7 @@ function paintBackground(floor: number, step: number): void {
 
 function paint(time: number): void {
   frame = 0;
+  advancePhysics(time);
   const pixelX = canvas.width / width;
   const pixelY = canvas.height / height;
   const step = scale();
@@ -119,41 +130,35 @@ function paint(time: number): void {
   ctx.setTransform(pixelX, 0, 0, pixelY, 0, 0);
   paintBackground(floor, step);
   ctx.setTransform(step * pixelX, 0, 0, step * pixelY, -left * step * pixelX, -top * step * pixelY);
-  if (step >= 12) {
-    ctx.fillStyle = '#4c4a751f';
-    const dot = 1.1 / step;
-    for (let y = Math.ceil(top); y <= Math.min(0, bottom); y++) {
-      for (let x = Math.ceil(left); x <= right; x++) ctx.fillRect(x - dot / 2, y - dot / 2, dot, dot);
-    }
+  for (const piece of physics.pieces) {
+    const brick = brickPose(piece);
+    if (brick.x - 3 > right || brick.x + 4 < left || brick.y - 3 > bottom || brick.y + 4 < top) continue;
+    paintBrick(ctx, brick, brick.x, brick.y, brick.angle);
   }
-  for (const brick of build.bricks) {
-    if (brick.x > right || brick.x + 3 < left || brick.y > bottom || brick.y + 3 < top) continue;
-    paintBrick(ctx, brick, brick.x, brick.y);
-  }
-  const showPreview = !!aim && !drawer.open && !navigating && mode === 'build';
-  const draggingBrick = showPreview && trayPointer !== undefined;
+  const draggingBrick = !!drag && !!aim && !drawer.open && !navigating;
   brickButton.classList.toggle('is-dragging', draggingBrick);
-  if (showPreview && aim) {
-    const brick = currentBrick();
-    const point = toWorld(aim);
-    const placement = placementAt(brick, point, occupied);
-    if (placement) paintBrick(ctx, placement, placement.x, placement.y, !draggingBrick);
-    else if (draggingBrick) {
-      const { width, height } = footprint(brickCells(brick));
-      paintBrick(ctx, brick, point[0] - width / 2, point[1] - height / 2, true);
-    }
+  canvas.classList.toggle('is-dragging', draggingBrick);
+  if (draggingBrick && drag && aim) {
+    const canDrop = physics.positionDrop(drag.piece, toWorld(aim));
+    const brick = brickPose(drag.piece);
+    paintBrick(ctx, brick, brick.x, brick.y, 0, !canDrop);
   }
   if (pulse) {
     const fraction = Math.max(0, (time - pulse.started) / 250);
     if (fraction < 1) {
-      const { brick } = pulse;
-      const { width, height } = footprint(brickCells(brick));
+      const { piece } = pulse;
+      const brick = brickPose(piece);
+      const { width, height } = piece.size;
       const inset = fraction * 0.22;
+      ctx.save();
+      ctx.translate(brick.x + piece.pivot[0], brick.y + piece.pivot[1]);
+      ctx.rotate(brick.angle ?? 0);
       ctx.strokeStyle = `rgb(255 254 234 / ${1 - fraction})`;
       ctx.lineWidth = 0.055;
       ctx.beginPath();
-      ctx.roundRect(brick.x - inset, brick.y - inset, width + inset * 2, height + inset * 2, 0.14);
+      ctx.roundRect(-piece.pivot[0] - inset, -piece.pivot[1] - inset, width + inset * 2, height + inset * 2, 0.14);
       ctx.stroke();
+      ctx.restore();
       redraw();
     } else pulse = undefined;
   }
@@ -186,29 +191,42 @@ function pop(pitch: number): void {
   } catch { /* The placed brick also flashes briefly. */ }
 }
 
-function edit(point: Cell): void {
-  if (mode === 'build') {
-    const brick = placementAt(currentBrick(), point, occupied);
-    if (!brick) return;
-    undo.push({ kind: 'add', brick, position: build.bricks.length, index: build.index, turn: build.turn });
-    build.bricks.push(brick);
-    indexBrick(brick);
-    build.index++;
-    build.turn = 0;
-    pulse = { brick, started: performance.now() };
-    pop(460);
-  } else if (mode === 'remove') {
-    const brick = occupied.get(cellKey(Math.floor(point[0]), Math.floor(point[1])));
-    if (!brick) return;
-    const position = build.bricks.indexOf(brick);
-    undo.push({ kind: 'remove', brick, position, index: build.index, turn: build.turn });
-    build.bricks.splice(position, 1);
-    for (const [x, y] of brickCells(brick)) occupied.delete(cellKey(brick.x + x, brick.y + y));
-    pulse = undefined;
-    pop(230);
-  }
+function beforeEdit(): Edit {
+  return { bricks: physics.snapshot(), index: build.index, turn: build.turn };
+}
+
+function saveEdit(before: Edit): void {
+  undo.push(before);
+  if (undo.length > 25) undo.shift();
   store();
   refresh();
+}
+
+function drop(piece: PhysicalBrick, point: Cell): void {
+  if (!physics.positionDrop(piece, point)) return;
+  const before = beforeEdit();
+  physics.add(piece);
+  build.index++;
+  build.turn = 0;
+  pulse = { piece, started: performance.now() };
+  pop(460);
+  saveEdit(before);
+}
+
+function touchBrick(point: Cell): void {
+  const piece = physics.pieceAt(point);
+  if (!piece) return;
+  const before = beforeEdit();
+  if (mode === 'remove') {
+    physics.remove(piece);
+    pulse = undefined;
+    pop(230);
+  } else {
+    pulse = { piece, started: performance.now() };
+    if (!physics.straighten(piece)) return;
+    pop(330);
+  }
+  saveEdit(before);
 }
 
 function local(event: PointerEvent | WheelEvent): Cell {
@@ -244,46 +262,50 @@ canvas.addEventListener('pointerdown', (event) => {
   canvas.setPointerCapture(event.pointerId);
   navigating = navigating || mode === 'pan' || pointers.size > 1;
   canvas.dataset.mode = navigating ? 'pan' : mode;
-  aim = navigating ? undefined : point;
+  pressedAt = navigating ? undefined : point;
+  if (navigating) { drag = undefined; aim = undefined; }
   redraw();
 });
 brickButton.addEventListener('pointerdown', (event) => {
   if (!ready || drawer.open || pointers.size || event.button !== 0) return;
   mode = 'build';
-  trayPointer = event.pointerId;
+  drag = { pointer: event.pointerId, piece: makePhysicalBrick(currentBrick()) };
   pointers.set(event.pointerId, local(event));
   canvas.setPointerCapture(event.pointerId);
   aim = undefined;
   refresh();
 });
 canvas.addEventListener('pointermove', (event) => {
+  if (!pointers.has(event.pointerId)) return;
   const point = local(event);
-  if (!pointers.has(event.pointerId)) {
-    if (event.pointerType === 'mouse' && pointers.size === 0) { aim = point; redraw(); }
-    return;
-  }
   const before = gesture();
   pointers.set(event.pointerId, point);
-  if (!navigating) { aim = isOverRoom(event) ? point : undefined; redraw(); return; }
+  if (!navigating) {
+    if (drag) { aim = isOverRoom(event) ? point : undefined; redraw(); }
+    return;
+  }
   const after = gesture();
   const factor = before.span > 5 && after.span > 5 ? after.span / before.span : 1;
   moveView(before.center, after.center, factor);
 });
 function release(event: PointerEvent): void {
   if (!pointers.delete(event.pointerId)) return;
-  if (event.pointerId === trayPointer) trayPointer = undefined;
+  const piece = drag?.pointer === event.pointerId ? drag.piece : undefined;
+  if (piece) drag = undefined;
   if (navigating) {
     if (!pointers.size) { navigating = false; canvas.dataset.mode = mode; store(); }
   } else if (event.type === 'pointerup' && !drawer.open && isOverRoom(event)) {
-    edit(toWorld(local(event)));
+    const point = local(event);
+    if (piece) drop(piece, toWorld(point));
+    else if (pressedAt && Math.hypot(point[0] - pressedAt[0], point[1] - pressedAt[1]) < 12) touchBrick(toWorld(point));
   }
+  pressedAt = undefined;
   aim = undefined;
   redraw();
 }
 canvas.addEventListener('pointerup', release);
 canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('lostpointercapture', release);
-canvas.addEventListener('pointerleave', () => { if (!pointers.size) { aim = undefined; redraw(); } });
 canvas.addEventListener('wheel', (event) => {
   event.preventDefault();
   const point = local(event);
@@ -293,16 +315,22 @@ canvas.addEventListener('wheel', (event) => {
 }, { passive: false });
 
 function select(buildToOpen: Build): void {
+  if (ready && physics.active) store();
   build = buildToOpen;
+  physics = new BrickPhysics(build.bricks);
+  lastTick = undefined;
+  elapsed = 0;
   mode = 'build';
+  drag = undefined;
+  pressedAt = undefined;
   aim = undefined;
   pulse = undefined;
   undo.length = 0;
-  rebuildIndex();
   refresh();
 }
 
 function openShelf(): void {
+  if (physics.active) store();
   shelf.replaceChildren(newButton);
   const sorted = [...known.values()].sort((a, b) => b.updated - a.updated);
   sorted.forEach((saved, index) => {
@@ -320,6 +348,8 @@ function openShelf(): void {
     card.addEventListener('click', () => { select(saved); store(); drawer.close(); });
     shelf.append(card);
   });
+  drag = undefined;
+  pressedAt = undefined;
   aim = undefined;
   drawer.showModal();
   redraw();
@@ -332,7 +362,7 @@ newButton.addEventListener('click', () => { select(newBuild()); drawer.close(); 
 panButton.addEventListener('click', () => { mode = mode === 'pan' ? 'build' : 'pan'; drawer.close(); refresh(); });
 removeButton.addEventListener('click', () => { mode = mode === 'remove' ? 'build' : 'remove'; drawer.close(); refresh(); });
 document.querySelector('#fit')!.addEventListener('click', () => {
-  const bounds = buildBounds(build.bricks);
+  const bounds = buildBounds(physics.snapshot());
   build.view = bounds ? {
     x: (bounds.left + bounds.right) / 2,
     y: (bounds.top + bounds.bottom) / 2,
@@ -344,7 +374,7 @@ document.querySelector('#fit')!.addEventListener('click', () => {
   redraw();
 });
 document.querySelector('#turn')!.addEventListener('click', () => {
-  if (!ready) return;
+  if (!ready || drag) return;
   if (mode === 'build') build.turn = (build.turn + 1) % 4;
   mode = 'build';
   store();
@@ -352,7 +382,7 @@ document.querySelector('#turn')!.addEventListener('click', () => {
 });
 brickButton.addEventListener('click', () => { mode = 'build'; refresh(); });
 document.querySelector('#skip')!.addEventListener('click', () => {
-  if (!ready) return;
+  if (!ready || drag) return;
   mode = 'build';
   build.index++;
   build.turn = 0;
@@ -360,18 +390,21 @@ document.querySelector('#skip')!.addEventListener('click', () => {
   refresh();
 });
 undoButton.addEventListener('click', () => {
+  if (drag) return;
   const change = undo.pop();
   if (!change) return;
-  if (change.kind === 'add') {
-    build.bricks.splice(change.position, 1);
-    build.index = change.index;
-    build.turn = change.turn;
-  } else build.bricks.splice(change.position, 0, change.brick);
+  build.index = change.index;
+  build.turn = change.turn;
+  physics = new BrickPhysics(change.bricks);
+  lastTick = undefined;
+  elapsed = 0;
   pulse = undefined;
-  rebuildIndex();
   store();
   refresh();
 });
+
+document.addEventListener('visibilitychange', () => { if (document.hidden && physics.active) store(); });
+window.addEventListener('pagehide', () => { if (physics.active) store(); });
 
 room.addEventListener('load', redraw);
 room.src = roomUrl;

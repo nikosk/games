@@ -36,13 +36,14 @@ button[aria-pressed="true"], .build[aria-current="true"] { border-color: #9c83c7
   inset: 0;
   width: 100%;
   height: 100%;
-  cursor: crosshair;
+  cursor: default;
   touch-action: none;
   user-select: none;
 }
 #room[data-mode="pan"] { cursor: grab; }
 #room[data-mode="pan"]:active { cursor: grabbing; }
 #room[data-mode="remove"] { cursor: pointer; }
+#room.is-dragging { cursor: grabbing; }
 .tray, .open-tools {
   position: absolute;
   box-shadow: 0 3px 14px #48355928;

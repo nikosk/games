@@ -1,6 +1,6 @@
 export type Cell = readonly [x: number, y: number];
 export type Brick = { shape: number; color: number; turn: number };
-export type PlacedBrick = Brick & { x: number; y: number };
+export type PlacedBrick = Brick & { x: number; y: number; angle?: number };
 export type Bounds = { left: number; top: number; right: number; bottom: number };
 
 const SHAPES: readonly (readonly Cell[])[] = [
@@ -13,7 +13,6 @@ const SHAPES: readonly (readonly Cell[])[] = [
   [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]],
 ];
 export const COLORS = ['#e87983', '#5a9fd3', '#f4c561', '#70b298', '#a88acc', '#e99368'] as const;
-export const cellKey = (x: number, y: number): string => `${x},${y}`;
 
 export function nextBrick(seed: number, index: number, turn: number): Brick {
   const mixed = (Math.imul(seed ^ (index + 1), 0x45d9f3b) ^ (index >>> 3)) >>> 0;
@@ -38,18 +37,11 @@ export function footprint(cells: readonly Cell[]): { width: number; height: numb
   return { width: Math.max(...cells.map(([x]) => x)) + 1, height: Math.max(...cells.map(([, y]) => y)) + 1 };
 }
 
-export function placementAt(brick: Brick, [x, y]: Cell, occupied: ReadonlyMap<string, PlacedBrick>): PlacedBrick | undefined {
-  const cells = brickCells(brick);
-  const { width, height } = footprint(cells);
-  const left = Math.round(x - width / 2);
-  const top = Math.min(Math.round(y - height / 2), -height);
-  for (let lift = 0; lift <= height; lift++) {
-    const row = top - lift;
-    if (cells.every(([dx, dy]) => !occupied.has(cellKey(left + dx, row + dy)))) {
-      return { ...brick, x: left, y: row };
-    }
-  }
-  return undefined;
+export function brickPivot(cells: readonly Cell[]): Cell {
+  return [
+    cells.reduce((sum, [x]) => sum + x + 0.5, 0) / cells.length,
+    cells.reduce((sum, [, y]) => sum + y + 0.5, 0) / cells.length,
+  ];
 }
 
 export function buildBounds(bricks: readonly PlacedBrick[]): Bounds | undefined {
@@ -59,11 +51,20 @@ export function buildBounds(bricks: readonly PlacedBrick[]): Bounds | undefined 
   let right = -Infinity;
   let bottom = -Infinity;
   for (const brick of bricks) {
-    const { width, height } = footprint(brickCells(brick));
-    left = Math.min(left, brick.x);
-    top = Math.min(top, brick.y);
-    right = Math.max(right, brick.x + width);
-    bottom = Math.max(bottom, brick.y + height);
+    const cells = brickCells(brick);
+    const [pivotX, pivotY] = brickPivot(cells);
+    const cos = Math.cos(brick.angle ?? 0);
+    const sin = Math.sin(brick.angle ?? 0);
+    for (const [x, y] of cells) {
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+        const px = brick.x + pivotX + (x + dx - pivotX) * cos - (y + dy - pivotY) * sin;
+        const py = brick.y + pivotY + (x + dx - pivotX) * sin + (y + dy - pivotY) * cos;
+        left = Math.min(left, px);
+        top = Math.min(top, py);
+        right = Math.max(right, px);
+        bottom = Math.max(bottom, py);
+      }
+    }
   }
   return { left, top, right, bottom };
 }

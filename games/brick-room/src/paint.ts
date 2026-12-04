@@ -1,12 +1,19 @@
-import { COLORS, brickCells, buildBounds, footprint, type Brick, type PlacedBrick } from './blocks';
+import { COLORS, brickCells, brickPivot, buildBounds, footprint, type Brick, type PlacedBrick } from './blocks';
 
 export function paintBrick(
-  ctx: CanvasRenderingContext2D, brick: Brick, x: number, y: number, preview = false,
+  ctx: CanvasRenderingContext2D, brick: Brick, x: number, y: number, angle = 0, faded = false,
 ): void {
+  const cells = brickCells(brick);
   ctx.save();
   ctx.translate(x, y);
-  if (preview) ctx.globalAlpha = 0.53;
-  for (const [dx, dy] of brickCells(brick)) {
+  if (angle) {
+    const [pivotX, pivotY] = brickPivot(cells);
+    ctx.translate(pivotX, pivotY);
+    ctx.rotate(angle);
+    ctx.translate(-pivotX, -pivotY);
+  }
+  if (faded) ctx.globalAlpha = 0.53;
+  for (const [dx, dy] of cells) {
     ctx.beginPath();
     ctx.roundRect(dx + 0.014, dy + 0.014, 0.972, 0.972, 0.125);
     ctx.fillStyle = COLORS[brick.color]!;
@@ -47,5 +54,5 @@ export function paintThumbnail(canvas: HTMLCanvasElement, bricks: readonly Place
   const midX = (bounds.right + bounds.left) / 2;
   const midY = (bounds.bottom + bounds.top) / 2;
   ctx.setTransform(scale, 0, 0, scale, width / 2 - midX * scale, height / 2 - midY * scale);
-  for (const brick of bricks) paintBrick(ctx, brick, brick.x, brick.y);
+  for (const brick of bricks) paintBrick(ctx, brick, brick.x, brick.y, brick.angle);
 }
