@@ -60,19 +60,23 @@ button[aria-pressed="true"], .build[aria-current="true"] { border-color: #9c83c7
   border-radius: 17px;
   background: #fffdfa;
 }
-.next {
-  min-width: 104px;
+.current-brick {
+  min-width: 114px;
   display: flex;
   align-items: center;
-  padding: 0 8px 0 0;
+  padding: 0 10px 0 0;
   border-radius: 12px;
   background: #f0eaf8;
   font-size: 15px;
   font-weight: 700;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
-#next-brick { width: 65px; height: 50px; }
+#brick-preview { width: 65px; height: 50px; }
+.current-brick.is-dragging #brick-preview { opacity: 0.25; }
 .tray button span { font-size: 25px; line-height: 1; }
-.tray .next span { font-size: 15px; }
+.tray .current-brick span { font-size: 15px; }
 #notice {
   position: absolute;
   bottom: 84px;

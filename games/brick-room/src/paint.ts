@@ -26,7 +26,7 @@ export function paintBrick(
   ctx.restore();
 }
 
-export function paintNext(canvas: HTMLCanvasElement, brick: Brick): void {
+export function paintBrickPreview(canvas: HTMLCanvasElement, brick: Brick): void {
   const ctx = canvas.getContext('2d')!;
   const { width, height } = footprint(brickCells(brick));
   const scale = Math.min(20, (canvas.width - 10) / width, (canvas.height - 6) / height);

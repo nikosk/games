@@ -1,7 +1,7 @@
-import roomUrl from '../assets/bedroom.webp';
+import roomUrl from '../assets/bedroom-panorama.webp';
 import { brickCells, buildBounds, cellKey, footprint, nextBrick, placementAt, type Cell, type PlacedBrick } from './blocks';
 import { HOME_VIEW, newBuild, openBuilds, readBuilds, writeBuild, type Build } from './builds';
-import { paintBrick, paintNext, paintThumbnail } from './paint';
+import { paintBrick, paintBrickPreview, paintThumbnail } from './paint';
 import './style.css';
 
 type Mode = 'build' | 'pan' | 'remove';
@@ -9,8 +9,8 @@ type Edit = { kind: 'add' | 'remove'; brick: PlacedBrick; position: number; inde
 
 const canvas = document.querySelector<HTMLCanvasElement>('#room')!;
 const ctx = canvas.getContext('2d')!;
-const nextCanvas = document.querySelector<HTMLCanvasElement>('#next-brick')!;
-const nextLabel = document.querySelector<HTMLSpanElement>('#next-label')!;
+const brickButton = document.querySelector<HTMLButtonElement>('#build-mode')!;
+const brickPreview = document.querySelector<HTMLCanvasElement>('#brick-preview')!;
 const drawer = document.querySelector<HTMLDialogElement>('#tools')!;
 const shelf = document.querySelector<HTMLDivElement>('#builds')!;
 const newButton = document.querySelector<HTMLButtonElement>('#new')!;
@@ -23,12 +23,14 @@ const known = new Map<string, Build>();
 const occupied = new Map<string, PlacedBrick>();
 const pointers = new Map<number, Cell>();
 const undo: Edit[] = [];
+const floorInPanorama = 586.5 / 724;
 
 let build = newBuild();
 let database: IDBDatabase | undefined;
 let ready = false;
 let mode: Mode = 'build';
 let navigating = false;
+let trayPointer: number | undefined;
 let aim: Cell | undefined;
 let pulse: { brick: PlacedBrick; started: number } | undefined;
 let audio: AudioContext | undefined;
@@ -60,7 +62,7 @@ function rebuildIndex(): void {
   build.bricks.forEach(indexBrick);
 }
 
-function next() { return nextBrick(build.seed, build.index, build.turn); }
+function currentBrick() { return nextBrick(build.seed, build.index, build.turn); }
 function baseScale(): number { return Math.min(width / 18, height / 13); }
 function scale(): number { return baseScale() * build.view.zoom; }
 
@@ -74,8 +76,8 @@ function refresh(): void {
   panButton.setAttribute('aria-pressed', String(mode === 'pan'));
   removeButton.setAttribute('aria-pressed', String(mode === 'remove'));
   undoButton.disabled = undo.length === 0;
-  nextLabel.textContent = mode === 'build' ? 'Next' : 'Build';
-  paintNext(nextCanvas, next());
+  brickButton.setAttribute('aria-pressed', String(mode === 'build'));
+  paintBrickPreview(brickPreview, currentBrick());
   redraw();
 }
 
@@ -83,14 +85,26 @@ function redraw(): void {
   if (!frame) frame = requestAnimationFrame(paint);
 }
 
-function paintBackground(floor: number): void {
-  ctx.fillStyle = '#cccff3';
+function paintBackground(floor: number, step: number): void {
+  ctx.fillStyle = '#cacef4';
   ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = '#fdc284';
+  ctx.fillStyle = '#fdc682';
   ctx.fillRect(0, Math.max(0, floor), width, Math.max(0, height - floor));
   if (room.naturalWidth) {
-    const imageHeight = Math.max(height, width / 2);
-    ctx.drawImage(room, 0, floor - imageHeight * 0.822, width, imageHeight);
+    const aspect = room.naturalWidth / room.naturalHeight;
+    const imageHeight = Math.max(height, width * 1.65 / aspect);
+    const imageWidth = imageHeight * aspect;
+    const top = floor - imageHeight * floorInPanorama;
+    const origin = (width - imageWidth) / 2 - build.view.x * step * 0.4;
+    // Bare walls at the mirrored edges keep the panorama continuous when panning far from home.
+    for (let tile = Math.floor(-origin / imageWidth); origin + tile * imageWidth < width; tile++) {
+      const left = origin + tile * imageWidth;
+      ctx.save();
+      ctx.translate(left + (tile % 2 ? imageWidth : 0), top);
+      if (tile % 2) ctx.scale(-1, 1);
+      ctx.drawImage(room, 0, 0, imageWidth, imageHeight);
+      ctx.restore();
+    }
   }
 }
 
@@ -103,7 +117,7 @@ function paint(time: number): void {
   const [left, top] = toWorld([0, 0]);
   const [right, bottom] = toWorld([width, height]);
   ctx.setTransform(pixelX, 0, 0, pixelY, 0, 0);
-  paintBackground(floor);
+  paintBackground(floor, step);
   ctx.setTransform(step * pixelX, 0, 0, step * pixelY, -left * step * pixelX, -top * step * pixelY);
   if (step >= 12) {
     ctx.fillStyle = '#4c4a751f';
@@ -116,10 +130,18 @@ function paint(time: number): void {
     if (brick.x > right || brick.x + 3 < left || brick.y > bottom || brick.y + 3 < top) continue;
     paintBrick(ctx, brick, brick.x, brick.y);
   }
-  if (!drawer.open && !navigating && mode === 'build') {
-    const target = aim ? toWorld(aim) : !build.bricks.length ? [0, -0.5] as const : undefined;
-    const ghost = target && placementAt(next(), target, occupied);
-    if (ghost) paintBrick(ctx, ghost, ghost.x, ghost.y, true);
+  const showPreview = !!aim && !drawer.open && !navigating && mode === 'build';
+  const draggingBrick = showPreview && trayPointer !== undefined;
+  brickButton.classList.toggle('is-dragging', draggingBrick);
+  if (showPreview && aim) {
+    const brick = currentBrick();
+    const point = toWorld(aim);
+    const placement = placementAt(brick, point, occupied);
+    if (placement) paintBrick(ctx, placement, placement.x, placement.y, !draggingBrick);
+    else if (draggingBrick) {
+      const { width, height } = footprint(brickCells(brick));
+      paintBrick(ctx, brick, point[0] - width / 2, point[1] - height / 2, true);
+    }
   }
   if (pulse) {
     const fraction = Math.max(0, (time - pulse.started) / 250);
@@ -166,7 +188,7 @@ function pop(pitch: number): void {
 
 function edit(point: Cell): void {
   if (mode === 'build') {
-    const brick = placementAt(next(), point, occupied);
+    const brick = placementAt(currentBrick(), point, occupied);
     if (!brick) return;
     undo.push({ kind: 'add', brick, position: build.bricks.length, index: build.index, turn: build.turn });
     build.bricks.push(brick);
@@ -192,6 +214,10 @@ function edit(point: Cell): void {
 function local(event: PointerEvent | WheelEvent): Cell {
   const bounds = canvas.getBoundingClientRect();
   return [event.clientX - bounds.left, event.clientY - bounds.top];
+}
+
+function isOverRoom(event: PointerEvent): boolean {
+  return document.elementFromPoint(event.clientX, event.clientY) === canvas;
 }
 
 function gesture(): { center: Cell; span: number } {
@@ -221,6 +247,15 @@ canvas.addEventListener('pointerdown', (event) => {
   aim = navigating ? undefined : point;
   redraw();
 });
+brickButton.addEventListener('pointerdown', (event) => {
+  if (!ready || drawer.open || pointers.size || event.button !== 0) return;
+  mode = 'build';
+  trayPointer = event.pointerId;
+  pointers.set(event.pointerId, local(event));
+  canvas.setPointerCapture(event.pointerId);
+  aim = undefined;
+  refresh();
+});
 canvas.addEventListener('pointermove', (event) => {
   const point = local(event);
   if (!pointers.has(event.pointerId)) {
@@ -229,18 +264,18 @@ canvas.addEventListener('pointermove', (event) => {
   }
   const before = gesture();
   pointers.set(event.pointerId, point);
-  if (!navigating) { aim = point; redraw(); return; }
+  if (!navigating) { aim = isOverRoom(event) ? point : undefined; redraw(); return; }
   const after = gesture();
   const factor = before.span > 5 && after.span > 5 ? after.span / before.span : 1;
   moveView(before.center, after.center, factor);
 });
 function release(event: PointerEvent): void {
   if (!pointers.delete(event.pointerId)) return;
+  if (event.pointerId === trayPointer) trayPointer = undefined;
   if (navigating) {
     if (!pointers.size) { navigating = false; canvas.dataset.mode = mode; store(); }
-  } else if (event.type === 'pointerup' && !drawer.open) {
-    const [x, y] = local(event);
-    if (x >= 0 && x < width && y >= 0 && y < height) edit(toWorld([x, y]));
+  } else if (event.type === 'pointerup' && !drawer.open && isOverRoom(event)) {
+    edit(toWorld(local(event)));
   }
   aim = undefined;
   redraw();
@@ -315,7 +350,7 @@ document.querySelector('#turn')!.addEventListener('click', () => {
   store();
   refresh();
 });
-document.querySelector('#build-mode')!.addEventListener('click', () => { mode = 'build'; refresh(); });
+brickButton.addEventListener('click', () => { mode = 'build'; refresh(); });
 document.querySelector('#skip')!.addEventListener('click', () => {
   if (!ready) return;
   mode = 'build';
@@ -342,7 +377,7 @@ room.addEventListener('load', redraw);
 room.src = roomUrl;
 new ResizeObserver(resize).observe(canvas);
 resize();
-paintNext(nextCanvas, next());
+paintBrickPreview(brickPreview, currentBrick());
 try {
   database = await openBuilds();
   const saved = await readBuilds(database);

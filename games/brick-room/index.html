@@ -10,8 +10,8 @@
   <main>
     <canvas id="room" aria-label="Brick Room building area"></canvas>
     <button id="open-tools" type="button" class="open-tools" aria-haspopup="dialog" aria-controls="tools">Tools</button>
-    <div class="tray" role="group" aria-label="Next brick controls">
-      <button id="build-mode" class="next" type="button" aria-label="Place bricks"><canvas id="next-brick" width="72" height="50" aria-hidden="true"></canvas><span id="next-label">Next</span></button>
+    <div class="tray" role="group" aria-label="Brick controls">
+      <button id="build-mode" class="current-brick" type="button" aria-label="Current brick. Drag it into the room or tap the room to place it."><canvas id="brick-preview" width="72" height="50" aria-hidden="true"></canvas><span>Current</span></button>
       <button id="turn" type="button" aria-label="Turn brick" title="Turn brick"><span aria-hidden="true">↻</span></button>
       <button id="skip" type="button" aria-label="Skip brick" title="Skip brick"><span aria-hidden="true">⇥</span></button>
       <button id="undo" type="button" aria-label="Undo" title="Undo" disabled><span aria-hidden="true">↶</span></button>

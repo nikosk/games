@@ -1,0 +1,7 @@
+# Brick Room panorama
+
+Generated with Codex ImageGen using [the original bedroom artwork](bedroom.webp) as a reference. Saved as a 2172 × 724 WebP.
+
+## Prompt
+
+Create an extra-wide horizontal scrolling panorama for the same preschool game, using the supplied Brick Room bedroom art as the style and room reference. Widen the existing bedroom into a single continuous straight-on wall, ideally a 3:1 aspect ratio or wider. Keep the matte handcrafted paper-theatre look, quiet pale periwinkle wall, apricot and pink accents, painted honey wood, and gentle daylight. Make the horizontal division between wall and floor perfectly straight across the full width, at about 82% of image height, with a thin cream baseboard and wood floor in the bottom fifth. No corner walls or perspective convergence. Arrange sparse, readable groups across the panorama: a curtained window and low apricot bed left of center, a small low pale wood shelf with a teddy right of center, and a couple of modest bedroom details farther out. Let the bed and shelf flank a broad unobstructed central span of pale lavender wall. Keep extra stretches of lavender wall between the groups so the play area always has breathing room. Leave the outermost 8% at each edge as completely bare, evenly lit lavender wall, cream baseboard and simple wood floor so the art can meet its mirror cleanly during endless scrolling. The floor is flat and continuous. No people, blocks, text, controls, logos, watermarks or borders.
