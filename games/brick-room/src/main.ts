@@ -1,32 +1,36 @@
 import roomUrl from '../assets/bedroom-panorama.webp';
-import { buildBounds, nextBrick, type Cell } from './blocks';
+import { BRICK_CHOICES, buildBounds, nextBrick, type Cell } from './blocks';
 import { HOME_VIEW, newBuild, openBuilds, readBuilds, writeBuild, type Build } from './builds';
 import { paintBrick, paintBrickPreview, paintThumbnail } from './paint';
 import { BrickPhysics, brickPose, makePhysicalBrick, physicsStep, type PhysicalBrick } from './physics';
 import './style.css';
 
-type Mode = 'build' | 'pan' | 'remove';
-type Edit = Pick<Build, 'bricks' | 'index' | 'turn'>;
+type Mode = 'build' | 'pan';
+type Edit = Pick<Build, 'bricks' | 'index' | 'turn'> & { choice: Build['choice']; selectedIndex: number };
 type Grab = { piece: PhysicalBrick; offset: Cell };
 type BrickMove = Grab & { kind: 'move'; pointer: number; before: Edit; moved: boolean };
-type Drag = BrickMove | { kind: 'tray'; pointer: number; piece: PhysicalBrick };
+type Drag = BrickMove | { kind: 'tray'; pointer: number; piece: PhysicalBrick; at: Cell };
 
 const canvas = document.querySelector<HTMLCanvasElement>('#room')!;
 const ctx = canvas.getContext('2d')!;
 const brickButton = document.querySelector<HTMLButtonElement>('#build-mode')!;
 const brickPreview = document.querySelector<HTMLCanvasElement>('#brick-preview')!;
 const drawer = document.querySelector<HTMLDialogElement>('#tools')!;
+const picker = document.querySelector<HTMLDialogElement>('#brick-picker')!;
+const choices = document.querySelector<HTMLDivElement>('#brick-choices')!;
 const shelf = document.querySelector<HTMLDivElement>('#builds')!;
 const newButton = document.querySelector<HTMLButtonElement>('#new')!;
 const undoButton = document.querySelector<HTMLButtonElement>('#undo')!;
 const panButton = document.querySelector<HTMLButtonElement>('#pan')!;
-const removeButton = document.querySelector<HTMLButtonElement>('#remove')!;
+const rotateButton = document.querySelector<HTMLButtonElement>('#turn')!;
+const deleteButton = document.querySelector<HTMLButtonElement>('#delete-brick')!;
 const notice = document.querySelector<HTMLDivElement>('#notice')!;
 const room = new Image();
 const known = new Map<string, Build>();
 const pointers = new Map<number, Cell>();
 const undo: Edit[] = [];
 const floorInPanorama = 586.5 / 724;
+const dragThreshold = 10;
 
 let build = newBuild();
 let physics = new BrickPhysics();
@@ -35,6 +39,7 @@ let ready = false;
 let mode: Mode = 'build';
 let navigating = false;
 let drag: Drag | undefined;
+let selected: PhysicalBrick | undefined;
 let press: { at: Cell; grab?: Grab } | undefined;
 let aim: Cell | undefined;
 let pulse: { piece: PhysicalBrick; started: number } | undefined;
@@ -43,6 +48,7 @@ let width = 1;
 let height = 1;
 let frame = 0;
 let noticeTimer = 0;
+let holdTimer = 0;
 let lastTick: number | undefined;
 let elapsed = 0;
 let lastSave = 0;
@@ -76,9 +82,12 @@ function advancePhysics(time: number): void {
   if (physics.active) redraw();
 }
 
-function currentBrick() { return nextBrick(build.seed, build.index, build.turn); }
+function currentBrick() {
+  return build.choice ? { ...build.choice, turn: build.turn } : nextBrick(build.seed, build.index, build.turn);
+}
 function baseScale(): number { return Math.min(width / 18, height / 13); }
 function scale(): number { return baseScale() * build.view.zoom; }
+function distance([x, y]: Cell, [toX, toY]: Cell): number { return Math.hypot(x - toX, y - toY); }
 
 function toWorld([x, y]: Cell): Cell {
   const step = scale();
@@ -88,9 +97,11 @@ function toWorld([x, y]: Cell): Cell {
 function refresh(): void {
   canvas.dataset.mode = navigating ? 'pan' : mode;
   panButton.setAttribute('aria-pressed', String(mode === 'pan'));
-  removeButton.setAttribute('aria-pressed', String(mode === 'remove'));
   undoButton.disabled = undo.length === 0;
-  brickButton.setAttribute('aria-pressed', String(mode === 'build'));
+  deleteButton.hidden = !selected;
+  const rotateName = selected ? 'Rotate selected brick' : 'Rotate current brick';
+  rotateButton.setAttribute('aria-label', rotateName);
+  rotateButton.title = rotateName;
   paintBrickPreview(brickPreview, currentBrick());
   redraw();
 }
@@ -138,7 +149,7 @@ function paint(time: number): void {
   for (const piece of physics.pieces) {
     const brick = brickPose(piece);
     if (brick.x - 3 > right || brick.x + 4 < left || brick.y - 3 > bottom || brick.y + 4 < top) continue;
-    paintBrick(ctx, brick, brick.x, brick.y, { angle: brick.angle ?? 0, held: piece === held });
+    paintBrick(ctx, brick, brick.x, brick.y, { angle: brick.angle ?? 0, selected: piece === selected });
   }
   const trayBrick = drag?.kind === 'tray' && aim ? drag.piece : undefined;
   brickButton.classList.toggle('is-dragging', !!trayBrick);
@@ -197,7 +208,10 @@ function pop(pitch: number): void {
 }
 
 function beforeEdit(): Edit {
-  return { bricks: physics.snapshot(), index: build.index, turn: build.turn };
+  return {
+    bricks: physics.snapshot(), index: build.index, turn: build.turn, choice: build.choice,
+    selectedIndex: selected ? physics.pieces.indexOf(selected) : -1,
+  };
 }
 
 function saveEdit(before: Edit): void {
@@ -207,15 +221,17 @@ function saveEdit(before: Edit): void {
   refresh();
 }
 
-function restorePhysics(bricks: Build['bricks']): void {
+function restorePhysics(bricks: Build['bricks'], selectedIndex = -1): void {
   physics = new BrickPhysics(bricks);
+  selected = physics.pieces[selectedIndex];
   lastTick = undefined;
   elapsed = 0;
   pulse = undefined;
 }
 
 function cancelDrag(): void {
-  if (drag?.kind === 'move') restorePhysics(drag.before.bricks);
+  clearTimeout(holdTimer);
+  if (drag?.kind === 'move') restorePhysics(drag.before.bricks, drag.before.selectedIndex);
   drag = undefined;
   press = undefined;
   aim = undefined;
@@ -232,6 +248,7 @@ function drop(piece: PhysicalBrick, point: Cell): void {
   physics.add(piece);
   build.index++;
   build.turn = 0;
+  delete build.choice;
   pulse = { piece, started: performance.now() };
   pop(460);
   saveEdit(before);
@@ -239,18 +256,17 @@ function drop(piece: PhysicalBrick, point: Cell): void {
 
 function touchBrick(point: Cell): void {
   const piece = physics.pieceAt(point);
-  if (!piece) return;
-  const before = beforeEdit();
-  if (mode === 'remove') {
-    physics.remove(piece);
-    pulse = undefined;
-    pop(230);
-  } else {
+  if (piece && piece === selected) {
+    const before = beforeEdit();
     pulse = { piece, started: performance.now() };
-    if (!physics.straighten(piece)) return;
-    pop(330);
+    if (physics.straighten(piece)) {
+      pop(330);
+      saveEdit(before);
+    }
+  } else {
+    selected = piece;
+    refresh();
   }
-  saveEdit(before);
 }
 
 function local(event: PointerEvent | WheelEvent): Cell {
@@ -280,7 +296,7 @@ function moveView(from: Cell, to: Cell, factor: number): void {
 }
 
 canvas.addEventListener('pointerdown', (event) => {
-  if (!ready || drawer.open || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  if (!ready || drawer.open || picker.open || (event.pointerType === 'mouse' && event.button !== 0)) return;
   const point = local(event);
   pointers.set(event.pointerId, point);
   canvas.setPointerCapture(event.pointerId);
@@ -290,7 +306,7 @@ canvas.addEventListener('pointerdown', (event) => {
   else {
     press = { at: point };
     const world = toWorld(point);
-    const piece = mode === 'build' ? physics.pieceAt(world) : undefined;
+    const piece = physics.pieceAt(world);
     if (piece) {
       const { x, y } = brickPose(piece);
       press.grab = { piece, offset: [x - world[0], y - world[1]] };
@@ -299,14 +315,25 @@ canvas.addEventListener('pointerdown', (event) => {
   redraw();
 });
 brickButton.addEventListener('pointerdown', (event) => {
-  if (!ready || drawer.open || pointers.size || event.button !== 0) return;
+  if (!ready || drawer.open || picker.open || pointers.size || event.button !== 0) return;
   mode = 'build';
-  drag = { kind: 'tray', pointer: event.pointerId, piece: makePhysicalBrick(currentBrick()) };
-  pointers.set(event.pointerId, local(event));
-  canvas.setPointerCapture(event.pointerId);
+  selected = undefined;
+  const { pointerId } = event;
+  const at = local(event);
+  drag = { kind: 'tray', pointer: pointerId, piece: makePhysicalBrick(currentBrick()), at };
+  pointers.set(pointerId, at);
+  canvas.setPointerCapture(pointerId);
+  holdTimer = window.setTimeout(() => {
+    if (drag?.kind !== 'tray' || drag.pointer !== pointerId) return;
+    pointers.delete(pointerId);
+    cancelDrag();
+    if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
+    openPicker();
+  }, 450);
   aim = undefined;
   refresh();
 });
+for (const element of [brickButton, canvas]) element.addEventListener('contextmenu', event => event.preventDefault());
 canvas.addEventListener('pointermove', (event) => {
   if (!pointers.has(event.pointerId)) return;
   const point = local(event);
@@ -314,12 +341,18 @@ canvas.addEventListener('pointermove', (event) => {
   pointers.set(event.pointerId, point);
   if (!navigating) {
     const inRoom = isOverRoom(event);
-    if (!drag && inRoom && press?.grab && Math.hypot(point[0] - press.at[0], point[1] - press.at[1]) >= 12) {
+    if (!drag && inRoom && press?.grab && distance(point, press.at) >= dragThreshold) {
       if (physics.active) store();
+      selected = press.grab.piece;
       drag = { kind: 'move', pointer: event.pointerId, ...press.grab, before: beforeEdit(), moved: false };
       physics.hold(drag.piece);
+      refresh();
     }
-    if (drag?.kind === 'tray') aim = inRoom ? point : undefined;
+    if (drag?.kind === 'tray') {
+      const moving = distance(drag.at, point) >= dragThreshold;
+      if (moving) clearTimeout(holdTimer);
+      aim = moving && inRoom ? point : undefined;
+    }
     if (drag?.kind === 'move' && inRoom) moveBrick(drag, point);
     if (drag) redraw();
     return;
@@ -330,18 +363,20 @@ canvas.addEventListener('pointermove', (event) => {
 });
 function release(event: PointerEvent): void {
   if (!pointers.delete(event.pointerId)) return;
+  clearTimeout(holdTimer);
   const finishing = drag?.pointer === event.pointerId ? drag : undefined;
   if (navigating) {
     if (!pointers.size) { navigating = false; canvas.dataset.mode = mode; store(); }
-  } else if (event.type === 'pointerup' && !drawer.open && isOverRoom(event)) {
+  } else if (event.type === 'pointerup' && !drawer.open && !picker.open && isOverRoom(event)) {
     const point = local(event);
     drag = undefined;
-    if (finishing?.kind === 'tray') drop(finishing.piece, toWorld(point));
-    else if (finishing?.kind === 'move') {
+    if (finishing?.kind === 'tray') {
+      if (distance(finishing.at, point) >= dragThreshold) drop(finishing.piece, toWorld(point));
+    } else if (finishing?.kind === 'move') {
       moveBrick(finishing, point);
       physics.release(finishing.piece);
       if (finishing.moved) saveEdit(finishing.before);
-    } else if (press && Math.hypot(point[0] - press.at[0], point[1] - press.at[1]) < 12) touchBrick(toWorld(point));
+    } else if (press && distance(point, press.at) < dragThreshold) touchBrick(toWorld(point));
   } else cancelDrag();
   press = undefined;
   aim = undefined;
@@ -393,12 +428,42 @@ function openShelf(): void {
   redraw();
 }
 
+function openPicker(): void {
+  if (!ready || picker.open || drawer.open) return;
+  mode = 'build';
+  selected = undefined;
+  picker.showModal();
+  refresh();
+}
+
+for (const { name, shape, color } of BRICK_CHOICES) {
+  const button = document.createElement('button');
+  const preview = document.createElement('canvas');
+  preview.width = 72;
+  preview.height = 50;
+  preview.setAttribute('aria-hidden', 'true');
+  paintBrickPreview(preview, { shape, color, turn: 0 });
+  button.type = 'button';
+  button.setAttribute('aria-label', name);
+  button.append(preview);
+  button.addEventListener('click', () => {
+    build.choice = { shape, color };
+    build.turn = 0;
+    picker.close();
+    store();
+    refresh();
+  });
+  choices.append(button);
+}
+
+document.querySelector('#close-picker')!.addEventListener('click', () => picker.close());
+brickButton.addEventListener('click', event => { if (event.detail === 0) openPicker(); });
+
 document.querySelector('#open-tools')!.addEventListener('click', () => { if (ready) openShelf(); });
 document.querySelector('#done')!.addEventListener('click', () => drawer.close());
 drawer.addEventListener('close', redraw);
 newButton.addEventListener('click', () => { select(newBuild()); drawer.close(); });
 panButton.addEventListener('click', () => { mode = mode === 'pan' ? 'build' : 'pan'; drawer.close(); refresh(); });
-removeButton.addEventListener('click', () => { mode = mode === 'remove' ? 'build' : 'remove'; drawer.close(); refresh(); });
 document.querySelector('#fit')!.addEventListener('click', () => {
   const bounds = buildBounds(physics.snapshot());
   build.view = bounds ? {
@@ -411,21 +476,29 @@ document.querySelector('#fit')!.addEventListener('click', () => {
   drawer.close();
   redraw();
 });
-document.querySelector('#turn')!.addEventListener('click', () => {
+rotateButton.addEventListener('click', () => {
   if (!ready || drag) return;
-  if (mode === 'build') build.turn = (build.turn + 1) % 4;
   mode = 'build';
-  store();
-  refresh();
+  if (selected) {
+    const before = beforeEdit();
+    if (!physics.rotate(selected)) { announce('This brick needs more room to turn.'); refresh(); return; }
+    pulse = { piece: selected, started: performance.now() };
+    pop(380);
+    saveEdit(before);
+  } else {
+    build.turn = (build.turn + 1) % 4;
+    store();
+    refresh();
+  }
 });
-brickButton.addEventListener('click', () => { mode = 'build'; refresh(); });
-document.querySelector('#skip')!.addEventListener('click', () => {
-  if (!ready || drag) return;
-  mode = 'build';
-  build.index++;
-  build.turn = 0;
-  store();
-  refresh();
+deleteButton.addEventListener('click', () => {
+  if (!selected || drag) return;
+  const before = beforeEdit();
+  physics.remove(selected);
+  selected = undefined;
+  pulse = undefined;
+  pop(230);
+  saveEdit(before);
 });
 undoButton.addEventListener('click', () => {
   if (drag) return;
@@ -433,8 +506,11 @@ undoButton.addEventListener('click', () => {
   if (!change) return;
   build.index = change.index;
   build.turn = change.turn;
-  restorePhysics(change.bricks);
+  if (change.choice) build.choice = change.choice;
+  else delete build.choice;
+  restorePhysics(change.bricks, change.selectedIndex);
   store();
+  drawer.close();
   refresh();
 });
 

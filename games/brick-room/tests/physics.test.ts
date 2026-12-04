@@ -62,6 +62,24 @@ describe('brick physics', () => {
     expect(brickPose(touching).y).toBeCloseTo(-1, 2);
   });
 
+  it('rotates a selected brick above the floor when there is room', () => {
+    const physics = new BrickPhysics([{ ...bar, x: -1.5, y: -1 }]);
+    const piece = physics.pieces[0]!;
+    expect(physics.rotate(piece)).toBe(true);
+    expect(brickPose(piece).angle).toBeCloseTo(Math.PI / 2);
+    expect(piece.body.bounds.max.y).toBeCloseTo(0);
+  });
+
+  it('leaves a selected brick in place if its quarter turn is blocked', () => {
+    const physics = new BrickPhysics([
+      { ...bar, x: -1.5, y: -1 }, { ...square, x: -0.5, y: -2 },
+    ]);
+    const piece = physics.pieces[0]!;
+    expect(physics.rotate(piece)).toBe(false);
+    expect(brickPose(piece).angle).toBe(0);
+    expect(brickPose(piece).y).toBeCloseTo(-1);
+  });
+
   it('uses the silhouette of an irregular brick for hit tests and drop clearance', () => {
     const corner = { shape: 4, color: 1, turn: 0, x: 10, y: -2 };
     const physics = new BrickPhysics([corner]);

@@ -179,9 +179,13 @@ export class BrickPhysics {
     return this.clearAbove(body, 3.15);
   }
 
-  straighten({ body }: PhysicalBrick): boolean {
+  straighten(piece: PhysicalBrick): boolean { return this.align(piece, 0); }
+
+  rotate(piece: PhysicalBrick): boolean { return this.align(piece, quarterTurn); }
+
+  private align({ body }: PhysicalBrick, turn: number): boolean {
     const previousAngle = body.angle;
-    const angle = Math.round(previousAngle / quarterTurn) * quarterTurn;
+    const angle = Math.round(previousAngle / quarterTurn) * quarterTurn + turn;
     if (Math.abs(angle - previousAngle) < 0.012) return false;
     const position = { ...body.position };
     Body.setAngle(body, angle);

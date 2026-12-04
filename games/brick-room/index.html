@@ -8,21 +8,24 @@
 </head>
 <body>
   <main>
-    <canvas id="room" aria-label="Brick Room building area. Drag a placed brick to move it, or tap to straighten it."></canvas>
+    <canvas id="room" aria-label="Brick Room building area. Tap to select a brick, tap it again to straighten it, or drag it to move it."></canvas>
     <button id="open-tools" type="button" class="open-tools" aria-haspopup="dialog" aria-controls="tools">Tools</button>
-    <div class="tray" role="group" aria-label="Brick controls">
-      <button id="build-mode" class="current-brick" type="button" aria-label="Drag the current brick into the room"><canvas id="brick-preview" width="72" height="50" aria-hidden="true"></canvas><span>Drag brick</span></button>
-      <button id="turn" type="button" aria-label="Turn brick" title="Turn brick"><span aria-hidden="true">↻</span></button>
-      <button id="skip" type="button" aria-label="Skip brick" title="Skip brick"><span aria-hidden="true">⇥</span></button>
-      <button id="undo" type="button" aria-label="Undo" title="Undo" disabled><span aria-hidden="true">↶</span></button>
+    <button id="build-mode" class="current-brick" type="button" aria-label="Drag the current brick into the room" aria-description="Hold to choose a brick" aria-haspopup="dialog" aria-controls="brick-picker"><canvas id="brick-preview" width="72" height="50" aria-hidden="true"></canvas><span>Hold to choose</span></button>
+    <div class="brick-actions" role="group" aria-label="Brick controls">
+      <button id="delete-brick" type="button" aria-label="Delete brick" hidden>Delete</button>
+      <button id="turn" type="button" aria-label="Rotate brick" title="Rotate brick"><span aria-hidden="true">↻</span></button>
     </div>
     <div id="notice" role="status" hidden></div>
+    <dialog id="brick-picker" aria-labelledby="picker-heading">
+      <header><h2 id="picker-heading">Choose a brick</h2><button id="close-picker" type="button">Done</button></header>
+      <div id="brick-choices" class="brick-choices"></div>
+    </dialog>
     <dialog id="tools" aria-labelledby="heading">
       <header><h1 id="heading">Tools</h1><button id="done" class="primary" type="button" autofocus>Done</button></header>
       <div class="actions">
         <button id="fit" type="button">Find my build</button>
         <button id="pan" type="button" aria-pressed="false">Move view</button>
-        <button id="remove" type="button" aria-pressed="false">Remove brick</button>
+        <button id="undo" type="button" disabled>Undo</button>
         <a class="button" href="../" target="_top">Home</a>
       </div>
       <h2>My Builds</h2>

@@ -1,4 +1,4 @@
-import type { PlacedBrick } from './blocks';
+import type { Brick, PlacedBrick } from './blocks';
 
 export type View = { x: number; y: number; zoom: number };
 export type Build = {
@@ -6,6 +6,7 @@ export type Build = {
   seed: number;
   index: number;
   turn: number;
+  choice?: Pick<Brick, 'shape' | 'color'>;
   bricks: PlacedBrick[];
   view: View;
   updated: number;

@@ -3,16 +3,17 @@ export type Brick = { shape: number; color: number; turn: number };
 export type PlacedBrick = Brick & { x: number; y: number; angle?: number };
 export type Bounds = { left: number; top: number; right: number; bottom: number };
 
-const SHAPES: readonly (readonly Cell[])[] = [
-  [[0, 0], [1, 0]],
-  [[0, 0]],
-  [[0, 0], [1, 0], [2, 0]],
-  [[0, 0], [1, 0], [0, 1], [1, 1]],
-  [[0, 0], [0, 1], [1, 1]],
-  [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]],
-  [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]],
+const SHAPES: readonly { name: string; cells: readonly Cell[] }[] = [
+  { name: 'Short bar', cells: [[0, 0], [1, 0]] },
+  { name: 'Small square', cells: [[0, 0]] },
+  { name: 'Long bar', cells: [[0, 0], [1, 0], [2, 0]] },
+  { name: 'Big square', cells: [[0, 0], [1, 0], [0, 1], [1, 1]] },
+  { name: 'Small corner', cells: [[0, 0], [0, 1], [1, 1]] },
+  { name: 'Wide brick', cells: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]] },
+  { name: 'Big corner', cells: [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]] },
 ];
 export const COLORS = ['#e87983', '#5a9fd3', '#f4c561', '#70b298', '#a88acc', '#e99368'] as const;
+export const BRICK_CHOICES = SHAPES.map(({ name }, shape) => ({ name, shape, color: shape % COLORS.length }));
 
 export function nextBrick(seed: number, index: number, turn: number): Brick {
   const mixed = (Math.imul(seed ^ (index + 1), 0x45d9f3b) ^ (index >>> 3)) >>> 0;
@@ -20,7 +21,7 @@ export function nextBrick(seed: number, index: number, turn: number): Brick {
 }
 
 export function brickCells(brick: Brick): Cell[] {
-  const cells = SHAPES[brick.shape]!.map(([x, y]): Cell => {
+  const cells = SHAPES[brick.shape]!.cells.map(([x, y]): Cell => {
     switch (brick.turn % 4) {
       case 1: return [-y, x];
       case 2: return [-x, -y];

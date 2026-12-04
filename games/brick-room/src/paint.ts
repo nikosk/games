@@ -2,7 +2,7 @@ import { COLORS, brickCells, brickPivot, buildBounds, footprint, type Brick, typ
 
 export function paintBrick(
   ctx: CanvasRenderingContext2D, brick: Brick, x: number, y: number,
-  { angle = 0, faded = false, held = false }: { angle?: number; faded?: boolean; held?: boolean } = {},
+  { angle = 0, faded = false, selected = false }: { angle?: number; faded?: boolean; selected?: boolean } = {},
 ): void {
   const cells = brickCells(brick);
   ctx.save();
@@ -14,13 +14,21 @@ export function paintBrick(
     ctx.translate(-pivotX, -pivotY);
   }
   if (faded) ctx.globalAlpha = 0.53;
+  if (selected) {
+    for (const [outset, fill] of [[0.08, '#645278'], [0.05, '#fff3cd']] as const) {
+      ctx.beginPath();
+      for (const [x, y] of cells) ctx.roundRect(x - outset, y - outset, 1 + outset * 2, 1 + outset * 2, 0.15);
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+  }
   for (const [dx, dy] of cells) {
     ctx.beginPath();
     ctx.roundRect(dx + 0.014, dy + 0.014, 0.972, 0.972, 0.125);
     ctx.fillStyle = COLORS[brick.color]!;
     ctx.fill();
-    ctx.strokeStyle = held ? '#fff3d4' : '#392b4a60';
-    ctx.lineWidth = held ? 0.06 : 0.034;
+    ctx.strokeStyle = '#392b4a60';
+    ctx.lineWidth = 0.034;
     ctx.stroke();
     ctx.fillStyle = '#ffffff52';
     ctx.beginPath();
