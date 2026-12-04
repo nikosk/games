@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#e9e9fa">
   <title>Doodle Pad</title>
-  <script type="module" crossorigin src="/games/doodle-pad/assets/index-CEhcJr8y.js"></script>
-  <link rel="stylesheet" crossorigin href="/games/doodle-pad/assets/index-DQOqj-AU.css">
+  <script type="module" crossorigin src="/games/doodle-pad/assets/index-ClEFdZzl.js"></script>
+  <link rel="stylesheet" crossorigin href="/games/doodle-pad/assets/index-zOrnCvCc.css">
 </head>
 <body>
   <main class="app">
@@ -21,8 +21,14 @@
     </header>
     <section class="workspace" aria-label="Drawing area">
       <div class="paper">
-        <canvas id="paper" width="1440" height="1000" aria-label="Drawing paper"></canvas>
+        <canvas id="paper" aria-label="Drawing canvas"></canvas>
         <div id="mirror-line" class="mirror-line" hidden></div>
+        <div class="view-controls" role="group" aria-label="Canvas view">
+          <button id="pan" type="button" aria-pressed="false" title="Drag to move the canvas">Pan</button>
+          <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+          <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+          <button id="fit" type="button" title="Fit the drawing on screen">Fit</button>
+        </div>
       </div>
       <div id="notice" class="notice" role="status" hidden></div>
     </section>

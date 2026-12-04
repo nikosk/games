@@ -19,8 +19,14 @@
     </header>
     <section class="workspace" aria-label="Drawing area">
       <div class="paper">
-        <canvas id="paper" width="1440" height="1000" aria-label="Drawing paper"></canvas>
+        <canvas id="paper" aria-label="Drawing canvas"></canvas>
         <div id="mirror-line" class="mirror-line" hidden></div>
+        <div class="view-controls" role="group" aria-label="Canvas view">
+          <button id="pan" type="button" aria-pressed="false" title="Drag to move the canvas">Pan</button>
+          <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+          <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+          <button id="fit" type="button" title="Fit the drawing on screen">Fit</button>
+        </div>
       </div>
       <div id="notice" class="notice" role="status" hidden></div>
     </section>

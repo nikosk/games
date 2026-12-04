@@ -10,6 +10,7 @@ export interface Stroke {
   readonly color: string;
   readonly size: number;
   readonly mirror: boolean;
+  readonly mirrorX?: number | undefined;
   readonly points: Point[];
 }
 export interface Stamp {
@@ -17,9 +18,68 @@ export interface Stamp {
   readonly sticker: number;
   readonly size: number;
   readonly mirror: boolean;
+  readonly mirrorX?: number | undefined;
   readonly point: Point;
 }
 export type DrawingMark = Stroke | Stamp | { readonly kind: 'clear' };
+export type InkMark = Stroke | Stamp;
+export type Bounds = { left: number; top: number; right: number; bottom: number };
+
+export function mirrorAxis(mark: InkMark): number { return mark.mirrorX ?? PAPER_WIDTH / 2; }
+
+const inkBounds = new WeakMap<InkMark, Bounds>();
+
+export function markBounds(mark: InkMark): Bounds {
+  const cached = inkBounds.get(mark);
+  if (cached) return cached;
+  const points = mark.kind === 'stroke' ? mark.points : [mark.point];
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const [x, y] of points) {
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  }
+  if (mark.mirror) {
+    const axis = mirrorAxis(mark);
+    [left, right] = [Math.min(left, 2 * axis - right), Math.max(right, 2 * axis - left)];
+  }
+  const radius = mark.size / 2;
+  const bounds = { left: left - radius, right: right + radius, top: top - radius, bottom: bottom + radius };
+  inkBounds.set(mark, bounds);
+  return bounds;
+}
+
+export function pictureBounds(marks: readonly DrawingMark[]): Bounds | undefined {
+  let result: Bounds | undefined;
+  for (const mark of marks) {
+    if (mark.kind === 'clear') { result = undefined; continue; }
+    if (mark.kind === 'stroke' && mark.tool === 'erase') continue;
+    const bounds = markBounds(mark);
+    result = result ? {
+      left: Math.min(result.left, bounds.left), top: Math.min(result.top, bounds.top),
+      right: Math.max(result.right, bounds.right), bottom: Math.max(result.bottom, bounds.bottom),
+    } : bounds;
+  }
+  return result;
+}
+
+export function exportFrame(bounds: Bounds): Bounds & { scale: number; width: number; height: number } {
+  const padding = 24;
+  const left = Math.floor(bounds.left - padding);
+  const top = Math.floor(bounds.top - padding);
+  const right = Math.ceil(bounds.right + padding);
+  const bottom = Math.ceil(bounds.bottom + padding);
+  const scale = Math.min(1, 4096 / Math.max(right - left, bottom - top));
+  return {
+    left, top, right, bottom, scale,
+    width: Math.min(4096, Math.ceil((right - left) * scale)),
+    height: Math.min(4096, Math.ceil((bottom - top) * scale)),
+  };
+}
 
 export class DrawingHistory {
   private readonly future: DrawingMark[] = [];
@@ -61,9 +121,7 @@ export class DrawingHistory {
 }
 
 function isPoint(value: unknown): value is Point {
-  return Array.isArray(value) && value.length === 2
-    && Number.isFinite(value[0]) && Number.isFinite(value[1])
-    && value[0] >= 0 && value[0] <= PAPER_WIDTH && value[1] >= 0 && value[1] <= PAPER_HEIGHT;
+  return Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
 }
 
 function isDrawingMark(value: unknown): value is DrawingMark {
@@ -71,6 +129,7 @@ function isDrawingMark(value: unknown): value is DrawingMark {
   const mark = value as Record<string, unknown>;
   if (mark.kind === 'clear') return true;
   if (typeof mark.size !== 'number' || !Number.isFinite(mark.size) || mark.size <= 0 || typeof mark.mirror !== 'boolean') return false;
+  if (mark.mirrorX !== undefined && !Number.isFinite(mark.mirrorX)) return false;
   if (mark.kind === 'stamp') {
     return typeof mark.sticker === 'number' && Number.isInteger(mark.sticker)
       && mark.sticker >= 0 && mark.sticker < STAMP_NAMES.length && isPoint(mark.point);
@@ -88,10 +147,4 @@ export function readDrawing(raw: string | null): DrawingMark[] {
   } catch {
     return [];
   }
-}
-
-export function paperPoint(clientX: number, clientY: number, bounds: DOMRectReadOnly): Point {
-  const x = Math.round((clientX - bounds.left) * PAPER_WIDTH / bounds.width);
-  const y = Math.round((clientY - bounds.top) * PAPER_HEIGHT / bounds.height);
-  return [Math.max(0, Math.min(PAPER_WIDTH, x)), Math.max(0, Math.min(PAPER_HEIGHT, y))];
 }
