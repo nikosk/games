@@ -84,6 +84,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; -webkit-tap-
 .confetti span { position: absolute; font-size: clamp(28px, 6vmin, 56px); animation: fly 1.3s ease-out forwards; }
 
 @keyframes pop-in { from { transform: scale(0); } }
+@keyframes pulse { 50% { transform: scale(1.15); } }
 @keyframes bounce { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
 @keyframes cheer { 0%, 100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-22%) scale(1.12) rotate(-6deg); } }
 @keyframes got { 0% { transform: scale(1); background: transparent; } 40% { transform: scale(1.25); } 100% { transform: scale(1); background: #fff3a8; } }
@@ -95,3 +96,49 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; -webkit-tap-
   100% { transform: translate(var(--x), var(--y)) scale(1) rotate(var(--r)); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .cell, .cell.hint:not(.found) { animation: none; } }
+
+/* Find them all */
+.tally { display: flex; gap: 1vmin; align-items: center; }
+.tally span {
+  --cell: clamp(30px, 6vmin, 56px);
+  width: var(--cell); height: var(--cell); border-radius: 50%;
+  border: 3px dashed #c9c3dd; display: flex; align-items: center; justify-content: center;
+}
+.tally span.filled { border: 0; animation: got .5s ease-out forwards; border-radius: 30%; }
+.tally .shape { width: 90%; height: 90%; }
+.target-item.bob { animation: bounce .35s cubic-bezier(.3, 1.8, .5, 1); }
+
+/* What comes next */
+.next { height: 100%; display: flex; flex-direction: column; align-items: center; gap: 3vmin; padding-top: clamp(64px, 10vmin, 90px); }
+.pattern-area { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+.pattern {
+  display: flex; gap: 8px; padding: 2vmin; border-radius: 3vmin;
+  background: rgba(255, 255, 255, .55); box-shadow: 0 6px 0 var(--tint);
+}
+.tile {
+  width: var(--cell); height: var(--cell); border-radius: 22%;
+  background: #fff; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 0 rgba(60, 70, 120, .14);
+  animation: pop-in .35s backwards cubic-bezier(.3, 1.6, .5, 1);
+}
+.tile.slot { background: transparent; border: 4px dashed #8f89b8; box-shadow: none; }
+.tile.slot.found { background: #fff3a8; border: 4px solid #ffd84d; }
+.tile.cheer { animation: cheer .5s cubic-bezier(.3, 1.6, .5, 1); }
+.tile.bounce { animation: bounce .4s cubic-bezier(.3, 1.8, .5, 1); }
+.question { font-size: calc(var(--cell) * .6); font-weight: 800; color: #8f89b8; animation: pulse 1.6s ease-in-out infinite; }
+.choices-tray {
+  --cell: clamp(84px, 19vmin, 170px);
+  flex: none; display: flex; gap: 3vmin; justify-content: center; flex-wrap: wrap;
+  padding-bottom: 3vmin;
+}
+.choice-card {
+  width: var(--cell); height: var(--cell); border-radius: 22%;
+  background: #fff; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 7px 0 var(--tint), 0 10px 20px rgba(40, 60, 100, .15);
+  animation: pop-in .4s .3s backwards cubic-bezier(.3, 1.6, .5, 1);
+  touch-action: none;
+}
+.choice-card:active { transform: translateY(4px); }
+.choice-card.wiggle { animation: wiggle .4s; }
+.choice-card.hint { animation: hint 1.4s ease-in-out infinite; }
+.choice-card.used { opacity: .35; transform: scale(.9); }
