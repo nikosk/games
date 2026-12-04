@@ -1,5 +1,6 @@
 export const games = [
   { id: 'brick-room', title: 'Brick Room', category: 'Build & Play', icon: '🧱', color: '#ecc18c', description: 'Snap colorful bricks together in an endless toy bedroom.' },
+  { id: 'rooftop-raccoons', title: 'Rooftop Raccoons', category: 'Build & Play', icon: '🦝', color: '#c4b8ea', description: 'Take turns stacking stolen junk. Who will make it tumble?' },
   { id: 'doodle-pad', title: 'Doodle Pad', category: 'Build & Play', icon: '🖍️', color: '#bba7e5', description: 'Draw, add felt stamps, and make mirror pictures.' },
   { id: 'pond-poppers', title: 'Pond Poppers', category: 'Build & Play', icon: '🐸', color: '#abd391', description: 'Take turns lobbing seeds and reshaping the pond bank.' },
   { id: 'sandcastle-smash', title: 'Sandcastle Smash!', category: 'Build & Play', icon: '🏖️', color: '#f1bb70', description: 'Pull back a beach ball and topple the sandcastle.', path: 'sandcastle-smash.html' },
