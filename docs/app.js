@@ -5,6 +5,7 @@ const categories = ['All Games', ...['Jump & Run', 'Adventures', 'Puzzles', 'Bui
 const shelf = document.querySelector('#shelf');
 const player = document.querySelector('#player');
 const frame = document.querySelector('#game-frame');
+const homeButton = document.querySelector('#home-button');
 const categoryBar = document.querySelector('#categories');
 const gameList = document.querySelector('#games');
 const offlineStatus = document.querySelector('#offline-status');
@@ -51,6 +52,7 @@ function showRoute() {
   const game = games.find((item) => item.id === id);
   shelf.hidden = Boolean(game);
   player.hidden = !game;
+  homeButton.hidden = game?.id === 'doodle-pad';
   if (game) {
     frame.title = game.title;
     const path = gamePath(game);
@@ -60,7 +62,7 @@ function showRoute() {
   }
 }
 
-document.querySelector('#home-button').addEventListener('click', () => {
+homeButton.addEventListener('click', () => {
   history.pushState({}, '', location.pathname);
   showRoute();
 });

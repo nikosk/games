@@ -17,7 +17,6 @@ const COLOURS = [
 const BRUSH_SIZES = [7, 18, 41] as const;
 const STAMP_SIZES = [115, 190, 285] as const;
 
-if (window !== window.top) document.documentElement.classList.add('in-shelf');
 const paper = document.querySelector<HTMLCanvasElement>('#paper')!;
 const ctx = paper.getContext('2d')!;
 const palette = document.querySelector<HTMLDivElement>('#palette')!;
@@ -32,6 +31,10 @@ const fresh = document.querySelector<HTMLButtonElement>('#new')!;
 const save = document.querySelector<HTMLButtonElement>('#save')!;
 const mirror = document.querySelector<HTMLButtonElement>('#mirror')!;
 const pan = document.querySelector<HTMLButtonElement>('#pan')!;
+const app = document.querySelector<HTMLElement>('.app')!;
+const drawer = document.querySelector<HTMLDialogElement>('#tools-drawer')!;
+const openTools = document.querySelector<HTMLButtonElement>('#open-tools')!;
+const closeTools = document.querySelector<HTMLButtonElement>('#close-tools')!;
 const toolButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-tool]')];
 const sizeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-size]')];
 
@@ -92,6 +95,7 @@ const stickerButtons = STAMP_NAMES.map((name, i) => {
   const picture = document.createElement('span');
   button.type = 'button';
   button.title = name;
+  button.disabled = true;
   button.setAttribute('aria-label', name + ' stamp');
   picture.className = 'sticker';
   picture.style.setProperty('--tile-x', `${(i % 3) * 50}%`);
@@ -99,7 +103,7 @@ const stickerButtons = STAMP_NAMES.map((name, i) => {
   button.append(picture);
   button.addEventListener('click', () => {
     sticker = i;
-    refresh();
+    setTool('stamp');
   });
   stamps.append(button);
   return button;
@@ -112,11 +116,9 @@ function refresh(): void {
   save.disabled = !history.hasDrawing;
   toolButtons.forEach((button) => pressed(button, !panning && button.dataset.tool === tool));
   sizeButtons.forEach((button, i) => pressed(button, i === sizeIndex));
-  swatches.forEach(({ button, value }) => pressed(button, tool === 'brush' && value === color));
-  stickerButtons.forEach((button, i) => pressed(button, i === sticker));
-  picker.classList.toggle('selected', tool === 'brush' && !swatches.some(({ value }) => value === color));
-  palette.hidden = tool === 'stamp';
-  stamps.hidden = tool !== 'stamp';
+  swatches.forEach(({ button, value }) => pressed(button, !panning && tool === 'brush' && value === color));
+  stickerButtons.forEach((button, i) => pressed(button, !panning && tool === 'stamp' && i === sticker));
+  picker.classList.toggle('selected', !panning && tool === 'brush' && !swatches.some(({ value }) => value === color));
   pressed(mirror, mirrorX !== undefined);
   pressed(pan, panning);
   paper.dataset.pan = String(panning || navigating);
@@ -422,7 +424,7 @@ save.addEventListener('click', () => {
     const link = document.createElement('a');
     link.href = url;
     link.download = `doodle-${new Date().toISOString().slice(0, 10)}.png`;
-    document.body.append(link);
+    (drawer.open ? drawer : document.body).append(link);
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 30000);
@@ -442,6 +444,18 @@ mirror.addEventListener('click', () => {
   mirrorX = mirrorX === undefined ? view.center[0] : undefined;
   refresh();
 });
+openTools.addEventListener('click', () => {
+  finishStroke();
+  pendingStamp = undefined;
+  drawer.append(notice);
+  drawer.showModal();
+  openTools.setAttribute('aria-expanded', 'true');
+});
+closeTools.addEventListener('click', () => drawer.close());
+drawer.addEventListener('close', () => {
+  app.insertBefore(notice, drawer);
+  openTools.setAttribute('aria-expanded', 'false');
+});
 document.addEventListener('keydown', (event) => {
   if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.target instanceof HTMLInputElement) return;
   const key = event.key.toLowerCase();
@@ -459,6 +473,7 @@ window.addEventListener('pagehide', () => {
 
 atlas.addEventListener('load', () => {
   stampsReady = true;
+  stickerButtons.forEach((button) => { button.disabled = false; });
   document.querySelector<HTMLButtonElement>('[data-tool="stamp"]')!.disabled = false;
   repaint();
 });
