@@ -78,15 +78,10 @@ function play(theme: Theme): void {
   stop();
   app.innerHTML = `
     <div class="play" style="--tint:${theme.color}">
-      <button class="home" aria-label="Home">🏠</button>
       <div class="stars" aria-live="polite">⭐ <b>${save.stars}</b></div>
       <div class="puzzle"></div>
       <div class="confetti"></div>
     </div>`;
-  app.querySelector('.home')!.addEventListener('click', () => {
-    sound.tap();
-    showMenu();
-  });
   const root = app.querySelector<HTMLElement>('.puzzle')!;
   const starCount = app.querySelector<HTMLElement>('.stars b')!;
   const confetti = app.querySelector<HTMLElement>('.confetti')!;

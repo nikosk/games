@@ -41,15 +41,13 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; -webkit-tap-
 
 /* Play shell */
 .play { position: relative; height: 100%; padding: max(10px, env(safe-area-inset-top)) 16px max(10px, env(safe-area-inset-bottom)); }
-.home, .stars {
+.stars {
   position: absolute; z-index: 2; top: max(10px, env(safe-area-inset-top));
   height: clamp(48px, 8vmin, 68px); border-radius: 999px;
   background: rgba(255, 255, 255, .75); box-shadow: 0 4px 0 rgba(0, 0, 0, .08);
   display: flex; align-items: center; justify-content: center;
   font-size: clamp(24px, 4.2vmin, 36px); font-weight: 800;
 }
-.home { left: 16px; width: clamp(48px, 8vmin, 68px); }
-.home:active { transform: scale(.92); }
 .stars { right: 16px; padding: 0 .7em; gap: .25em; pointer-events: none; }
 .puzzle { height: 100%; transition: opacity .35s, transform .35s; }
 .puzzle.leaving { opacity: 0; transform: scale(.92); }
