@@ -17,6 +17,21 @@ const COLOURS = [
 const BRUSH_SIZES = [7, 18, 41] as const;
 const STAMP_SIZES = [115, 190, 285] as const;
 
+// A service-worker update can load Doodle Pad inside a still-open, older shelf.
+const shelfFrame = window.frameElement;
+const shelfPlayer = shelfFrame?.parentElement;
+if (shelfFrame?.id === 'game-frame' && shelfPlayer?.id === 'player'
+    && shelfPlayer.querySelector('#home-button:not([hidden])')) {
+  const shelfDocument = shelfPlayer.ownerDocument;
+  const styleId = 'doodle-pad-shelf-home';
+  if (!shelfDocument.getElementById(styleId)) {
+    const style = shelfDocument.createElement('style');
+    style.id = styleId;
+    style.textContent = '#player:has(> #game-frame[src="doodle-pad/"]) > #home-button { display: none; }';
+    shelfDocument.head.append(style);
+  }
+}
+
 const paper = document.querySelector<HTMLCanvasElement>('#paper')!;
 const ctx = paper.getContext('2d')!;
 const palette = document.querySelector<HTMLDivElement>('#palette')!;
