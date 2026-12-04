@@ -71,4 +71,45 @@ describe('brick physics', () => {
     expect(physics.positionDrop(piece, [11.5, -1.5])).toBe(true);
     expect(brickPose(piece).y).toBeCloseTo(-2, 5);
   });
+
+  it('lets a support slide sideways while holding back a move into the brick above', () => {
+    const physics = new BrickPhysics();
+    const support = makePhysicalBrick(bar, -1.5, -1);
+    const top = makePhysicalBrick(square, -0.5, -2);
+    physics.add(support);
+    physics.add(top);
+    settle(physics);
+
+    physics.hold(support);
+    physics.moveHeld(support, [-1.5, -5]);
+    expect(brickPose(support).y).toBeCloseTo(-1, 1);
+    expect(physics.moveHeld(support, [2, -1])).toBe(true);
+    expect(brickPose(support).x).toBeCloseTo(2);
+    settle(physics);
+    expect(brickPose(top).y).toBeCloseTo(-1, 1);
+    physics.release(support);
+    settle(physics);
+    expect(brickPose(support).y).toBeCloseTo(-1, 1);
+  });
+
+  it('stops a quick drag at an obstacle and lets the held brick go around it', () => {
+    const physics = new BrickPhysics([{ ...square, x: 1, y: -1 }]);
+    const held = makePhysicalBrick(square, -3, -1);
+    physics.add(held);
+    settle(physics);
+    physics.hold(held);
+    physics.moveHeld(held, [5, -1]);
+    const stop = brickPose(held).x;
+    expect(stop).toBeGreaterThan(-0.2);
+    expect(stop).toBeLessThan(0.03);
+    expect(brickPose(physics.pieces[0]!).x).toBeCloseTo(1);
+
+    physics.moveHeld(held, [stop, -2.5]);
+    physics.moveHeld(held, [5, -2.5]);
+    expect(brickPose(held).x).toBeCloseTo(5);
+    expect(brickPose(held).y).toBeCloseTo(-2.5);
+    physics.release(held);
+    settle(physics);
+    expect(brickPose(held).y).toBeCloseTo(-1, 1);
+  });
 });

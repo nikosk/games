@@ -7,6 +7,9 @@ import './style.css';
 
 type Mode = 'build' | 'pan' | 'remove';
 type Edit = Pick<Build, 'bricks' | 'index' | 'turn'>;
+type Grab = { piece: PhysicalBrick; offset: Cell };
+type BrickMove = Grab & { kind: 'move'; pointer: number; before: Edit; moved: boolean };
+type Drag = BrickMove | { kind: 'tray'; pointer: number; piece: PhysicalBrick };
 
 const canvas = document.querySelector<HTMLCanvasElement>('#room')!;
 const ctx = canvas.getContext('2d')!;
@@ -31,8 +34,8 @@ let database: IDBDatabase | undefined;
 let ready = false;
 let mode: Mode = 'build';
 let navigating = false;
-let drag: { pointer: number; piece: PhysicalBrick } | undefined;
-let pressedAt: Cell | undefined;
+let drag: Drag | undefined;
+let press: { at: Cell; grab?: Grab } | undefined;
 let aim: Cell | undefined;
 let pulse: { piece: PhysicalBrick; started: number } | undefined;
 let audio: AudioContext | undefined;
@@ -52,6 +55,7 @@ function announce(message: string): void {
 }
 
 function store(): void {
+  if (drag?.kind === 'move') return;
   build.bricks = physics.snapshot();
   if (!build.bricks.length && !known.has(build.id)) return;
   build.updated = Date.now();
@@ -130,18 +134,19 @@ function paint(time: number): void {
   ctx.setTransform(pixelX, 0, 0, pixelY, 0, 0);
   paintBackground(floor, step);
   ctx.setTransform(step * pixelX, 0, 0, step * pixelY, -left * step * pixelX, -top * step * pixelY);
+  const held = drag?.kind === 'move' ? drag.piece : undefined;
   for (const piece of physics.pieces) {
     const brick = brickPose(piece);
     if (brick.x - 3 > right || brick.x + 4 < left || brick.y - 3 > bottom || brick.y + 4 < top) continue;
-    paintBrick(ctx, brick, brick.x, brick.y, brick.angle);
+    paintBrick(ctx, brick, brick.x, brick.y, { angle: brick.angle ?? 0, held: piece === held });
   }
-  const draggingBrick = !!drag && !!aim && !drawer.open && !navigating;
-  brickButton.classList.toggle('is-dragging', draggingBrick);
-  canvas.classList.toggle('is-dragging', draggingBrick);
-  if (draggingBrick && drag && aim) {
-    const canDrop = physics.positionDrop(drag.piece, toWorld(aim));
-    const brick = brickPose(drag.piece);
-    paintBrick(ctx, brick, brick.x, brick.y, 0, !canDrop);
+  const trayBrick = drag?.kind === 'tray' && aim ? drag.piece : undefined;
+  brickButton.classList.toggle('is-dragging', !!trayBrick);
+  canvas.classList.toggle('is-dragging', !!held || !!trayBrick);
+  if (trayBrick && aim) {
+    const canDrop = physics.positionDrop(trayBrick, toWorld(aim));
+    const brick = brickPose(trayBrick);
+    paintBrick(ctx, brick, brick.x, brick.y, { faded: !canDrop });
   }
   if (pulse) {
     const fraction = Math.max(0, (time - pulse.started) / 250);
@@ -200,6 +205,25 @@ function saveEdit(before: Edit): void {
   if (undo.length > 25) undo.shift();
   store();
   refresh();
+}
+
+function restorePhysics(bricks: Build['bricks']): void {
+  physics = new BrickPhysics(bricks);
+  lastTick = undefined;
+  elapsed = 0;
+  pulse = undefined;
+}
+
+function cancelDrag(): void {
+  if (drag?.kind === 'move') restorePhysics(drag.before.bricks);
+  drag = undefined;
+  press = undefined;
+  aim = undefined;
+}
+
+function moveBrick(move: BrickMove, point: Cell): void {
+  const [x, y] = toWorld(point);
+  if (physics.moveHeld(move.piece, [x + move.offset[0], y + move.offset[1]])) move.moved = true;
 }
 
 function drop(piece: PhysicalBrick, point: Cell): void {
@@ -262,14 +286,22 @@ canvas.addEventListener('pointerdown', (event) => {
   canvas.setPointerCapture(event.pointerId);
   navigating = navigating || mode === 'pan' || pointers.size > 1;
   canvas.dataset.mode = navigating ? 'pan' : mode;
-  pressedAt = navigating ? undefined : point;
-  if (navigating) { drag = undefined; aim = undefined; }
+  if (navigating) cancelDrag();
+  else {
+    press = { at: point };
+    const world = toWorld(point);
+    const piece = mode === 'build' ? physics.pieceAt(world) : undefined;
+    if (piece) {
+      const { x, y } = brickPose(piece);
+      press.grab = { piece, offset: [x - world[0], y - world[1]] };
+    }
+  }
   redraw();
 });
 brickButton.addEventListener('pointerdown', (event) => {
   if (!ready || drawer.open || pointers.size || event.button !== 0) return;
   mode = 'build';
-  drag = { pointer: event.pointerId, piece: makePhysicalBrick(currentBrick()) };
+  drag = { kind: 'tray', pointer: event.pointerId, piece: makePhysicalBrick(currentBrick()) };
   pointers.set(event.pointerId, local(event));
   canvas.setPointerCapture(event.pointerId);
   aim = undefined;
@@ -281,7 +313,15 @@ canvas.addEventListener('pointermove', (event) => {
   const before = gesture();
   pointers.set(event.pointerId, point);
   if (!navigating) {
-    if (drag) { aim = isOverRoom(event) ? point : undefined; redraw(); }
+    const inRoom = isOverRoom(event);
+    if (!drag && inRoom && press?.grab && Math.hypot(point[0] - press.at[0], point[1] - press.at[1]) >= 12) {
+      if (physics.active) store();
+      drag = { kind: 'move', pointer: event.pointerId, ...press.grab, before: beforeEdit(), moved: false };
+      physics.hold(drag.piece);
+    }
+    if (drag?.kind === 'tray') aim = inRoom ? point : undefined;
+    if (drag?.kind === 'move' && inRoom) moveBrick(drag, point);
+    if (drag) redraw();
     return;
   }
   const after = gesture();
@@ -290,16 +330,20 @@ canvas.addEventListener('pointermove', (event) => {
 });
 function release(event: PointerEvent): void {
   if (!pointers.delete(event.pointerId)) return;
-  const piece = drag?.pointer === event.pointerId ? drag.piece : undefined;
-  if (piece) drag = undefined;
+  const finishing = drag?.pointer === event.pointerId ? drag : undefined;
   if (navigating) {
     if (!pointers.size) { navigating = false; canvas.dataset.mode = mode; store(); }
   } else if (event.type === 'pointerup' && !drawer.open && isOverRoom(event)) {
     const point = local(event);
-    if (piece) drop(piece, toWorld(point));
-    else if (pressedAt && Math.hypot(point[0] - pressedAt[0], point[1] - pressedAt[1]) < 12) touchBrick(toWorld(point));
-  }
-  pressedAt = undefined;
+    drag = undefined;
+    if (finishing?.kind === 'tray') drop(finishing.piece, toWorld(point));
+    else if (finishing?.kind === 'move') {
+      moveBrick(finishing, point);
+      physics.release(finishing.piece);
+      if (finishing.moved) saveEdit(finishing.before);
+    } else if (press && Math.hypot(point[0] - press.at[0], point[1] - press.at[1]) < 12) touchBrick(toWorld(point));
+  } else cancelDrag();
+  press = undefined;
   aim = undefined;
   redraw();
 }
@@ -308,6 +352,7 @@ canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('lostpointercapture', release);
 canvas.addEventListener('wheel', (event) => {
   event.preventDefault();
+  if (drag) return;
   const point = local(event);
   const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1);
   moveView(point, point, Math.exp(-Math.max(-180, Math.min(180, delta)) * 0.004));
@@ -315,21 +360,17 @@ canvas.addEventListener('wheel', (event) => {
 }, { passive: false });
 
 function select(buildToOpen: Build): void {
+  cancelDrag();
   if (ready && physics.active) store();
   build = buildToOpen;
-  physics = new BrickPhysics(build.bricks);
-  lastTick = undefined;
-  elapsed = 0;
+  restorePhysics(build.bricks);
   mode = 'build';
-  drag = undefined;
-  pressedAt = undefined;
-  aim = undefined;
-  pulse = undefined;
   undo.length = 0;
   refresh();
 }
 
 function openShelf(): void {
+  cancelDrag();
   if (physics.active) store();
   shelf.replaceChildren(newButton);
   const sorted = [...known.values()].sort((a, b) => b.updated - a.updated);
@@ -348,9 +389,6 @@ function openShelf(): void {
     card.addEventListener('click', () => { select(saved); store(); drawer.close(); });
     shelf.append(card);
   });
-  drag = undefined;
-  pressedAt = undefined;
-  aim = undefined;
   drawer.showModal();
   redraw();
 }
@@ -395,16 +433,19 @@ undoButton.addEventListener('click', () => {
   if (!change) return;
   build.index = change.index;
   build.turn = change.turn;
-  physics = new BrickPhysics(change.bricks);
-  lastTick = undefined;
-  elapsed = 0;
-  pulse = undefined;
+  restorePhysics(change.bricks);
   store();
   refresh();
 });
 
-document.addEventListener('visibilitychange', () => { if (document.hidden && physics.active) store(); });
-window.addEventListener('pagehide', () => { if (physics.active) store(); });
+function saveBeforeLeaving(): void {
+  cancelDrag();
+  if (physics.active) store();
+  redraw();
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveBeforeLeaving(); });
+window.addEventListener('pagehide', saveBeforeLeaving);
 
 room.addEventListener('load', redraw);
 room.src = roomUrl;

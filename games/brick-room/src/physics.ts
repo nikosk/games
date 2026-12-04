@@ -32,6 +32,12 @@ function rectangles(cells: readonly Cell[], width: number, height: number) {
   return runs;
 }
 
+function hasRoom(body: Matter.Body, nearby: Matter.Body[]): boolean {
+  // Test the rectangles of irregular pieces so their empty corners stay usable.
+  const parts = body.parts.length === 1 ? body.parts : body.parts.slice(1);
+  return parts.every(part => Query.collides(part, nearby).every(collision => collision.depth < 0.5));
+}
+
 export function makePhysicalBrick(brick: Brick, x = 0, y = 0, angle = 0): PhysicalBrick {
   const cells = brickCells(brick);
   const pivot = brickPivot(cells);
@@ -63,7 +69,7 @@ export class BrickPhysics {
     for (const brick of saved) this.add(makePhysicalBrick(brick, brick.x, brick.y, brick.angle), false);
   }
 
-  get active(): boolean { return this.bodies.some(body => !body.isSleeping); }
+  get active(): boolean { return this.bodies.some(body => !body.isStatic && !body.isSleeping); }
 
   step(): void {
     Engine.update(this.engine, physicsStep);
@@ -76,14 +82,18 @@ export class BrickPhysics {
     for (const body of this.bodies) Sleeping.set(body, false);
   }
 
-  add(piece: PhysicalBrick, wake = true): void {
-    const { body } = piece;
-    const requiredWidth = 2 * (Math.abs(body.position.x) + 32 * unit);
+  private extendFloor(x: number): void {
+    const requiredWidth = 2 * (Math.abs(x) + 32 * unit);
     if (requiredWidth > this.floorWidth) {
       const newWidth = Math.max(requiredWidth, 2 * this.floorWidth);
       Body.scale(this.floor, newWidth / this.floorWidth, 1);
       this.floorWidth = newWidth;
     }
+  }
+
+  add(piece: PhysicalBrick, wake = true): void {
+    const { body } = piece;
+    this.extendFloor(body.position.x);
     this.pieces.push(piece);
     this.bodies.push(body);
     Composite.add(this.engine.world, body);
@@ -105,6 +115,50 @@ export class BrickPhysics {
     this.wake();
   }
 
+  hold({ body }: PhysicalBrick): void {
+    Body.setVelocity(body, { x: 0, y: 0 });
+    Body.setStatic(body, true);
+    Body.setPosition(body, body.position);
+  }
+
+  moveHeld({ body, pivot }: PhysicalBrick, [x, y]: Cell): boolean {
+    const start = { ...body.position };
+    const dx = (x + pivot[0]) * unit - start.x;
+    const dy = Math.min((y + pivot[1]) * unit - start.y, -body.bounds.max.y);
+    const nearby = Query.region(this.bodies, {
+      min: { x: body.bounds.min.x + Math.min(0, dx), y: body.bounds.min.y + Math.min(0, dy) },
+      max: { x: body.bounds.max.x + Math.max(0, dx), y: body.bounds.max.y + Math.max(0, dy) },
+    }).filter(other => other !== body);
+
+    if (!nearby.length) Body.setPosition(body, { x: start.x + dx, y: start.y + dy });
+    else {
+      // Check the whole path and slide along an edge when only one axis is blocked.
+      const steps = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / (unit * 0.16));
+      for (let step = 0; step < steps; step++) {
+        const from = { ...body.position };
+        if (dx) {
+          Body.setPosition(body, { x: from.x + dx / steps, y: from.y });
+          if (!hasRoom(body, nearby)) Body.setPosition(body, from);
+        }
+        if (dy) {
+          const x = body.position.x;
+          Body.setPosition(body, { x, y: from.y + dy / steps });
+          if (!hasRoom(body, nearby)) Body.setPosition(body, { x, y: from.y });
+        }
+        if (body.position.x === from.x && body.position.y === from.y) break;
+      }
+    }
+    if (Math.hypot(body.position.x - start.x, body.position.y - start.y) < 0.001) return false;
+    this.extendFloor(body.position.x);
+    this.wake();
+    return true;
+  }
+
+  release({ body }: PhysicalBrick): void {
+    Body.setStatic(body, false);
+    Sleeping.set(body, false);
+  }
+
   private clearAbove(body: Matter.Body, maxLift: number): boolean {
     const origin = { ...body.position };
     const floorLift = Math.max(0, body.bounds.max.y);
@@ -112,11 +166,9 @@ export class BrickPhysics {
       min: { x: body.bounds.min.x, y: body.bounds.min.y - floorLift - maxLift * unit },
       max: body.bounds.max,
     }).filter(other => other !== body);
-    // Test the rectangles of irregular pieces so their empty corners stay usable.
-    const parts = body.parts.length === 1 ? body.parts : body.parts.slice(1);
     for (let lift = 0; lift <= maxLift; lift += 0.15) {
       Body.setPosition(body, { x: origin.x, y: origin.y - floorLift - lift * unit });
-      if (parts.every(part => Query.collides(part, nearby).every(collision => collision.depth < 0.5))) return true;
+      if (hasRoom(body, nearby)) return true;
     }
     Body.setPosition(body, { x: origin.x, y: origin.y - floorLift });
     return false;
