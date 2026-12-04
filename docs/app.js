@@ -52,7 +52,7 @@ function showRoute() {
   const game = games.find((item) => item.id === id);
   shelf.hidden = Boolean(game);
   player.hidden = !game;
-  homeButton.hidden = game?.id === 'doodle-pad';
+  homeButton.hidden = game?.id === 'doodle-pad' || game?.id === 'brick-room';
   if (game) {
     frame.title = game.title;
     const path = gamePath(game);
