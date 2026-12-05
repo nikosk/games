@@ -1,4 +1,5 @@
 export const games = [
+  { id: 'ant-express', title: 'Ant Express', category: 'Jump & Run', icon: '🐜', color: '#f3a86b', description: 'Tilt to drive a leaf-cart home through a giant garden.' },
   { id: 'brick-room', title: 'Brick Room', category: 'Build & Play', icon: '🧱', color: '#ecc18c', description: 'Snap colorful bricks together in an endless toy bedroom.' },
   { id: 'rooftop-raccoons', title: 'Rooftop Raccoons', category: 'Build & Play', icon: '🦝', color: '#c4b8ea', description: 'Take turns stacking stolen junk. Who will make it tumble?' },
   { id: 'doodle-pad', title: 'Doodle Pad', category: 'Build & Play', icon: '🖍️', color: '#bba7e5', description: 'Draw, add felt stamps, and make mirror pictures.' },

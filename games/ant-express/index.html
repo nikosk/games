@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#bfe6ff" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐜</text></svg>" />
+    <title>Ant Express</title>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="hud" hidden>
+      <span class="pill" id="food">🍞 <b>0</b></span>
+      <span class="pill" id="riders"></span>
+      <button class="round" id="pause" type="button" aria-label="Pause">⏸</button>
+    </div>
+    <div id="toast" aria-live="polite"></div>
+    <section class="card-screen" id="title" hidden>
+      <div class="card">
+        <h1>Ant Express</h1>
+        <p class="hill">🏠 <b id="hill-total">0</b> 🍞</p>
+        <div class="album" id="album"></div>
+        <button class="go" id="start" type="button" aria-label="Drive">▶</button>
+        <p class="tip">📱 tilt &nbsp;·&nbsp; 👆 or touch to steer</p>
+      </div>
+    </section>
+    <section class="card-screen" id="home" hidden>
+      <div class="card">
+        <h1>Home!</h1>
+        <p class="delivered">🍞 <b id="delivered">0</b></p>
+        <p class="rode" id="rode"></p>
+        <button class="go" id="again" type="button" aria-label="Drive again">▶</button>
+      </div>
+    </section>
+    <section class="card-screen" id="paused" hidden>
+      <div class="card small">
+        <button class="go" id="resume" type="button" aria-label="Keep driving">▶</button>
+        <div class="row">
+          <button class="round big" id="sound" type="button" aria-label="Sound">🔊</button>
+          <button class="round big" id="restart" type="button" aria-label="Back to the picnic">↺</button>
+        </div>
+      </div>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
