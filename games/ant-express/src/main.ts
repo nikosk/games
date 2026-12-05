@@ -43,6 +43,9 @@ let uVel = 0;
 let speed = 0;
 let wobble = 0;
 let slow = 1;
+let boost = 0; // seconds of speed burst left
+let boostLook = 0; // 0..1, eases the camera in and out of the burst
+let sparkleClock = 0;
 let shake = 0;
 let combo = 0;
 let lastPickup = 0;
@@ -85,7 +88,7 @@ function newTrip(): void {
   forkPlan.clear();
   rand = makeRand((Date.now() ^ (Math.random() * 1e9)) >>> 0);
   world.course = makeCourse(rand);
-  s = 0; u = 0; uVel = 0; speed = 0; wobble = 0; slow = 1; combo = 0; forks = 0;
+  s = 0; u = 0; uVel = 0; speed = 0; wobble = 0; slow = 1; combo = 0; forks = 0; boost = 0; boostLook = 0;
   pending = null; leaving = null;
   load = { food: 0, friends: [] };
   const first = pickFriend(rand, save.friends, []);
@@ -137,11 +140,14 @@ function handleHit(it: Item, mesh: THREE.Object3D | undefined): void {
     combo = clock - lastPickup < 1.2 ? combo + 1 : 0;
     lastPickup = clock;
     sound.pickup(combo);
+    // A sugar cube or a whole line of crumbs gives a speed burst.
+    if (it.kind === 'sugar' || combo % 6 === 5) startBoost();
     if (mesh) flyTo(mesh, () => cart.group.localToWorld(v1.set(0, 0.9, 1.4)), 0.25, () => { mesh.visible = false; });
   } else if (isObstacle(it.kind)) {
     sound.bump();
     wobble = 1;
     slow = 0.5;
+    boost = 0;
     shake = 0.5;
     combo = 0;
     if (mesh && it.kind !== 'post') knockAside(mesh, Math.sign(mesh.position.x - cart.group.position.x) || 1);
@@ -228,6 +234,19 @@ function splashDrops(): void {
     cart.group.localToWorld(d.position.set((i % 2 ? 1 : -1) * 0.9, 0.3, 0));
     ballistic(d, new THREE.Vector3((i % 2 ? 1 : -1) * (2 + Math.random() * 3), 4 + Math.random() * 4, 2 + Math.random() * 3).applyEuler(cart.group.rotation), 0.8);
   }
+}
+
+function startBoost(): void {
+  if (boost <= 0) sound.whoosh();
+  boost = 1.8;
+}
+
+const sparkleMats = [0xffe14d, 0xffffff, 0xffa8d8].map((color) => new THREE.MeshBasicMaterial({ color }));
+const sparkleGeo = new THREE.OctahedronGeometry(0.13);
+function sparkle(): void {
+  const p = new THREE.Mesh(sparkleGeo, sparkleMats[Math.floor(Math.random() * 3)]);
+  cart.group.localToWorld(p.position.set((Math.random() - 0.5) * 1.8, 0.4, 1.4));
+  ballistic(p, new THREE.Vector3((Math.random() - 0.5) * 3, 2 + Math.random() * 3, 0).applyEuler(cart.group.rotation), 0.5);
 }
 
 // ---- Arrival at the anthill ----
@@ -380,7 +399,8 @@ function step(dt: number): void {
   const cur = current.branch;
 
   if (mode === 'drive' || mode === 'arrive') {
-    let target = CRUISE * slow;
+    boost = Math.max(0, boost - dt);
+    let target = CRUISE * slow * (boost > 0 && mode === 'drive' ? 1.65 : 1);
     const stopAt = cur.s1 - 4;
     if (mode === 'drive' && cur.last && s > cur.s1 - 40) mode = 'arrive';
     if (mode === 'arrive') target = Math.min(target, Math.sqrt(Math.max(0, stopAt - s) * 9));
@@ -388,7 +408,9 @@ function step(dt: number): void {
     const followed = nearestBranch(cands, s, u) ?? cur;
     const offRoad = Math.abs(u - branchCenter(followed, s)) > ROAD_HALF - 0.2;
     if (offRoad) target *= 0.75;
-    speed += (target - speed) * Math.min(1, dt * (mode === 'arrive' ? 3 : 1.6));
+    speed += (target - speed) * Math.min(1, dt * (mode === 'arrive' ? 3 : boost > 0 ? 3.5 : 1.6));
+    boostLook += ((boost > 0 ? 1 : 0) - boostLook) * Math.min(1, dt * 4);
+    if (boost > 0 && (sparkleClock += dt) > 0.04) { sparkleClock = 0; sparkle(); }
     s += speed * dt;
     slow += (1 - slow) * Math.min(1, dt * 1.1);
 
@@ -462,6 +484,8 @@ function step(dt: number): void {
     shake = Math.max(0, shake - dt * 2);
     if (shake) camera.position.y += Math.sin(clock * 50) * shake * 0.25;
   }
+  const fov = (camera.aspect < 1 ? 75 : 62) + boostLook * 12;
+  if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   camera.lookAt(camLook);
 
   for (let i = effects.length - 1; i >= 0; i--) if (!effects[i]!(dt)) effects.splice(i, 1);
@@ -497,7 +521,7 @@ renderer.setAnimationLoop((now) => {
 });
 
 // Let a dev console drive it.
-Object.assign(window, { antExpress: { get s() { return s; }, get mode() { return mode; }, get load() { return load; }, jump: (to: number) => { s = to; }, get items() { return current.items; },
+Object.assign(window, { antExpress: { get s() { return s; }, get mode() { return mode; }, get speed() { return speed; }, get load() { return load; }, jump: (to: number) => { s = to; }, get items() { return current.items; },
   /** Fast-forward the game; steer() returns -1..1 for the cart's lane offset. */
   run: (seconds: number, steer?: (lane: number, items: Item[], s: number) => number) => {
     for (let t = 0; t < seconds; t += 1 / 60) {

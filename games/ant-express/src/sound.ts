@@ -79,6 +79,31 @@ export function splash(): void {
 export function friend(): void {
   [659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.08, 0.18, 'triangle', 0.14));
 }
+export function whoosh(): void {
+  const ac = audio();
+  if (!ac || !master) return;
+  const t = ac.currentTime;
+  const len = 0.9;
+  const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * len), ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const filter = ac.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = 2;
+  filter.frequency.setValueAtTime(300, t);
+  filter.frequency.exponentialRampToValueAtTime(3000, t + 0.35);
+  filter.frequency.exponentialRampToValueAtTime(600, t + len);
+  const gain = ac.createGain();
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(0.4, t + 0.12);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + len);
+  src.connect(filter).connect(gain).connect(master);
+  src.start(t);
+  [783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, i * 0.06, 0.15, 'triangle', 0.08));
+}
+
 export function choose(): void {
   tone(1318.5, 0, 0.6, 'sine', 0.12);
   tone(1975.5, 0.02, 0.5, 'sine', 0.05);
