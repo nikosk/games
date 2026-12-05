@@ -337,7 +337,20 @@ function renderTitle(): void {
   }));
 }
 
+// Tilt steering means no touches, so keep the screen from dimming while the game is open.
+// The browser drops the lock when the page is hidden; take it again when it comes back.
+let wakeLock: WakeLockSentinel | null = null;
+async function keepAwake(): Promise<void> {
+  if (wakeLock || document.hidden || !('wakeLock' in navigator)) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch { /* not allowed here; nothing to do */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && mode !== 'title') void keepAwake(); });
+
 function drive(): void {
+  void keepAwake();
   sound.unlock();
   void steering.askForTilt();
   if (mode !== 'title') newTrip();
