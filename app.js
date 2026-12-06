@@ -67,6 +67,13 @@ homeButton.addEventListener('click', () => {
   showRoute();
 });
 window.addEventListener('popstate', showRoute);
+
+// Kids pinch by accident; a zoomed shelf pushes game controls off screen. iPad ignores user-scalable=no, so stop its pinch gestures here and inside each game.
+const stopPinch = (event) => event.preventDefault();
+document.addEventListener('gesturestart', stopPinch);
+frame.addEventListener('load', () => {
+  try { frame.contentDocument?.addEventListener('gesturestart', stopPinch); } catch { /* other origin */ }
+});
 renderCategories();
 renderGames();
 showRoute();
