@@ -1,14 +1,15 @@
-// Steering from tilt, touch (hold left/right of center) or arrow keys. Returns -1..1.
+// Steering from tilt or arrow keys. Returns -1..1.
+// Touch steering (hold left/right of center) is off unless the URL has ?touch: on the tablet,
+// thumbs gripping the screen edge would fight the tilt.
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 
 export class Steering {
   private tilt: number | null = null;
-  private tiltAt = 0;
   private smooth = 0;
   private pointer: { id: number; x: number } | null = null;
   private keys = { left: false, right: false };
 
-  constructor(private readonly target: HTMLElement) {
+  constructor(target: HTMLElement, touch = new URLSearchParams(location.search).has('touch')) {
     window.addEventListener('devicemotion', this.onMotion);
     // The game runs inside the shelf page; if that page holds focus, motion may arrive there instead.
     try {
@@ -18,10 +19,12 @@ export class Steering {
         window.addEventListener('pagehide', () => shelf.removeEventListener('devicemotion', this.onMotion));
       }
     } catch { /* other origin */ }
-    target.addEventListener('pointerdown', this.onDown);
-    window.addEventListener('pointermove', this.onMove);
-    window.addEventListener('pointerup', this.onUp);
-    window.addEventListener('pointercancel', this.onUp);
+    if (touch) {
+      target.addEventListener('pointerdown', this.onDown);
+      window.addEventListener('pointermove', this.onMove);
+      window.addEventListener('pointerup', this.onUp);
+      window.addEventListener('pointercancel', this.onUp);
+    }
     window.addEventListener('keydown', this.onKey);
     window.addEventListener('keyup', this.onKey);
   }
@@ -29,16 +32,12 @@ export class Steering {
   /** iOS asks for motion permission; must be called from a tap. */
   async askForTilt(): Promise<void> {
     const dm = (window as { DeviceMotionEvent?: { requestPermission?: () => Promise<string> } }).DeviceMotionEvent;
-    if (dm?.requestPermission) try { await dm.requestPermission(); } catch { /* touch still works */ }
+    if (dm?.requestPermission) try { await dm.requestPermission(); } catch { /* keys still work */ }
   }
-
-  /** Tilt is live when motion readings arrived in the last second. */
-  get usingTilt(): boolean { return this.tilt !== null && performance.now() - this.tiltAt < 1000; }
 
   value(dt: number): number {
     let raw = 0;
-    // With tilt, touches are ignored: thumbs gripping the screen edge would otherwise override it.
-    if (this.pointer && !this.usingTilt) raw = clamp((this.pointer.x - innerWidth / 2) / (innerWidth * 0.28));
+    if (this.pointer) raw = clamp((this.pointer.x - innerWidth / 2) / (innerWidth * 0.28));
     else if (this.keys.left !== this.keys.right) raw = this.keys.left ? -1 : 1;
     else if (this.tilt !== null) {
       const t = Math.abs(this.tilt) < 0.05 ? 0 : this.tilt - Math.sign(this.tilt) * 0.05;
@@ -57,7 +56,6 @@ export class Steering {
     // Gravity along the screen's horizontal axis: tilting the right edge down steers right.
     const sideways = g.x * Math.cos(angle) - g.y * Math.sin(angle);
     this.tilt = -sideways / 9.81;
-    this.tiltAt = performance.now();
   };
   private onDown = (e: PointerEvent) => {
     if (!this.pointer) this.pointer = { id: e.pointerId, x: e.clientX };
