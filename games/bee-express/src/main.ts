@@ -1,3 +1,4 @@
+import { garden, blossom } from './garden';
 import { clamp, readTilt, tiltInput, type Tilt } from './tilt';
 
 const canvas = document.querySelector('canvas')!;
@@ -11,12 +12,44 @@ const heading = document.querySelector<HTMLElement>('#heading')!;
 const instructions = document.querySelector<HTMLElement>('#instructions')!;
 const fly = document.querySelector<HTMLButtonElement>('#fly')!;
 
-const trail = [
-  [0, 0], [-0.24, -0.22], [-0.47, -0.44], [-0.66, -0.58], [-0.66, -0.58],
-  [-0.42, -0.35], [-0.12, -0.10], [0.19, 0.17], [0.46, 0.43], [0.65, 0.61],
-  [0.65, 0.61], [0.42, 0.40], [0.18, 0.12], [0, -0.16], [0, -0.45], [0, -0.58],
-].map(([x = 0, y = 0], i) => ({ x, y, time: 3 + i * 1.15, taken: false }));
-const finishTime = trail.at(-1)!.time + 1.6;
+const hint = document.querySelector<HTMLElement>('#hint')!;
+const finishTime = 66;
+let route: 'Clover Hollow' | 'Sunflower Row' | undefined;
+let pollen = '';
+let blooms = 0;
+const gardenFlowers = new Set<string>();
+try {
+  for (const kind of (localStorage.getItem('bee-express-garden') ?? '').split(',')) {
+    if (kind === 'Clover' || kind === 'Sunflower') gardenFlowers.add(kind);
+  }
+} catch { /* The garden can grow for this session. */ }
+let message = '';
+let messageUntil = 0;
+let audio: AudioContext | undefined;
+function note(pitch: number, delay = 0) {
+  if (!audio || audio.state !== 'running') return;
+  const start = audio.currentTime + delay;
+  const oscillator = audio.createOscillator(), gain = audio.createGain();
+  oscillator.frequency.value = pitch;
+  gain.gain.setValueAtTime(.0001, start);
+  gain.gain.exponentialRampToValueAtTime(.075, start + .012);
+  gain.gain.exponentialRampToValueAtTime(.0001, start + .24);
+  oscillator.connect(gain); gain.connect(audio.destination);
+  oscillator.start(start); oscillator.stop(start + .25);
+}
+function makeTrail(gold: boolean) {
+  return Array.from({ length: 60 }, (_, i) => {
+    const branch = i >= 23 && i < 44;
+    const wave = Math.sin(i * .32);
+    return {
+      x: (branch ? (gold ? 1 : -1) : 1) * wave * .69,
+      y: branch ? (gold ? .31 : -.31) + .36 * Math.sin(i * .34) : -.57 * Math.sin(i * .26),
+      time: i + 3, taken: false, flower: i % 8 === 4,
+      gold: branch ? gold : i >= 44,
+    };
+  });
+}
+let trail = makeTrail(false);
 const keys = new Set<string>();
 
 let latest: Tilt | undefined;
@@ -29,6 +62,7 @@ let y = 0;
 let steerX = 0;
 let steerY = 0;
 let flash = 0;
+let bloomTime = -2;
 let width = 0;
 let height = 0;
 
@@ -70,15 +104,23 @@ center.addEventListener('click', recenter);
 
 fly.addEventListener('click', async () => {
   fly.disabled = true;
+  try {
+    audio ??= new AudioContext();
+    void audio.resume().catch(() => {});
+  } catch { /* Silent flight on browsers without Web Audio. */ }
   const motion = window.DeviceMotionEvent as (typeof DeviceMotionEvent & {
     requestPermission?: () => Promise<string>;
   }) | undefined;
   try { await motion?.requestPermission?.(); } catch { /* Arrow keys remain available. */ }
   recenter();
   keys.clear();
-  for (const drop of trail) drop.taken = false;
+  route = undefined;
+  pollen = message = '';
+  blooms = messageUntil = 0;
+  bloomTime = -2;
+  trail = makeTrail(false);
   elapsed = collected = x = y = flash = 0;
-  score.value = `Nectar 0 / ${trail.length}`;
+  score.value = `Nectar 0`;
   panel.hidden = true;
   hud.hidden = false;
   active = true;
@@ -110,18 +152,54 @@ function update(dt: number) {
   elapsed += dt;
   flash = Math.max(0, flash - dt * 3);
 
+  if (!route && elapsed >= 23) {
+    route = x > 0 ? 'Sunflower Row' : 'Clover Hollow';
+    const branch = makeTrail(x > 0);
+    trail.splice(23, trail.length - 23, ...branch.slice(23));
+    message = route;
+    messageUntil = elapsed + 3;
+  }
   for (const drop of trail) {
     if (drop.taken || Math.abs(drop.time - elapsed) > 0.19) continue;
     if (Math.hypot(x - drop.x, y - drop.y) > 0.25) continue;
     drop.taken = true;
     flash = 1;
-    score.value = `Nectar ${++collected} / ${trail.length}`;
+    collected++;
+    if (drop.flower) {
+      const kind = drop.gold ? 'Sunflower' : 'Clover';
+      if (pollen === kind) {
+        collected += 5;
+        blooms++;
+        bloomTime = elapsed;
+        gardenFlowers.add(kind);
+        pollen = '';
+        message = 'Pollinated! +5 nectar';
+        note(784, .10); note(988, .20);
+      } else {
+        pollen = kind;
+        message = kind + ' pollen • Find another ' + kind.toLowerCase();
+      }
+      messageUntil = elapsed + 3;
+    }
+    note([392, 440, 523, 587, 659][collected % 5]!);
+    score.value = `Nectar ${collected}`;
   }
+  const prompt = elapsed >= 18 && elapsed < 23 ? '← Clover Hollow　•　Sunflower Row →'
+    : elapsed < messageUntil ? message : elapsed > 61 ? 'Home to the hive!' : '';
+  if (hint.textContent !== prompt) hint.textContent = prompt;
   if (elapsed < finishTime) return;
+  hint.textContent = '';
+  note(523); note(659,.14); note(784,.28);
+  let honey = collected;
+  try {
+    honey += Math.max(0, Number(localStorage.getItem('bee-express-honey')) || 0);
+    localStorage.setItem('bee-express-honey', String(honey));
+    localStorage.setItem('bee-express-garden', [...gardenFlowers].join(','));
+  } catch { /* The trip still counts when storage is unavailable. */ }
   active = false;
   hud.hidden = true;
   heading.textContent = 'Back at the hive!';
-  instructions.textContent = `Nectar collected: ${collected} of ${trail.length}`;
+  instructions.textContent = `${route} · ${blooms} pollinated · ${collected} nectar delivered. Your hive holds ${honey} nectar.`;
   fly.textContent = 'Fly again';
   panel.hidden = false;
   fly.focus({ preventScroll: true });
@@ -129,7 +207,7 @@ function update(dt: number) {
 
 function draw() {
   const middle = width / 2;
-  const horizon = height * 0.65;
+
   const flightCenter = height * 0.49;
   const spanX = width * 0.40;
   const spanY = height * 0.31;
@@ -137,19 +215,15 @@ function draw() {
   const beeY = flightCenter - y * spanY;
 
   ctx.clearRect(0, 0, width, height);
-  // Rows of grass rush out from the horizon as the bee flies.
-  ctx.fillStyle = '#497a4136';
-  for (let row = 0; row < 12; row++) {
-    const depth = 1 - ((row / 12 + elapsed * 0.23) % 1);
-    const scale = 1 / (1 + depth * 14);
-    for (let column = -4; column <= 4; column++) {
-      ctx.beginPath();
-      ctx.ellipse(middle + column * width * 0.23 * scale, horizon + height * 0.52 * scale,
-        15 * scale, 4 * scale, 0, 0, Math.PI * 2);
-      ctx.fill();
+  garden(ctx, width, height, elapsed, x, route === 'Sunflower Row', clamp((elapsed - 58) / 8, 0, 1));
+  if (!active || elapsed > 61) {
+    for (const kind of gardenFlowers) {
+      for (let i = 0; i < 5; i++) {
+        const side = kind === 'Sunflower' ? 1 : -1;
+        blossom(ctx, width * (.5 + side * (.24 + i * .052)), height * (.72 + i * .037), height * (.024 + i * .006), kind === 'Sunflower');
+      }
     }
   }
-
   for (let i = trail.length - 1; i >= 0; i--) {
     const drop = trail[i]!;
     const ahead = drop.time - elapsed;
@@ -159,6 +233,10 @@ function draw() {
     const dropY = flightCenter - drop.y * spanY * scale;
     const radius = clamp(height * 0.038, 10, 23) * scale;
     ctx.globalAlpha = ahead < 0 ? 1 + ahead / 0.19 : Math.min(1, (5 - ahead) * 2);
+    if (drop.flower) {
+      blossom(ctx, dropX, dropY, radius * 2.2, drop.gold);
+      continue;
+    }
     ctx.fillStyle = '#ffcb47';
     ctx.strokeStyle = '#a86d20';
     ctx.lineWidth = Math.max(1, 2 * scale);
@@ -173,6 +251,20 @@ function draw() {
   }
   ctx.globalAlpha = 1;
 
+  const bloomAge = elapsed - bloomTime;
+  if (bloomAge < 1) {
+    ctx.globalAlpha = 1 - bloomAge;
+    for (let petal = 0; petal < 9; petal++) {
+      const angle = petal * Math.PI * 2 / 9;
+      const distance = height * (.05 + bloomAge * .16);
+      ctx.fillStyle = petal % 2 ? '#fff1aa' : '#f5a1bc';
+      ctx.beginPath();
+      ctx.ellipse(beeX + Math.cos(angle) * distance, beeY + Math.sin(angle) * distance,
+        6, 3, angle, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   if (flash > 0) {
     ctx.strokeStyle = `rgba(255, 186, 36, ${flash})`;
     ctx.lineWidth = 3;
