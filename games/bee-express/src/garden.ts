@@ -13,18 +13,32 @@ function flowerSprite(gold: boolean) {
   const c = sprite.getContext('2d')!;
   c.scale(3,3);
   const x = 72, y = 72, r = 60;
-  const count = gold ? 12 : 5;
-  for (let i = 0; i < count; i++) {
-    const a = i * Math.PI * 2 / count;
-    oval(c, x + Math.cos(a) * r * .6, y + Math.sin(a) * r * .6,
-      r * .54, r * (gold ? .2 : .43), gold ? '#ffca42' : '#f096b7', a);
+  const count = gold ? 19 : 11;
+  for (let ring = 0; ring < 2; ring++) {
+    for (let i = 0; i < count; i++) {
+      const a = i * Math.PI * 2 / count + ring * .19;
+      const length = (ring ? 45 : 60) * (1 + .06*Math.sin(i*7));
+      const breadth = gold ? 10 : 14;
+      c.save(); c.translate(x,y); c.rotate(a);
+      const ink = c.createLinearGradient(0,0,length,0);
+      ink.addColorStop(0,gold ? '#b76219' : '#aa536a');
+      ink.addColorStop(.58,gold ? '#f5ae32' : '#e98c9e');
+      ink.addColorStop(1,gold ? '#fff29b' : '#ffe0cc');
+      c.fillStyle = ink;
+      c.beginPath(); c.moveTo(6,0);
+      c.bezierCurveTo(20,-breadth,length-9,-breadth,length, -2);
+      c.bezierCurveTo(length-3, breadth, 20,breadth,6,0);
+      c.fill();
+      c.strokeStyle = gold ? '#ffe49b' : '#fbc4b9'; c.lineWidth=.65;
+      c.beginPath(); c.moveTo(14,0); c.quadraticCurveTo(length*.74,-3,length-4,-2); c.stroke();
+      c.restore();
+    }
   }
-  for (let i = 0; i < count; i++) {
-    const a = i * Math.PI * 2 / count;
-    oval(c,x+Math.cos(a)*r*.69,y+Math.sin(a)*r*.69,r*.29,r*.045,
-      gold ? '#ffe78c' : '#ffc7d4', a);
+  oval(c,x,y,18,18,gold ? '#945622' : '#c4822b');
+  for(let i=0;i<176;i++){
+    const a=i*2.39996, d=17*Math.sqrt(i/176);
+    oval(c,x+Math.cos(a)*d,y+Math.sin(a)*d,.9,1.3,i%3 ? '#ffcf65' : '#ffe69a',a);
   }
-  oval(c, x, y, r * .38, r * .38, gold ? '#86512b' : '#ffeb9a');
   return sprite;
 }
 
@@ -36,39 +50,40 @@ export function blossom(c: Paint, x: number, y: number, r: number, gold: boolean
   c.drawImage(gold ? yellowFlower : pinkFlower, x - size/2, y - size/2, size, size);
 }
 
-export function garden(c: Paint, w: number, h: number, t: number, x: number, gold: boolean, home: number) {
-  const horizon = h * .53;
-  oval(c, w * .78, h * .2, h * .066, h * .066, '#fff3bb');
-  for (let i = 0; i < 6; i++) {
-    const cx = ((i * .23 + .08 + t * .0007) % 1.2 - .1) * w;
-    const cy = h * (.12 + (i % 3) * .075);
-    for (let j = -1; j <= 1; j++) oval(c, cx + j * h * .038, cy + Math.abs(j) * h * .012, h * .056, h * .023, '#fff8df');
-  }
-  for (let layer = 0; layer < 3; layer++) {
-    c.fillStyle = ['#9ec6a5', '#74ab86', gold ? '#a7bc67' : '#9fc581'][layer]!;
-    c.beginPath();
-    for (let i = 0; i <= 80; i++) {
-      const px = i / 80;
-      const py = horizon + h * (layer * .048 + .043 * Math.sin(px * 8 + layer * 3 + t * .008 - x * .06));
-      if (i === 0) c.moveTo(0, py); else c.lineTo(px * w, py);
-    }
-    c.lineTo(w,h); c.lineTo(0,h); c.fill();
-  }
-  // Each flower bed wraps at the horizon, then grows as it passes the bee.
-  for (let i = 0; i < 14; i++) {
-    const depth = (i + (t * 1.3) % 1) / 14;
-    const bed = i - Math.floor(t * 1.3);
-    const scale = .06 + depth ** 2 * 1.55;
-    for (const side of [-1, 1]) {
-      const fx = w * (.5 + side * (.09 + (.37 + .15 * Math.sin(bed * 7 + side)) * scale) - x * .015 * scale);
-      const fy = h * (.61 + scale * .36);
-      const size = h * .055 * scale;
-      c.strokeStyle = '#54845c'; c.lineWidth = Math.max(1, size * .14);
-      c.beginPath(); c.moveTo(fx,fy); c.quadraticCurveTo(fx-size*.22,fy-size,fx,fy-size*2); c.stroke();
-      oval(c, fx+size*.22, fy-size*.82, size*.54,size*.18,'#5e9764',-.6);
-      blossom(c, fx, fy-size*2, size, gold || bed % 4 === 0);
+// A distant thicket seen through the navigable stems. Paint once per viewport.
+const thicket = document.createElement('canvas');
+function paintThicket(w: number,h: number) {
+  thicket.width = w; thicket.height = h;
+  const c = thicket.getContext('2d')!;
+  const light = c.createRadialGradient(w*.62,h*.22,0,w*.6,h*.28,w*.85);
+  light.addColorStop(0,'#f1efd1'); light.addColorStop(.38,'#bdd5a0'); light.addColorStop(1,'#699276');
+  c.fillStyle=light; c.fillRect(0,0,w,h);
+  for(let layer=0;layer<3;layer++){
+    const count=38-layer*9;
+    for(let i=-3;i<count+3;i++){
+      const n=Math.sin(i*33.21+layer*3.1);
+      const base=w*(i+.33*n)/count, tip=base+w*(.14*n+.025);
+      const top=h*(-.42+.69*Math.cos(i*2.71+layer));
+      const broad=w*(.014+layer*.007);
+      c.fillStyle=['#a7c496a6','#7fab80a8','#628e6aaa'][layer]!;
+      c.beginPath(); c.moveTo(base-broad,h);
+      c.quadraticCurveTo(base-broad*2,h*.46,tip,top);
+      c.quadraticCurveTo(base+broad,h*.42,base+broad,h); c.fill();
     }
   }
+  const floor = c.createLinearGradient(0,h*.53,0,h);
+  floor.addColorStop(0,'rgba(49,83,56,0)'); floor.addColorStop(1,'rgba(42,72,48,.67)');
+  c.fillStyle=floor; c.fillRect(0,h*.53,w,h*.47);
+  for(let i=0;i<80;i++){
+    const u=(Math.sin(i*12.89)*417.31)%1, v=(Math.cos(i*6.37)*321.7)%1;
+    oval(c,Math.abs(u)*w,Math.abs(v)*h,1+(i%3)*.65,1+(i%3)*.65,'#fbedd333');
+  }
+
+}
+
+export function garden(c: Paint,w: number,h: number,t: number,x: number,home: number) {
+  if(thicket.width!==Math.ceil(w*1.08)||thicket.height!==h) paintThicket(Math.ceil(w*1.08),h);
+  c.drawImage(thicket,-w*(.04+.013*x+.009*Math.sin(t*.16)),0);
   if (home > 0) {
     const r = h * (.02 + .13 * home);
     const hx = w * .50, hy = h * .48;

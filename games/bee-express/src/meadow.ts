@@ -4,11 +4,6 @@ export const stops = [
   { x: .34, y: -.48, name: 'Clover', gold: false },
   { x: -.55, y: .38, name: 'Sunflower', gold: true },
 ];
-export const approach = 10;
-export function grassGap(leg: number, row: number) {
-  return Math.sin(leg * 1.8 + row * 2.2 + .9) * .54;
-}
-
 // A shake has a push and a return. Slow rotations and duplicate shelf events
 // should not launch the bee. Gravity-inclusive samples work on older tablets.
 export class Shake {

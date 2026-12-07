@@ -16,13 +16,14 @@
         color: #23332d;
         background: #b9e8f4;
       }
-      canvas {
+      #world, #foreground {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
         background: linear-gradient(#8fcfd5, #fff1cd 60%, #a4c47f);
       }
+      #foreground { background:transparent; pointer-events:none; }
       #bee {
         position: absolute;
         left: 0;
@@ -73,29 +74,23 @@
       #fly { background: #f9cd5c; min-width: 100px; }
       .keys { font-size: .88rem; }
 
-      #bee { width: clamp(36px,7vmin,56px); height: clamp(41px,8vmin,64px); }
-      #bee b { position:absolute; inset:18% 15% 2%; border-radius:48% 48% 57% 57%; background:repeating-linear-gradient(175deg,#573e30 0 17%,#f7bd4c 18% 36%); box-shadow:inset -4px -3px 4px #76472765; }
-      #bee em { position:absolute; inset:8% 23% 60%; background:#533f32; border-radius:50%; }
-      #bee em:before,#bee em:after { content:""; position:absolute; width:3px;height:80%;background:#533f32;top:-50%;left:18%;transform:rotate(-25deg); }
-      #bee em:after { left:75%;transform:rotate(25deg); }
-      #bee i:before,#bee i:after { content:""; position:absolute; width:65%;height:43%; top:20%; background:#e6ffffdf; border:1px solid #70aba580; border-radius:90% 50% 70% 40%; transform-origin:right bottom; right:53%; animation:wing .11s infinite alternate; }
-      #bee i:after { scale:-1 1; right:-10%; transform-origin:center; }
-      @keyframes wing { from {transform:rotate(12deg) scaleY(.65)} to {transform:rotate(-12deg)} }
+      #bee { width:clamp(54px,11vmin,92px); aspect-ratio:1; }
+      #bee canvas { display:block;width:100%;height:100%; }
       #panel { border:3px solid #fff9db; background:#fff6dff5; color:#314e40; }
       h1 { font-family:Georgia,serif; font-size:clamp(2rem,7vmin,3rem); }
       #panel:before { content:""; display:block; margin:0 auto 8px; width:44px; height:40px; background:repeating-linear-gradient(165deg,#ffc65b 0 8px,#e6a242 9px 14px); clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
       .keys {color:#526251; font-weight:500; line-height:1.4}
       #fly { background:#355e49; color:white; padding-inline:28px; }
       #hint { position:absolute; bottom:5%; left:50%; transform:translateX(-50%); text-align:center; width:max-content; max-width:90%; background:#284b39ec; color:#fff9df; padding:8px 18px; border-radius:20px; pointer-events:none; }
-      #bee.perched i:before,#bee.perched i:after { animation-play-state:paused; opacity:.72; }
       #launch {position:absolute;bottom:15%;left:50%;transform:translateX(-50%);background:#fff3bd;}
       #hint:empty {display:none}
     </style>
-    <script type="module" crossorigin src="/games/bee-express/assets/index-Dyc2cjwU.js"></script>
+    <script type="module" crossorigin src="/games/bee-express/assets/index-tkRjdoBW.js"></script>
   </head>
   <body>
-    <canvas aria-hidden="true"></canvas>
-    <div id="bee" aria-hidden="true"><i></i><b></b><em></em></div>
+    <canvas id="world" aria-hidden="true"></canvas>
+    <div id="bee" aria-hidden="true"><canvas width="200" height="200"></canvas></div>
+    <canvas id="foreground" aria-hidden="true"></canvas>
     <div id="hud" hidden>
       <output id="score" aria-live="off"></output>
       <button id="center" type="button" aria-label="Recenter tilt">Recenter</button>
