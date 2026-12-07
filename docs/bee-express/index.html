@@ -87,9 +87,11 @@
       .keys {color:#526251; font-weight:500; line-height:1.4}
       #fly { background:#355e49; color:white; padding-inline:28px; }
       #hint { position:absolute; bottom:5%; left:50%; transform:translateX(-50%); text-align:center; width:max-content; max-width:90%; background:#284b39ec; color:#fff9df; padding:8px 18px; border-radius:20px; pointer-events:none; }
+      #bee.perched i:before,#bee.perched i:after { animation-play-state:paused; opacity:.72; }
+      #launch {position:absolute;bottom:15%;left:50%;transform:translateX(-50%);background:#fff3bd;}
       #hint:empty {display:none}
     </style>
-    <script type="module" crossorigin src="/games/bee-express/assets/index-BjisAai0.js"></script>
+    <script type="module" crossorigin src="/games/bee-express/assets/index-Dyc2cjwU.js"></script>
   </head>
   <body>
     <canvas aria-hidden="true"></canvas>
@@ -98,10 +100,10 @@
       <output id="score" aria-live="off"></output>
       <button id="center" type="button" aria-label="Recenter tilt">Recenter</button>
     </div>
-    <div id="hint" role="status"></div><section id="panel" aria-labelledby="heading">
+    <button id="launch" hidden>Launch ↗</button><div id="hint" role="status"></div><section id="panel" aria-labelledby="heading">
       <h1 id="heading">Bee Express</h1>
-      <p id="instructions">Follow the nectar trail. Brush two matching flowers to grow them by your hive.</p>
-      <p class="keys">Tilt to steer. Top edge toward you to climb, away to dive. Or use the arrow keys.</p>
+      <p id="instructions">Thread the giant grass blades. Land on the flowers for pollen, then shake to take flight.</p>
+      <p class="keys">Tilt to steer. Top edge toward you to climb, away to dive. Or use arrows and Space.</p>
       <button id="fly" type="button">Fly</button>
     </section>
   </body>

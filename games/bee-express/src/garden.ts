@@ -9,14 +9,20 @@ function oval(c: Paint, x: number, y: number, rx: number, ry: number, color: str
 
 function flowerSprite(gold: boolean) {
   const sprite = document.createElement('canvas');
-  sprite.width = sprite.height = 144;
+  sprite.width = sprite.height = 432;
   const c = sprite.getContext('2d')!;
+  c.scale(3,3);
   const x = 72, y = 72, r = 60;
   const count = gold ? 12 : 5;
   for (let i = 0; i < count; i++) {
     const a = i * Math.PI * 2 / count;
     oval(c, x + Math.cos(a) * r * .6, y + Math.sin(a) * r * .6,
       r * .54, r * (gold ? .2 : .43), gold ? '#ffca42' : '#f096b7', a);
+  }
+  for (let i = 0; i < count; i++) {
+    const a = i * Math.PI * 2 / count;
+    oval(c,x+Math.cos(a)*r*.69,y+Math.sin(a)*r*.69,r*.29,r*.045,
+      gold ? '#ffe78c' : '#ffc7d4', a);
   }
   oval(c, x, y, r * .38, r * .38, gold ? '#86512b' : '#ffeb9a');
   return sprite;
