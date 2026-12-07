@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#b9e8f4">
+    <title>Bee Express</title>
+    <style>
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body {
+        margin: 0;
+        overflow: hidden;
+        touch-action: none;
+        font: 600 1rem system-ui, sans-serif;
+        color: #23332d;
+        background: #b9e8f4;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(#a8dbef, #e1f4ec 65%, #9fcc7c 65%, #d2e6a3);
+      }
+      #bee {
+        position: absolute;
+        left: 0;
+        top: 0;
+        pointer-events: none;
+        font-size: clamp(42px, 11vmin, 80px);
+        line-height: 1;
+        filter: drop-shadow(0 5px 5px #2542373d);
+      }
+      button {
+        min-height: 44px;
+        padding: 8px 18px;
+        border: 0;
+        border-radius: 999px;
+        color: #23332d;
+        background: #fff6d8;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:focus-visible { outline: 3px solid #244e68; outline-offset: 3px; }
+      #hud {
+        position: absolute;
+        top: max(12px, env(safe-area-inset-top));
+        right: max(12px, env(safe-area-inset-right));
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      #score {
+        border-radius: 999px;
+        padding: 8px 12px;
+        background: #ffffffd9;
+      }
+      #panel {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        width: min(390px, calc(100% - 32px));
+        padding: clamp(14px, 4vmin, 28px);
+        background: #fffdf0f5;
+        border-radius: 24px;
+        box-shadow: 0 8px 32px #25423726;
+      }
+      h1 { margin: 0; font-size: clamp(1.5rem, 5vmin, 2.1rem); }
+      p { margin: 10px 0; }
+      #fly { background: #f9cd5c; min-width: 100px; }
+      .keys { font-size: .88rem; }
+    </style>
+  </head>
+  <body>
+    <canvas aria-hidden="true"></canvas>
+    <div id="bee" aria-hidden="true">🐝</div>
+    <div id="hud" hidden>
+      <output id="score" aria-live="off"></output>
+      <button id="center" type="button" aria-label="Recenter tilt">Recenter</button>
+    </div>
+    <section id="panel" aria-labelledby="heading">
+      <h1 id="heading">Bee Express</h1>
+      <p id="instructions">Hold the tablet comfortably and tap Fly. Tilt left or right to steer. Tip the top edge toward you to climb or away to dive.</p>
+      <p class="keys">Arrow keys also work.</p>
+      <button id="fly" type="button">Fly</button>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

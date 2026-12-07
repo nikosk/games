@@ -11,6 +11,7 @@ export const games = [
   { id: 'cheese-heist', title: 'The Enchanted Toyshop', category: 'Adventures', icon: '🧸', color: '#ae7fb6', description: 'Find the stars in a magical toyshop.' },
   { id: 'bunnys-picnic', title: 'Bunny’s Picnic', category: 'Adventures', icon: '🐰', color: '#d99787', description: 'Help woodland friends get ready for a picnic.' },
   { id: 'bunny-3d', title: 'Pip & the Lost Colors', category: 'Adventures', icon: '🌈', color: '#86a2d8', description: 'Bring the colors back to the meadow.', path: 'bunny-3d/adventure.html' },
+  { id: 'bee-express', title: 'Bee Express', category: 'Jump & Run', icon: '🐝', color: '#f5cc65', description: 'Try a tilt-controlled flight and collect nectar.' },
 ];
 
 /** @param {{ id: string, path?: string }} game */
