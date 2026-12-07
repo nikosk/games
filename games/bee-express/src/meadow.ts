@@ -1,8 +1,8 @@
 export const stops = [
-  { x: -.46, y: -.28, name: 'Clover', gold: false },
-  { x: .54, y: .52, name: 'Sunflower', gold: true },
-  { x: .34, y: -.48, name: 'Clover', gold: false },
-  { x: -.55, y: .38, name: 'Sunflower', gold: true },
+  { x: -.46, y: -.28, name: 'Clover', tiltScale: .55 },
+  { x: .54, y: .52, name: 'Cornflower', tiltScale: .68 },
+  { x: .34, y: -.48, name: 'Poppy', tiltScale: .55 },
+  { x: -.55, y: .38, name: 'Sunflower', tiltScale: .68 },
 ];
 // A shake has a push and a return. Slow rotations and duplicate shelf events
 // should not launch the bee. Gravity-inclusive samples work on older tablets.

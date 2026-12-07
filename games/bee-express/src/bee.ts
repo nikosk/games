@@ -1,45 +1,51 @@
-const TAU=Math.PI*2;
-export function paintBee(canvas: HTMLCanvasElement, time: number, settled: number, bank: number) {
-  const c=canvas.getContext('2d')!;
-  c.setTransform(2,0,0,2,0,0); c.clearRect(0,0,100,100);
-  c.translate(50,50);
-  // Feet reach below the abdomen before the wings fold over the bee's back.
-  c.strokeStyle='#4a332a'; c.lineCap='round'; c.lineWidth=2;
-  for(const side of [-1,1]) for(let i=0;i<3;i++){
-    const y=-9+i*9;
-    c.beginPath(); c.moveTo(side*8,y); c.lineTo(side*(14+settled*3),y+3);
-    c.lineTo(side*(13+settled*8),y+7+settled*3); c.stroke();
+const TAU = Math.PI * 2;
+
+export function paintBee(canvas: HTMLCanvasElement, time: number, settled: number, bank: number, step: number) {
+  const c = canvas.getContext('2d')!;
+  c.setTransform(2, 0, 0, 2, 0, 0);
+  c.clearRect(0, 0, 100, 100);
+  c.translate(50, 50);
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  const ink = '#48312d';
+  function oval(x: number,y: number,rx: number,ry: number,color: string,angle = 0,outline = false) {
+    c.beginPath(); c.ellipse(x,y,rx,ry,angle,0,TAU); c.fillStyle=color; c.fill();
+    if (outline) { c.strokeStyle=ink; c.lineWidth=1.8; c.stroke(); }
   }
-  c.save();
-  c.beginPath(); c.ellipse(0,8,13,22,0,0,TAU); c.clip();
-  const gold=c.createLinearGradient(-14,0,15,0);
-  gold.addColorStop(0,'#a36622');gold.addColorStop(.4,'#ffcb52');gold.addColorStop(1,'#c18424');
-  c.fillStyle=gold;c.fillRect(-15,-16,30,50);
-  c.strokeStyle='#40332c'; c.lineWidth=6;
-  for(const y of [2,13,24]){c.beginPath();c.moveTo(-15,y);c.quadraticCurveTo(0,y+7,15,y-1);c.stroke();}
-  c.restore();
-  c.fillStyle='#594330'; c.beginPath();c.ellipse(0,-14,12,10,0,0,TAU);c.fill();
-  c.strokeStyle='#3c3428';c.lineWidth=1.7;
-  for(const side of [-1,1]){
-    c.beginPath();c.moveTo(side*5,-21);c.quadraticCurveTo(side*6,-30,side*12,-32);c.stroke();
-  }
-  c.fillStyle='#c69244';c.beginPath();c.ellipse(0,-5,14,12,0,0,TAU);c.fill();
-  for(let i=0;i<32;i++){
-    const angle=i*2.4,r=Math.sqrt(i/32);
-    c.strokeStyle=i%3?'#edba65':'#836040';c.lineWidth=1.3;
-    const px=Math.cos(angle)*r*13,py=-5+Math.sin(angle)*r*11;
-    c.beginPath();c.moveTo(px,py);c.lineTo(px+Math.cos(angle)*2,py+2.2);c.stroke();
-  }
-  for(const side of [-1,1]){
-    c.save();c.translate(side*7,-7);c.scale(side,1);
-    const beat=Math.sin(time*71+bank*.35);
-    c.rotate((.15+beat*.38)*(1-settled)+1.21*settled);
-    c.scale(1-.17*settled,.85+.15*beat*(1-settled));
-    c.fillStyle='rgba(232,250,231,.81)';c.strokeStyle='#90b7a3';c.lineWidth=.9;
-    c.beginPath();c.moveTo(0,0);c.bezierCurveTo(12,-10,38,-15,37,-3);
-    c.bezierCurveTo(34,8,10,8,0,0);c.fill();c.stroke();
-    c.beginPath();c.moveTo(2,0);c.quadraticCurveTo(18,-2,34,-5);
-    c.moveTo(14,-1);c.lineTo(22,4);c.moveTo(19,-2);c.lineTo(24,-9);c.stroke();
+
+  for (const side of [-1,1]) {
+    c.save(); c.translate(side*12,-4); c.scale(side,1);
+    c.rotate(.18 + Math.sin(time*60)*.40*(1-settled) + .55*settled);
+    oval(14,-6,19,8,'#d7f8f2',-.39,true);
+    oval(11,2,12,5,'#b3dfdb',.08,true);
+    oval(19,-9,7,1.5,'white',-.42);
     c.restore();
+    const kick = step * side;
+    c.strokeStyle=ink; c.lineWidth=3;
+    c.beginPath(); c.moveTo(side*13,12); c.lineTo(side*19,16+kick*4); c.stroke();
+    c.beginPath(); c.moveTo(side*9,23); c.lineTo(side*(12+settled*3),28+kick*3); c.stroke();
+    oval(side*(13+settled*3),28+kick*3,4,2.4,ink);
   }
+  oval(0,10,19,22,'#ffcb49',-.08,true);
+  c.save(); c.clip();
+  c.strokeStyle='#58403a'; c.lineWidth=6;
+  for (const y of [10,22]) {
+    c.beginPath(); c.moveTo(-21,y-4); c.bezierCurveTo(-10,y+6,10,y+6,24,y-6); c.stroke();
+  }
+  c.restore();
+  c.save(); c.translate(bank*1.6,-11); c.rotate(step*.12);
+  for (const side of [-1,1]) {
+    c.strokeStyle=ink; c.lineWidth=2.5;
+    c.beginPath(); c.moveTo(side*7,-13); c.quadraticCurveTo(side*9,-24,side*16,-24+side*step*2); c.stroke();
+    oval(side*16,-24+side*step*2,3.8,3.5,'#684739',0,true);
+  }
+  oval(0,0,20,17,'#ffda67',0,true);
+  for (const side of [-1,1]) {
+    oval(side*8,-2,6,7.3,'#fff9e9',side*.10,true);
+    oval(side*8+1+bank,-1,3.6,4.7,ink);
+    oval(side*8+2+bank,-3,1.5,1.6,'white');
+    oval(side*14,6,4.1,2.5,'#f69869');
+  }
+  c.beginPath(); c.moveTo(-5,7); c.quadraticCurveTo(0,13+Math.abs(step)*2,6,6); c.strokeStyle=ink; c.lineWidth=2; c.stroke();
+  c.restore();
 }
