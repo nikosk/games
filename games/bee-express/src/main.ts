@@ -2,7 +2,7 @@ import { paintUnderstory, understory } from './understory';
 import { grassBlade, grassRow, gap, legLength, spacing } from './grass';
 import { paintBee } from './bee';
 import { stops, Shake } from './meadow';
-import { drawFlora } from './flora';
+import { drawBankPlants, drawFlora, drawWoodland } from './flora';
 import { landscape, routeHeight, soilHeight } from './landscape';
 import { confetti } from './confetti';
 import { ink } from './ink';
@@ -350,6 +350,7 @@ function draw() {
   const stop = stops[leg];
   const distance = leg*legLength + elapsed;
   landscape(ctx,width,height,eye,distance,x);
+  drawWoodland(ctx,width,height,eye,distance,x);
   const nearest = Math.max(0,Math.ceil((distance-.80)/spacing));
   const farthest = nearest + 6;
   const flowerRow = (leg+1)*6;
@@ -365,6 +366,7 @@ function draw() {
     layer.translate(x*spanX*(1-scale)*.74,0);
     if (!sheet) layer.globalAlpha = fade;
     layer.translate(0,eye*spanY*scale);
+    drawBankPlants(layer,width,height,row,scale,gap(row));
     grassRow(layer,width,height,row,scale);
     drawFlora(layer,width,height,row,scale,gap(row));
     layer.translate(middle,flightCenter);

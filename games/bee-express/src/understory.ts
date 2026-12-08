@@ -63,19 +63,7 @@ export function paintUnderstory(c:CanvasRenderingContext2D,w:number,h:number,row
   c.strokeStyle='#7a4526'; c.lineWidth=.006;
   for(let k=0;k<5;k++){const ky=-lift-1.3+k*.4; c.beginPath();c.moveTo(.88,ky);c.quadraticCurveTo(.92,ky-.05,.95,ky+.02);c.stroke();}
   c.restore();
-  // Puffy canopy: dark back puffs, bright front puffs, each outlined.
-  for(let n=0;n<11;n++){
-    const angle=n*2.4;
-    const p=new Path2D();
-    const cx=.90+Math.cos(angle)*.22, cy=-lift-1.47+Math.sin(angle)*.18;
-    p.ellipse(cx,cy,.16,.16,angle,0,7);
-    const q=new Path2D(); q.addPath(p,m);
-    c.fillStyle=['#2f9a3c','#45b44a','#6ccf55'][n%3]!; c.fill(q);
-    strokePath(c,q,line);
-    const shine=new Path2D(); shine.ellipse(cx-.04,cy-.07,.06,.035,-.3,0,7);
-    const sq=new Path2D(); sq.addPath(shine,m);
-    c.fillStyle='#ffffff40'; c.fill(sq);
-  }
+  paintCanopy(c,m,line,.90,-lift-1.47);
   c.fillStyle=row%3?'#a5683c':'#b97a44';c.fill(secondBranch);strokePath(c,secondBranch,line);c.fill(branch);strokePath(c,branch,line);
   c.fillStyle='#38a24b';c.fill(vine);strokePath(c,vine,line*.8);
   c.fillStyle='#c27a46';c.fill(root);strokePath(c,root,line);
@@ -105,4 +93,20 @@ export function paintUnderstory(c:CanvasRenderingContext2D,w:number,h:number,row
   const bud=new Path2D(); bud.ellipse(stem-.059,.271,.014,.024,.22,0,Math.PI*2);
   const bq=new Path2D(); bq.addPath(bud,m);
   c.fillStyle='#ff7aa2';c.fill(bq);strokePath(c,bq,line*.7);
+}
+
+export function paintCanopy(c:CanvasRenderingContext2D,m:DOMMatrix,line:number,centerX:number,centerY:number) {
+  // Puffy canopy: dark back puffs, bright front puffs, each outlined.
+  for(let n=0;n<11;n++){
+    const angle=n*2.4;
+    const p=new Path2D();
+    const cx=centerX+Math.cos(angle)*.22, cy=centerY+Math.sin(angle)*.18;
+    p.ellipse(cx,cy,.16,.16,angle,0,7);
+    const q=new Path2D(); q.addPath(p,m);
+    c.fillStyle=['#2f9a3c','#45b44a','#6ccf55'][n%3]!; c.fill(q);
+    strokePath(c,q,line);
+    const shine=new Path2D(); shine.ellipse(cx-.04,cy-.07,.06,.035,-.3,0,7);
+    const sq=new Path2D(); sq.addPath(shine,m);
+    c.fillStyle='#ffffff40'; c.fill(sq);
+  }
 }

@@ -1,6 +1,7 @@
 import { blossom } from './garden';
 import { stops } from './meadow';
 import { ink } from './ink';
+import { paintCanopy } from './understory';
 // Small botanical illustrations shared by the plants along each stretch.
 function sprig(patch: number) {
   const sprite = document.createElement('canvas');
@@ -62,4 +63,46 @@ export function drawFlora(c:CanvasRenderingContext2D,w:number,h:number,row:numbe
     blossom(c,px+sprigHeight*.026,base-sprigHeight*.91,sprigHeight*.13,stops[patch]!.name);
   }
   c.drawImage(patches[patch]!,x-size*.29,y-size,size*.59,size);
+}
+
+// Reuse the treetop drawing for the banks of foliage along the flight path.
+const crown = document.createElement('canvas');
+crown.width = 360;
+crown.height = 220;
+paintCanopy(crown.getContext('2d')!,new DOMMatrix().scale(455,300),4,.40,.37);
+
+export function drawWoodland(c:CanvasRenderingContext2D,w:number,h:number,eye:number,distance:number,x:number) {
+  // Distant crowns overlap the sides even when there is a gap between nearby plants.
+  const parallax = Math.sin(distance*.16)*.035-x*.055;
+  const rise = Math.max(0,Math.min(1,(eye+1)/9));
+  for (const side of [-1,1]) {
+    const edge = side < 0 ? 0 : w;
+    for (let i=0;i<8;i++) {
+      const sway = Math.sin(distance*.19+i*2.7+side);
+      const spread = w*(.31+.075*Math.sin(i*3.1+side));
+      const size = h*(.33+.055*Math.sin(i*4.9));
+      const inward = w*(.051+.047*Math.sin(i*2.8+side)+.022*sway+parallax*side);
+      const cy = h*(.02+i*.139+.037*sway+rise*.04);
+      c.drawImage(crown,edge-side*inward-spread/2,cy-size/2,spread,size);
+    }
+  }
+}
+
+export function drawBankPlants(c:CanvasRenderingContext2D,w:number,h:number,row:number,scale:number,gap:number) {
+  const size = h*(1.15+.18*Math.sin(row*1.9))*scale;
+  const crownWidth = Math.max(w*.36,h*.45)*scale;
+  const patch = Math.min(3,Math.floor(row/6));
+  for (const side of [-1,1]) {
+    const x = w*(.5+(.4*gap+side*(.78+.12*Math.sin(row*3.7+side)))*scale);
+    const y = h*(.49+.72*scale);
+    const top = y-size;
+    c.drawImage(patches[(patch+(side===1 ? 1 : 0))%patches.length]!,x-size*.28,top,size*.56,size);
+    c.drawImage(crown,x-crownWidth/2,top-size*.11,crownWidth,size*.67);
+    const bloomX = x-side*crownWidth*.29;
+    const bloomY = y-size*(.38+.09*Math.sin(row+side));
+    blossom(c,bloomX,bloomY,size*.087,stops[patch]!.name);
+    // Higher leaves close the edge of the canopy during the climb.
+    const upper = h*(.49-(1.4+(row%4)*.68)*scale);
+    c.drawImage(crown,x-crownWidth*.67,upper,crownWidth*1.34,size*.96);
+  }
 }
