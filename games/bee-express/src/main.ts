@@ -1,3 +1,4 @@
+import { paintUnderstory, understory } from './understory';
 import { grassBlade, grassRow, gap, legLength, spacing } from './grass';
 import { paintBee } from './bee';
 import { stops, Shake } from './meadow';
@@ -27,6 +28,9 @@ let rest = 0;
 let perched = false;
 let rowPassed = 0;
 let blocked = false;
+let missed = false;
+let visits = 0;
+function cameraY() { return Math.sign(y)*Math.max(0,Math.abs(y)-.63)*.78; }
 let landing = -1;
 let landX = 0, landY = 0;
 let animation = 0;
@@ -137,7 +141,7 @@ fly.addEventListener('click', async () => {
   keys.clear();
   leg = rest = elapsed = collected = x = y = flash = launchGrace = 0;
   perched = false;
-  homeTime = -1;
+  homeTime = -1; visits = 0; missed = false;
   rowPassed = leg * 6;
   blocked = false;
   landing = -1;
@@ -169,6 +173,7 @@ function launch() {
   bee.classList.remove('perched');
   launchButton.hidden = true;
   hint.textContent = '';
+  missed = false;
   leg++;
   rowPassed = leg * 6;
   blocked = false;
@@ -184,13 +189,15 @@ function touchesBlade(row: number) {
   ctx.resetTransform();
   const bx = width*(.5+x*.4), by = height*(.49-y*.31);
   const radius = Math.min(width,height)*.019;
-  const hit = [-1,1].some(side => [0,1,2,3].some(index => {
-    const {outline} = grassBlade(width,height,row,index,side,1);
-    return [[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy]) =>
-      ctx.isPointInPath(outline,bx+dx!*radius,by+dy!*radius));
-  }));
+  const samples=[[0,0],[1,0],[-1,0],[0,1],[0,-1]];
+  const contact=(shape:Path2D) => samples.some(([dx,dy]) =>
+    ctx.isPointInPath(shape,bx+dx!*radius,by+dy!*radius));
+  const plants=understory(width,height,row);
+  const layers = contact(plants.branch) || contact(plants.root) || contact(plants.stalk);
+  const hit = layers || [-1,1].some(side => [0,1,2,3].some(index =>
+    contact(grassBlade(width,height,row,index,side,1).outline)));
   ctx.restore();
-  return hit;
+  return layers ? 2 : hit ? 1 : 0;
 }
 
 function overPollen(stop: typeof stops[number]) {
@@ -226,6 +233,7 @@ function update(dt: number) {
     if (landing === 1) {
       landing = -1; perched = true; rest = 0;
       bee.classList.add('perched'); shake.reset();
+      visits++;
       gardenFlowers.add(stop.name);
       hint.textContent = 'Gathering ' + stop.name.toLowerCase() + ' pollen…';
       note(523); note(659,.16);
@@ -255,25 +263,32 @@ function update(dt: number) {
   steerX += (input.x - steerX) * blend;
   steerY += (input.y - steerY) * blend;
   x = clamp(x + steerX * dt * 1.5, -1, 1);
-  y = clamp(y + steerY * dt * 1.25, -1, 1);
+  y = clamp(y + steerY * dt * 1.25, -1.72, 1.72);
   const distance = leg*legLength + elapsed;
   const row = rowPassed + 1;
   flash = Math.max(0,flash-dt*1.6);
   if (distance + dt >= row*spacing - .000001) {
-    if (touchesBlade(row)) {
+    const contact = touchesBlade(row);
+    if (contact) {
       elapsed = row*spacing - leg*legLength;
       if (!blocked) { note(147); flash = 1; }
       blocked = true;
-      hint.textContent = 'Tilt around the blade';
+      hint.textContent = contact === 1 ? 'Tilt around the blade' : y > 0 ? 'Duck around the branch' : 'Steer past the roots and stems';
       return;
     }
     blocked = false;
     rowPassed = row;
   }
-  elapsed = Math.min(legLength,elapsed+dt);
+  elapsed = stop ? elapsed+dt : Math.min(legLength,elapsed+dt);
   if (stop) {
     if (elapsed >= legLength && overPollen(stop)) {
       landing = 0; landX = x; landY = y;
+      elapsed = legLength;
+      hint.textContent = '';
+    } else if (elapsed >= legLength+.28) {
+      missed = true;
+      leg++;
+      elapsed -= legLength;
       hint.textContent = '';
     } else if (elapsed > legLength - 2) hint.textContent = 'Land on the golden center';
     else if (!flash) hint.textContent = leg === 0 && elapsed < 4 ? 'Weave through the tall grass' : '';
@@ -300,7 +315,7 @@ function finish() {
   hud.hidden = true;
   panel.classList.add('homecoming');
   heading.textContent = 'Back at the hive!';
-  instructions.textContent = `${stops.length} flowers visited. You brought home ${collected} pollen! Hive stores: ${honey}.`;
+  instructions.textContent = `${visits} ${visits === 1 ? 'flower' : 'flowers'} visited. You brought home ${collected} pollen! Hive stores: ${honey}.`;
   fly.textContent = 'Fly again';
   panel.hidden = false;
   fly.focus({ preventScroll: true });
@@ -313,7 +328,8 @@ function draw() {
   const spanX = width * 0.40;
   const spanY = height * 0.31;
   const beeX = middle + x * spanX;
-  const beeY = flightCenter - y * spanY;
+  const eye = cameraY();
+  const beeY = flightCenter - (y-eye) * spanY;
 
   ctx.clearRect(0, 0, width, height);
   const stop = stops[leg];
@@ -330,8 +346,13 @@ function draw() {
     layer.save();
     layer.translate(x*spanX*(1-scale)*.74,-y*spanY*(1-scale)*.74);
     layer.globalAlpha = clamp((ahead+.8)/.23,0,1);
+    layer.translate(0,eye*spanY*scale);
     grassRow(layer,width,height,row,scale);
     drawFlora(layer,width,height,row,scale,gap(row));
+    layer.translate(middle,flightCenter);
+    layer.scale(scale,scale);
+    layer.translate(-middle,-flightCenter);
+    paintUnderstory(layer,width,height,row);
     layer.restore();
   };
   for (let row=farthest;row>flowerRow && row>=nearest;row--) drawRow(row);
@@ -343,10 +364,14 @@ function draw() {
       }
     }
   }
+  let beaconX = 0, beaconY = 0, beaconOpacity = 0;
   if (stop) {
     const scale = 1 / (1 + (legLength - elapsed) * .81);
-    const fx = middle + spanX*(stop.x*scale + x*(1-scale)*.74);
-    const fy = flightCenter - spanY*(stop.y*scale + y*(1-scale)*.74);
+    const bearing = .47+.53*scale;
+    const fx = middle + spanX*(stop.x*bearing + x*(1-bearing)*.74);
+    const fy = flightCenter - spanY*((stop.y-eye)*bearing + (y-eye)*(1-bearing)*.74);
+    beaconX=fx; beaconY=fy;
+    beaconOpacity=clamp((legLength-elapsed-1.0)/1.8,0,1);
     const r = Math.min(height*.32,width*.25)*scale;
     ctx.strokeStyle = '#46764d'; ctx.lineWidth = r*.13;
     ctx.beginPath(); ctx.moveTo(fx,fy); ctx.quadraticCurveTo(fx+r*.48,fy+r*1.6,fx+r*.22,fy+r*4); ctx.stroke();
@@ -369,12 +394,24 @@ function draw() {
   if (!stop && homeTime<0) hive(ctx,width,height,1/(1+(legLength-elapsed)*.81));
   for(let row=Math.min(flowerRow,farthest);row>=nearest;row--) drawRow(row);
   if (homeTime>=0) hive(ctx,width,height,1);
+  if (stop && beaconOpacity>0) {
+    // A pollen glint traces the bearing even when a close blade crosses the bloom.
+    const r=clamp(height*.017,7,15);
+    front.save(); front.globalAlpha=beaconOpacity;
+    const glow=front.createRadialGradient(beaconX,beaconY,0,beaconX,beaconY,r*2.7);
+    glow.addColorStop(0,'#fff2aca8');glow.addColorStop(1,'#ffec9900');
+    front.fillStyle=glow;front.fillRect(beaconX-r*2.7,beaconY-r*2.7,r*5.4,r*5.4);
+    blossom(front,beaconX,beaconY,r,stop.name); front.restore();
+  }
   const lastFlower = stops[leg-1];
   if (lastFlower && elapsed < .85) {
     const lift = elapsed/.85;
     const r = Math.min(height*.32,width*.25)*(1+lift*1.1);
     // The bee rises above the flower immediately after takeoff.
-    ctx.save(); ctx.translate(middle+lastFlower.x*spanX,flightCenter-lastFlower.y*spanY+height*lift*lift);
+    ctx.save(); const spread = missed ? 1+lift*1.9 : 1;
+    ctx.translate(beeX+(lastFlower.x-x)*spanX*spread,
+      beeY+(y-lastFlower.y)*spanY*spread + height*lift*lift*(missed ? .25 : 1));
+    if (missed) ctx.globalAlpha=1-lift;
     ctx.rotate(lastFlower.x<0 ? -.32 : .26); ctx.scale(1,lastFlower.tiltScale);
     blossom(ctx,0,0,r,lastFlower.name); ctx.restore();
   }
