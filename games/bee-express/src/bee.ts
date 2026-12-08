@@ -1,10 +1,12 @@
 const TAU = Math.PI * 2;
 
-export function paintBee(canvas: HTMLCanvasElement, time: number, settled: number, bank: number, step: number) {
+export function paintBee(canvas: HTMLCanvasElement, time: number, settled: number, bank: number, step: number, pitch: number) {
   const c = canvas.getContext('2d')!;
   c.setTransform(2, 0, 0, 2, 0, 0);
   c.clearRect(0, 0, 100, 100);
   c.translate(50, 50);
+  // Narrow the silhouette briefly as she pivots to face the player on touchdown.
+  c.scale(1-.48*Math.sin(settled*Math.PI)**2,1+pitch*.10);
   c.lineCap = 'round';
   c.lineJoin = 'round';
   const ink = '#48312d';
@@ -33,11 +35,21 @@ export function paintBee(canvas: HTMLCanvasElement, time: number, settled: numbe
     c.beginPath(); c.moveTo(-21,y-4); c.bezierCurveTo(-10,y+6,10,y+6,24,y-6); c.stroke();
   }
   c.restore();
-  c.save(); c.translate(bank*1.6,-11); c.rotate(step*.12);
+  c.save(); c.translate(bank*1.6,-11-pitch*4); c.rotate(step*.12);
   for (const side of [-1,1]) {
     c.strokeStyle=ink; c.lineWidth=2.5;
     c.beginPath(); c.moveTo(side*7,-13); c.quadraticCurveTo(side*9,-24,side*16,-24+side*step*2); c.stroke();
     oval(side*16,-24+side*step*2,3.8,3.5,'#684739',0,true);
+  }
+  if (settled<.5) {
+    oval(0,-1-pitch*3,17,13,'#6b4631',0,true);
+    oval(-3,-8-pitch*3,9,3,'#9b7045',-.2);
+    oval(0,7,18,10,'#edb444',0,true);
+    for(let i=0;i<14;i++){
+      const a=i*2.4;
+      oval(12*Math.cos(a),7+6*Math.sin(a),2,.9,i%2?'#ffda79':'#cf953b',a);
+    }
+    c.restore(); return;
   }
   oval(0,0,20,17,'#ffda67',0,true);
   for (const side of [-1,1]) {

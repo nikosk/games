@@ -50,42 +50,6 @@ export function blossom(c: Paint, x: number, y: number, r: number, name: string)
   c.drawImage(flowers.get(name)!, x-size/2,y-size/2,size,size);
 }
 
-// A distant thicket seen through the navigable stems. Paint once per viewport.
-const thicket = document.createElement('canvas');
-function paintThicket(w: number,h: number) {
-  thicket.width = w; thicket.height = h;
-  const c = thicket.getContext('2d')!;
-  const light = c.createRadialGradient(w*.62,h*.22,0,w*.6,h*.28,w*.85);
-  light.addColorStop(0,'#f1efd1'); light.addColorStop(.38,'#bdd5a0'); light.addColorStop(1,'#699276');
-  c.fillStyle=light; c.fillRect(0,0,w,h);
-  for(let layer=0;layer<3;layer++){
-    const count=38-layer*9;
-    for(let i=-3;i<count+3;i++){
-      const n=Math.sin(i*33.21+layer*3.1);
-      const base=w*(i+.33*n)/count, tip=base+w*(.14*n+.025);
-      const top=h*(-.42+.69*Math.cos(i*2.71+layer));
-      const broad=w*(.014+layer*.007);
-      c.fillStyle=['#a7c496a6','#7fab80a8','#628e6aaa'][layer]!;
-      c.beginPath(); c.moveTo(base-broad,h);
-      c.quadraticCurveTo(base-broad*2,h*.46,tip,top);
-      c.quadraticCurveTo(base+broad,h*.42,base+broad,h); c.fill();
-    }
-  }
-  const floor = c.createLinearGradient(0,h*.53,0,h);
-  floor.addColorStop(0,'rgba(49,83,56,0)'); floor.addColorStop(1,'rgba(42,72,48,.67)');
-  c.fillStyle=floor; c.fillRect(0,h*.53,w,h*.47);
-  for(let i=0;i<80;i++){
-    const u=(Math.sin(i*12.89)*417.31)%1, v=(Math.cos(i*6.37)*321.7)%1;
-    oval(c,Math.abs(u)*w,Math.abs(v)*h,1+(i%3)*.65,1+(i%3)*.65,'#fbedd333');
-  }
-
-}
-
-export function garden(c: Paint,w: number,h: number,t: number,x: number) {
-  if(thicket.width!==Math.ceil(w*1.08)||thicket.height!==h) paintThicket(Math.ceil(w*1.08),h);
-  c.drawImage(thicket,-w*(.04+.013*x+.009*Math.sin(t*.16)),0);
-}
-
 export function hive(c: Paint,w: number,h: number,scale: number) {
   const r=Math.min(w*.23,h*.28)*scale;
   c.save(); c.translate(w*.5,h*.49); c.scale(r,r);

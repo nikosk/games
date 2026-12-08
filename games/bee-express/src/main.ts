@@ -1,9 +1,11 @@
 import { paintUnderstory, understory } from './understory';
-import { grassBlade, grassRow, gap, legLength, spacing } from './grass';
+import { grassBlade, grassRow, hasGrass, gap, legLength, spacing } from './grass';
 import { paintBee } from './bee';
 import { stops, Shake } from './meadow';
 import { drawFlora } from './flora';
-import { garden, blossom, hive } from './garden';
+import { landscape, routeHeight, soilHeight } from './landscape';
+import { confetti } from './confetti';
+import { blossom, hive } from './garden';
 import { clamp, readTilt, tiltInput, type Tilt } from './tilt';
 
 const canvas = document.querySelector('canvas')!;
@@ -30,7 +32,11 @@ let rowPassed = 0;
 let blocked = false;
 let missed = false;
 let visits = 0;
-function cameraY() { return Math.sign(y)*Math.max(0,Math.abs(y)-.63)*.78; }
+function cruiseHeight() { return routeHeight(leg,elapsed/legLength); }
+function cameraY() {
+  const offset = Math.sign(y)*Math.min(.88,.63+.22*Math.max(0,Math.abs(y)-.63),Math.abs(y));
+  return Math.max(soilHeight+.25,cruiseHeight()+y-offset);
+}
 let landing = -1;
 let landX = 0, landY = 0;
 let animation = 0;
@@ -184,20 +190,22 @@ function launch() {
 }
 launchButton.addEventListener('click', launch);
 
-function touchesBlade(row: number) {
+function obstruction(row: number) {
   ctx.save();
   ctx.resetTransform();
-  const bx = width*(.5+x*.4), by = height*(.49-y*.31);
+  const bx = width*(.5+x*.4), by = height*(.49-(cruiseHeight()+y)*.31);
   const radius = Math.min(width,height)*.019;
   const samples=[[0,0],[1,0],[-1,0],[0,1],[0,-1]];
   const contact=(shape:Path2D) => samples.some(([dx,dy]) =>
     ctx.isPointInPath(shape,bx+dx!*radius,by+dy!*radius));
   const plants=understory(width,height,row);
-  const layers = contact(plants.branch) || contact(plants.root) || contact(plants.stalk);
-  const hit = layers || [-1,1].some(side => [0,1,2,3].some(index =>
-    contact(grassBlade(width,height,row,index,side,1).outline)));
+  let message = '';
+  if (contact(plants.branch)) message = 'Duck around the branch';
+  else if (contact(plants.root) || contact(plants.vine) || contact(plants.stalk)) message = 'Steer past the roots and stems';
+  else if ([-1,1].some(side => hasGrass(row,side) && [0,1,2,3].some(index =>
+    contact(grassBlade(width,height,row,index,side,1).outline)))) message = 'Tilt around the blade';
   ctx.restore();
-  return layers ? 2 : hit ? 1 : 0;
+  return message;
 }
 
 function overPollen(stop: typeof stops[number]) {
@@ -236,7 +244,7 @@ function update(dt: number) {
       visits++;
       gardenFlowers.add(stop.name);
       hint.textContent = 'Gathering ' + stop.name.toLowerCase() + ' pollen…';
-      note(523); note(659,.16);
+      note(523); note(659,.13); note(784,.26); note(988,.42);
     }
     return;
   }
@@ -263,17 +271,17 @@ function update(dt: number) {
   steerX += (input.x - steerX) * blend;
   steerY += (input.y - steerY) * blend;
   x = clamp(x + steerX * dt * 1.5, -1, 1);
-  y = clamp(y + steerY * dt * 1.25, -1.72, 1.72);
+  y = clamp(y + steerY * dt * 2.45, Math.max(-7,soilHeight+.24-cruiseHeight()), 7);
   const distance = leg*legLength + elapsed;
   const row = rowPassed + 1;
   flash = Math.max(0,flash-dt*1.6);
   if (distance + dt >= row*spacing - .000001) {
-    const contact = touchesBlade(row);
+    const contact = obstruction(row);
     if (contact) {
       elapsed = row*spacing - leg*legLength;
       if (!blocked) { note(147); flash = 1; }
       blocked = true;
-      hint.textContent = contact === 1 ? 'Tilt around the blade' : y > 0 ? 'Duck around the branch' : 'Steer past the roots and stems';
+      hint.textContent = contact;
       return;
     }
     blocked = false;
@@ -329,12 +337,13 @@ function draw() {
   const spanY = height * 0.31;
   const beeX = middle + x * spanX;
   const eye = cameraY();
-  const beeY = flightCenter - (y-eye) * spanY;
+  const altitude = cruiseHeight()+y;
+  const beeY = flightCenter - (altitude-eye) * spanY;
 
   ctx.clearRect(0, 0, width, height);
   const stop = stops[leg];
   const distance = leg*legLength + elapsed;
-  garden(ctx,width,height,distance,x);
+  landscape(ctx,width,height,eye,distance,x);
   const nearest = Math.max(0,Math.ceil((distance-.80)/spacing));
   const farthest = nearest + 6;
   const flowerRow = (leg+1)*6;
@@ -344,7 +353,7 @@ function draw() {
     const scale = 1/(1+ahead*.81);
     const layer = ahead < -.08 ? front : ctx;
     layer.save();
-    layer.translate(x*spanX*(1-scale)*.74,-y*spanY*(1-scale)*.74);
+    layer.translate(x*spanX*(1-scale)*.74,0);
     layer.globalAlpha = clamp((ahead+.8)/.23,0,1);
     layer.translate(0,eye*spanY*scale);
     grassRow(layer,width,height,row,scale);
@@ -369,12 +378,25 @@ function draw() {
     const scale = 1 / (1 + (legLength - elapsed) * .81);
     const bearing = .47+.53*scale;
     const fx = middle + spanX*(stop.x*bearing + x*(1-bearing)*.74);
-    const fy = flightCenter - spanY*((stop.y-eye)*bearing + (y-eye)*(1-bearing)*.74);
-    beaconX=fx; beaconY=fy;
+    const fy = flightCenter - spanY*(routeHeight(leg,1)+stop.y-eye)*scale;
+    beaconX=fx; beaconY=clamp(fy,height*.12,height*.89);
     beaconOpacity=clamp((legLength-elapsed-1.0)/1.8,0,1);
     const r = Math.min(height*.32,width*.25)*scale;
-    ctx.strokeStyle = '#46764d'; ctx.lineWidth = r*.13;
-    ctx.beginPath(); ctx.moveTo(fx,fy); ctx.quadraticCurveTo(fx+r*.48,fy+r*1.6,fx+r*.22,fy+r*4); ctx.stroke();
+    ctx.lineWidth = r*.13;
+    const high = routeHeight(leg,1)>4;
+    ctx.strokeStyle=high?'#79664a':'#46764d';
+    const side=stop.x<0 ? -1 : 1;
+    ctx.beginPath(); ctx.moveTo(fx,fy);
+    ctx.bezierCurveTo(fx+side*r*.48,fy+r*1.6,
+      fx+side*r*(high?3.6:.6),fy+r*(high?1.7:1.9),
+      fx+side*r*(high?4.6:.35),fy+(routeHeight(leg,1)+stop.y-soilHeight)*spanY*scale);
+    ctx.stroke();
+    if(high){
+      for(let i=1;i<=3;i++){
+        ctx.fillStyle=i%2?'#70985a':'#84aa69';ctx.beginPath();
+        ctx.ellipse(fx+side*i*r*.14,fy+i*r*.30,r*.22,r*.078,side*.52,0,7);ctx.fill();
+      }
+    }
     ctx.save(); ctx.translate(fx,fy);
     ctx.rotate(stop.x < 0 ? -.32 : .26); ctx.scale(1,stop.tiltScale);
     blossom(ctx,0,0,r,stop.name);
@@ -410,7 +432,7 @@ function draw() {
     // The bee rises above the flower immediately after takeoff.
     ctx.save(); const spread = missed ? 1+lift*1.9 : 1;
     ctx.translate(beeX+(lastFlower.x-x)*spanX*spread,
-      beeY+(y-lastFlower.y)*spanY*spread + height*lift*lift*(missed ? .25 : 1));
+      beeY+(altitude-routeHeight(leg,0)-lastFlower.y)*spanY*spread + height*lift*lift*(missed ? .25 : 1));
     if (missed) ctx.globalAlpha=1-lift;
     ctx.rotate(lastFlower.x<0 ? -.32 : .26); ctx.scale(1,lastFlower.tiltScale);
     blossom(ctx,0,0,r,lastFlower.name); ctx.restore();
@@ -432,8 +454,13 @@ function draw() {
   const step = Math.sin(phase)*amplitude;
   const sway = step*beeSize()*(atHome ? .19 : .10);
   const hop = Math.abs(Math.sin(phase))*amplitude*beeSize()*(atHome ? .19 : .045);
-  const angle = steerX*24 + (atHome ? 0 : settled*(x<0 ? -19 : 15)) + step*(atHome ? 21 : 16);
-  paintBee(beeArt,animation,settled,steerX,step);
+  const targetX = (stop?.x ?? 0)-x;
+  const targetY = routeHeight(leg,1)+(stop?.y ?? 0)-altitude;
+  const guide = clamp(targetX*18,-19,19)*(1-settled);
+  const pitch = clamp(targetY*.22,-1,1)*(1-settled);
+  const angle = guide + steerX*13 + (atHome ? 0 : settled*(x<0 ? -19 : 15)) + step*(atHome ? 21 : 16);
+  paintBee(beeArt,animation,settled,steerX,step,pitch);
+  if (active && (perched || atHome) && danceTime>=0) confetti(front,beeX,beeY,beeSize(),danceTime,atHome);
   bee.style.transform = `translate(${beeX+sway}px, ${beeY-hop}px) translate(-50%, -50%) rotate(${angle}deg) scale(${1-.08*settled})`;
 }
 
