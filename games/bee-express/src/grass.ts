@@ -12,7 +12,6 @@ export function gap(row: number) {
   if (row > 0 && row % 6 === 0) return stops[row/6-1]?.x ?? 0;
   return .62*Math.sin(row*1.73+.2);
 }
-export function hasGrass(row:number,side:number) { return row%4===0 || side===(row%2 ? 1 : -1); }
 export function grassBlade(w: number,h: number,row: number,index: number,side: number,scale: number) {
   const noise = pattern(row,index,side);
   const mid = gap(row) + side*(.49 + index*.43 + noise*.055);
@@ -34,7 +33,6 @@ export function grassBlade(w: number,h: number,row: number,index: number,side: n
 
 export function grassRow(c: CanvasRenderingContext2D,w: number,h: number,row: number,scale: number) {
   for(const side of [-1,1]) for(let i=3;i>=0;i--){
-    if (!hasGrass(row,side)) continue;
     const b=grassBlade(w,h,row,i,side,scale);
     if(Math.max(b.base,b.end)+b.breadth<0 || Math.min(b.base,b.end)-b.breadth>w) continue;
     const hue=98+Math.round(b.noise*14);

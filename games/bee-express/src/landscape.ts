@@ -80,7 +80,7 @@ export function landscape(c:CanvasRenderingContext2D,w:number,h:number,eye:numbe
   c.fillStyle=ground;c.fillRect(0,horizon,w,h-horizon);
   const height=Math.max(.16,eye-soilHeight);
   // Clover patches, fallen petals and pebbles give the meadow floor a readable plane.
-  for(let i=0;i<100;i++){
+  for(let i=0;i<145;i++){
     const depth=(i*.729-distance*.62+1000)%23;
     const s=1/(.32+depth), gy=horizon+h*.31*height*s;
     const gx=w*(.5+(Math.sin(i*17.27)*3.3-x*.32)*s);
@@ -97,7 +97,7 @@ export function landscape(c:CanvasRenderingContext2D,w:number,h:number,eye:numbe
       c.fillStyle=i%2?'#3f9a3d':'#4aa845';c.fill();
       c.restore(); c.save(); c.translate(gx,gy);
       // Tiny daisies sprinkled on some patches.
-      if(i%4===1){
+      if(i%4===1 || i%4===2){
         for(let k=0;k<3;k++){
           const dx=(k-1)*r*.7, dy=-r*.12*(k%2);
           c.fillStyle='#fffdf4';

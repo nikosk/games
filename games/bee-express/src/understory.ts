@@ -1,3 +1,5 @@
+import { blossom } from './garden';
+import { stops } from './meadow';
 import { strokePath } from './ink';
 // The same filled silhouettes are used for drawing and contact at flight depth.
 export function understory(w: number, h: number, row: number) {
@@ -31,11 +33,18 @@ export function understory(w: number, h: number, row: number) {
   stalk.quadraticCurveTo(x(stem-.11),y(.41),x(stem-.21),y(.35));
   stalk.quadraticCurveTo(x(stem-.13),y(.33),x(stem-.072),y(.38));
   stalk.quadraticCurveTo(x(stem-.08),y(.57),x(stem+.04),y(.92));stalk.closePath();
-  return {branch,root,vine,stalk,side,reach,stem,lift};
+  // A shorter bough grows from the same trunk at a different height.
+  const trunkX=x(.90);
+  const heightOffset=h*(row%2 ? -.52 : .46);
+  const branchPlacement=new DOMMatrix().translate(trunkX,heightOffset)
+    .scale(.68+.08*Math.sin(row),1).translate(-trunkX,0);
+  const secondBranch=new Path2D();
+  secondBranch.addPath(branch,branchPlacement);
+  return {branch,branchPlacement,secondBranch,root,vine,stalk,side,reach,stem,lift};
 }
 
 export function paintUnderstory(c:CanvasRenderingContext2D,w:number,h:number,row:number) {
-  const {branch,root,vine,stalk,side,reach,stem,lift}=understory(w,h,row);
+  const {branch,branchPlacement,secondBranch,root,vine,stalk,side,reach,stem,lift}=understory(w,h,row);
   // The caller scales the context by depth; keep ink weight steady on screen.
   const unit=Math.max(.02,Math.abs(c.getTransform().a)/Math.min(2,window.devicePixelRatio||1));
   const line=Math.max(1.2,4.2*unit)/unit;
@@ -67,7 +76,7 @@ export function paintUnderstory(c:CanvasRenderingContext2D,w:number,h:number,row
     const sq=new Path2D(); sq.addPath(shine,m);
     c.fillStyle='#ffffff40'; c.fill(sq);
   }
-  c.fillStyle=row%3?'#a5683c':'#b97a44';c.fill(branch);strokePath(c,branch,line);
+  c.fillStyle=row%3?'#a5683c':'#b97a44';c.fill(secondBranch);strokePath(c,secondBranch,line);c.fill(branch);strokePath(c,branch,line);
   c.fillStyle='#38a24b';c.fill(vine);strokePath(c,vine,line*.8);
   c.fillStyle='#c27a46';c.fill(root);strokePath(c,root,line);
   c.fillStyle='#3fae4f';c.fill(stalk);strokePath(c,stalk,line*.8);
@@ -77,7 +86,17 @@ export function paintUnderstory(c:CanvasRenderingContext2D,w:number,h:number,row
     leaf.moveTo(x,y);leaf.quadraticCurveTo(x-.047,y-.08,x-.09,y-.065);
     leaf.quadraticCurveTo(x-.052,y+.003,x,y);
     const lq=new Path2D(); lq.addPath(leaf,m);
-    c.fillStyle=i%2?'#6ccf55':'#35a046';c.fill(lq);strokePath(c,lq,line*.7);
+    const secondLeaf=new Path2D();secondLeaf.addPath(lq,branchPlacement);
+    c.fillStyle=i%2?'#6ccf55':'#35a046';c.fill(secondLeaf);strokePath(c,secondLeaf,line*.7);
+    c.fill(lq);strokePath(c,lq,line*.7);
+  }
+  if (row%3!==0) {
+    const kind=stops[Math.min(stops.length-1,Math.floor(row/6))]!.name;
+    const twigTips=[[reach,-.39],[.27,-.77]] as const;
+    for (const [tx,ty] of twigTips) {
+      const tip=branchPlacement.transformPoint({x:w*(.5+side*tx), y:h*(.49+ty-lift)});
+      blossom(c,tip.x,tip.y,h*.036,kind);
+    }
   }
   c.save();c.translate(w*.5,h*.49);c.scale(side*w,h);
   c.strokeStyle='#f0b27a';c.lineWidth=.004;

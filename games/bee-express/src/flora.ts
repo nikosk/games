@@ -1,3 +1,5 @@
+import { blossom } from './garden';
+import { stops } from './meadow';
 import { ink } from './ink';
 // Small botanical illustrations shared by the plants along each stretch.
 function sprig(patch: number) {
@@ -50,5 +52,14 @@ export function drawFlora(c:CanvasRenderingContext2D,w:number,h:number,row:numbe
   const size=h*(.59+.14*Math.sin(row*7))*scale;
   const x=w*(.5+(gap+side*.88)*.4*scale);
   const y=h*(.49+.58*scale);
+  // Smaller flowering sprigs flank the tall plant and leave the middle open.
+  for (const flank of [-1,1]) {
+    const sizeRatio=.42+.14*Math.sin(row*3.1+flank);
+    const sprigHeight=size*sizeRatio;
+    const px=w*(.5+(gap+flank*(1.12+.17*Math.sin(row+flank)))*.4*scale);
+    const base=y+h*.12*scale;
+    c.drawImage(patches[patch]!,px-sprigHeight*.29,base-sprigHeight,sprigHeight*.59,sprigHeight);
+    blossom(c,px+sprigHeight*.026,base-sprigHeight*.91,sprigHeight*.13,stops[patch]!.name);
+  }
   c.drawImage(patches[patch]!,x-size*.29,y-size,size*.59,size);
 }

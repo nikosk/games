@@ -1,5 +1,5 @@
 import { paintUnderstory, understory } from './understory';
-import { grassBlade, grassRow, hasGrass, gap, legLength, spacing } from './grass';
+import { grassBlade, grassRow, gap, legLength, spacing } from './grass';
 import { paintBee } from './bee';
 import { stops, Shake } from './meadow';
 import { drawFlora } from './flora';
@@ -206,9 +206,9 @@ function obstruction(row: number) {
     ctx.isPointInPath(shape,bx+dx!*radius,by+dy!*radius));
   const plants=understory(width,height,row);
   let message = '';
-  if (contact(plants.branch)) message = 'Duck around the branch';
+  if (contact(plants.branch) || contact(plants.secondBranch)) message = 'Duck around the branch';
   else if (contact(plants.root) || contact(plants.vine) || contact(plants.stalk)) message = 'Steer past the roots and stems';
-  else if ([-1,1].some(side => hasGrass(row,side) && [0,1,2,3].some(index =>
+  else if ([-1,1].some(side => [0,1,2,3].some(index =>
     contact(grassBlade(width,height,row,index,side,1).outline)))) message = 'Tilt around the blade';
   ctx.restore();
   return message;
