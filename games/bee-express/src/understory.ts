@@ -1,3 +1,4 @@
+import { strokePath } from './ink';
 // The same filled silhouettes are used for drawing and contact at flight depth.
 export function understory(w: number, h: number, row: number) {
   const side = row % 2 ? 1 : -1;
@@ -35,29 +36,54 @@ export function understory(w: number, h: number, row: number) {
 
 export function paintUnderstory(c:CanvasRenderingContext2D,w:number,h:number,row:number) {
   const {branch,root,vine,stalk,side,reach,stem,lift}=understory(w,h,row);
+  // The caller scales the context by depth; keep ink weight steady on screen.
+  const unit=Math.max(.02,Math.abs(c.getTransform().a)/Math.min(2,window.devicePixelRatio||1));
+  const line=Math.max(1.2,4.2*unit)/unit;
+  const m=new DOMMatrix().translate(w*.5,h*.49).scale(side*w,h);
   // Carry each bough back to a trunk outside the flight lane.
   c.save(); c.translate(w*.5,h*.49); c.scale(side*w,h);
-  c.fillStyle=row%2?'#76624e':'#8c7050';
-  c.beginPath();c.moveTo(.83,.74);c.bezierCurveTo(.99,-.48,.78,-lift,.85,-lift-1.42);
-  c.quadraticCurveTo(.87,-lift-1.7,.97,-lift-1.73);c.quadraticCurveTo(.90,-lift-.35,1.08,.74);c.fill();
+  const trunk=new Path2D();
+  trunk.moveTo(.83,.74);trunk.bezierCurveTo(.99,-.48,.78,-lift,.85,-lift-1.42);
+  trunk.quadraticCurveTo(.87,-lift-1.7,.97,-lift-1.73);trunk.quadraticCurveTo(.90,-lift-.35,1.08,.74);
+  c.restore();
+  const world=new Path2D(); world.addPath(trunk,m);
+  c.fillStyle=row%2?'#a0643a':'#b5733f';c.fill(world);
+  strokePath(c,world,line);
+  c.save(); c.translate(w*.5,h*.49); c.scale(side*w,h);
+  // Bark stripes.
+  c.strokeStyle='#7a4526'; c.lineWidth=.006;
+  for(let k=0;k<5;k++){const ky=-lift-1.3+k*.4; c.beginPath();c.moveTo(.88,ky);c.quadraticCurveTo(.92,ky-.05,.95,ky+.02);c.stroke();}
+  c.restore();
+  // Puffy canopy: dark back puffs, bright front puffs, each outlined.
   for(let n=0;n<11;n++){
     const angle=n*2.4;
-    c.fillStyle=['#639060','#79a467','#96b77b'][n%3]!;
-    c.beginPath();c.ellipse(.90+Math.cos(angle)*.22,-lift-1.47+Math.sin(angle)*.18,
-      .16,.16,angle,0,7);c.fill();
+    const p=new Path2D();
+    const cx=.90+Math.cos(angle)*.22, cy=-lift-1.47+Math.sin(angle)*.18;
+    p.ellipse(cx,cy,.16,.16,angle,0,7);
+    const q=new Path2D(); q.addPath(p,m);
+    c.fillStyle=['#2f9a3c','#45b44a','#6ccf55'][n%3]!; c.fill(q);
+    strokePath(c,q,line);
+    const shine=new Path2D(); shine.ellipse(cx-.04,cy-.07,.06,.035,-.3,0,7);
+    const sq=new Path2D(); sq.addPath(shine,m);
+    c.fillStyle='#ffffff40'; c.fill(sq);
   }
-  c.restore();
-  c.fillStyle=row%3?'#685340':'#796044';c.fill(branch);
-  c.fillStyle='#54804a';c.fill(vine);c.fillStyle='#885e43';c.fill(root);c.fillStyle='#538151';c.fill(stalk);
-  c.save();c.translate(w*.5,h*.49);c.scale(side*w,h);
+  c.fillStyle=row%3?'#a5683c':'#b97a44';c.fill(branch);strokePath(c,branch,line);
+  c.fillStyle='#38a24b';c.fill(vine);strokePath(c,vine,line*.8);
+  c.fillStyle='#c27a46';c.fill(root);strokePath(c,root,line);
+  c.fillStyle='#3fae4f';c.fill(stalk);strokePath(c,stalk,line*.8);
   for(let i=0;i<5;i++) {
     const x=reach+.045*i, y=-.39-.03*i-lift;
-    c.fillStyle=i%2?'#729959':'#476e48';c.beginPath();
-    c.moveTo(x,y);c.quadraticCurveTo(x-.047,y-.08,x-.09,y-.065);
-    c.quadraticCurveTo(x-.052,y+.003,x,y);c.fill();
+    const leaf=new Path2D();
+    leaf.moveTo(x,y);leaf.quadraticCurveTo(x-.047,y-.08,x-.09,y-.065);
+    leaf.quadraticCurveTo(x-.052,y+.003,x,y);
+    const lq=new Path2D(); lq.addPath(leaf,m);
+    c.fillStyle=i%2?'#6ccf55':'#35a046';c.fill(lq);strokePath(c,lq,line*.7);
   }
-  c.strokeStyle='#c3996c';c.lineWidth=.003;
+  c.save();c.translate(w*.5,h*.49);c.scale(side*w,h);
+  c.strokeStyle='#f0b27a';c.lineWidth=.004;
   c.beginPath();c.moveTo(-.5,.70);c.bezierCurveTo(-.31,.45,-.27,.26,-.07,.375);c.stroke();
-  c.fillStyle='#acc675';c.beginPath();c.ellipse(stem-.059,.271,.012,.021,.22,0,Math.PI*2);c.fill();
   c.restore();
+  const bud=new Path2D(); bud.ellipse(stem-.059,.271,.014,.024,.22,0,Math.PI*2);
+  const bq=new Path2D(); bq.addPath(bud,m);
+  c.fillStyle='#ff7aa2';c.fill(bq);strokePath(c,bq,line*.7);
 }

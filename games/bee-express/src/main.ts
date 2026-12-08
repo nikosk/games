@@ -5,6 +5,7 @@ import { stops, Shake } from './meadow';
 import { drawFlora } from './flora';
 import { landscape, routeHeight, soilHeight } from './landscape';
 import { confetti } from './confetti';
+import { ink } from './ink';
 import { blossom, hive } from './garden';
 import { clamp, readTilt, tiltInput, type Tilt } from './tilt';
 
@@ -12,6 +13,8 @@ const canvas = document.querySelector('canvas')!;
 const ctx = canvas.getContext('2d')!;
 const foreground = document.querySelector<HTMLCanvasElement>('#foreground')!;
 const front = foreground.getContext('2d')!;
+const passingCanvas = document.createElement('canvas');
+const passing = passingCanvas.getContext('2d')!;
 const bee = document.querySelector<HTMLElement>('#bee')!;
 const beeArt = bee.querySelector('canvas')!;
 const hud = document.querySelector<HTMLElement>('#hud')!;
@@ -168,6 +171,9 @@ function resize() {
   foreground.width = canvas.width;
   foreground.height = canvas.height;
   front.setTransform(ratio,0,0,ratio,0,0);
+  passingCanvas.width = canvas.width;
+  passingCanvas.height = canvas.height;
+  passing.setTransform(ratio,0,0,ratio,0,0);
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
 window.addEventListener('resize', resize);
@@ -351,10 +357,13 @@ function draw() {
   const drawRow = (row: number) => {
     const ahead = row*spacing-distance;
     const scale = 1/(1+ahead*.81);
-    const layer = ahead < -.08 ? front : ctx;
+    const fade = clamp((ahead+.8)/.23,0,1);
+    const sheet = ahead < -.08 && fade < 1;
+    const layer = sheet ? passing : ahead < -.08 ? front : ctx;
+    if (sheet) passing.clearRect(0,0,width,height);
     layer.save();
     layer.translate(x*spanX*(1-scale)*.74,0);
-    layer.globalAlpha = clamp((ahead+.8)/.23,0,1);
+    if (!sheet) layer.globalAlpha = fade;
     layer.translate(0,eye*spanY*scale);
     grassRow(layer,width,height,row,scale);
     drawFlora(layer,width,height,row,scale,gap(row));
@@ -363,6 +372,11 @@ function draw() {
     layer.translate(-middle,-flightCenter);
     paintUnderstory(layer,width,height,row);
     layer.restore();
+    if (sheet) {
+      // Fade a passing row as one sheet so its ink outlines don't show through.
+      front.save(); front.resetTransform(); front.globalAlpha = fade;
+      front.drawImage(passingCanvas,0,0); front.restore();
+    }
   };
   for (let row=farthest;row>flowerRow && row>=nearest;row--) drawRow(row);
   if (!active || !stop) {
@@ -382,19 +396,20 @@ function draw() {
     beaconX=fx; beaconY=clamp(fy,height*.12,height*.89);
     beaconOpacity=clamp((legLength-elapsed-1.0)/1.8,0,1);
     const r = Math.min(height*.32,width*.25)*scale;
-    ctx.lineWidth = r*.13;
     const high = routeHeight(leg,1)>4;
-    ctx.strokeStyle=high?'#79664a':'#46764d';
     const side=stop.x<0 ? -1 : 1;
     ctx.beginPath(); ctx.moveTo(fx,fy);
     ctx.bezierCurveTo(fx+side*r*.48,fy+r*1.6,
       fx+side*r*(high?3.6:.6),fy+r*(high?1.7:1.9),
       fx+side*r*(high?4.6:.35),fy+(routeHeight(leg,1)+stop.y-soilHeight)*spanY*scale);
-    ctx.stroke();
+    ctx.lineCap='round';
+    ctx.lineWidth = r*.13+Math.max(2,r*.05); ctx.strokeStyle=ink; ctx.stroke();
+    ctx.lineWidth = r*.13; ctx.strokeStyle=high?'#b5733f':'#3fae4f'; ctx.stroke();
     if(high){
       for(let i=1;i<=3;i++){
-        ctx.fillStyle=i%2?'#70985a':'#84aa69';ctx.beginPath();
+        ctx.fillStyle=i%2?'#45b44a':'#6ccf55';ctx.beginPath();
         ctx.ellipse(fx+side*i*r*.14,fy+i*r*.30,r*.22,r*.078,side*.52,0,7);ctx.fill();
+        ctx.lineWidth=Math.max(1.5,r*.025);ctx.strokeStyle=ink;ctx.stroke();
       }
     }
     ctx.save(); ctx.translate(fx,fy);

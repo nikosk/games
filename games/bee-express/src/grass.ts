@@ -1,3 +1,4 @@
+import { strokePath } from './ink';
 // One cross section every 1.6 seconds of unobstructed flight. The sixth sits
 // at the blossom, and the next leg continues from that same point in the grass.
 export const spacing = 1.6;
@@ -36,30 +37,32 @@ export function grassRow(c: CanvasRenderingContext2D,w: number,h: number,row: nu
     if (!hasGrass(row,side)) continue;
     const b=grassBlade(w,h,row,i,side,scale);
     if(Math.max(b.base,b.end)+b.breadth<0 || Math.min(b.base,b.end)-b.breadth>w) continue;
-    const hue=92+Math.round(b.noise*12);
-    const light=33+Math.round(b.noise*6)+Math.min(15,4/scale);
-    const shade=c.createLinearGradient(b.base-b.breadth,0,b.base+b.breadth,0);
-    shade.addColorStop(0,`hsl(${hue} 31% ${light-8}%)`);
-    shade.addColorStop(.48,`hsl(${hue} 39% ${light+4}%)`);
-    shade.addColorStop(.67,`hsl(${hue-7} 39% ${light+17}%)`);
-    shade.addColorStop(1,`hsl(${hue} 34% ${light}%)`);
-    c.fillStyle=shade; c.fill(b.outline);
-    // A folded blade catches light on one curved face.
-    c.fillStyle = 'rgba(230,239,153,.13)';
-    c.beginPath(); c.moveTo(b.base,b.root);
-    c.quadraticCurveTo(b.bend,b.waist,b.end,b.tip);
-    c.quadraticCurveTo(b.bend+b.breadth*.74,b.waist,b.base+b.breadth,b.root); c.fill();
-    for(const vein of [-.54,0,.53]){
-      c.strokeStyle=vein===0?'#d4df8c99':'#b8cd833b'; c.lineWidth=Math.max(.6,scale*(vein===0?1.8:1));
-      c.beginPath(); c.moveTo(b.base+b.breadth*vein,b.root);
-      c.quadraticCurveTo(b.bend+b.breadth*.69*vein,b.waist,b.end,b.tip); c.stroke();
-    }
+    const hue=98+Math.round(b.noise*14);
+    const light=42+Math.round(b.noise*6)+Math.min(12,3/scale);
+    c.fillStyle='#1f4a1a40';
+    c.beginPath(); c.ellipse(b.base,b.root,b.breadth*1.9,b.breadth*.4,0,0,7); c.fill();
+    // Cartoon cel shading: a flat body, a darker fold and a bright rim.
+    c.fillStyle=`hsl(${hue} 62% ${light}%)`; c.fill(b.outline);
+    c.fillStyle=`hsl(${hue+4} 58% ${light-11}%)`;
+    c.beginPath(); c.moveTo(b.base-b.breadth,b.root);
+    c.quadraticCurveTo(b.bend-b.breadth*.78,b.waist,b.end,b.tip);
+    c.quadraticCurveTo(b.bend-b.breadth*.2,b.waist,b.base-b.breadth*.25,b.root); c.fill();
+    c.strokeStyle=`hsl(${hue-12} 80% ${Math.min(82,light+26)}%)`;
+    c.lineWidth=Math.max(1,b.breadth*.16); c.lineCap='round';
+    c.beginPath(); c.moveTo(b.base+b.breadth*.45,b.root);
+    c.quadraticCurveTo(b.bend+b.breadth*.38,b.waist,b.end+(b.base-b.end)*.12,b.tip+(b.root-b.tip)*.12); c.stroke();
+    const edge=new Path2D();
+    edge.moveTo(b.base-b.breadth,b.root);
+    edge.quadraticCurveTo(b.bend-b.breadth*.78,b.waist,b.end,b.tip);
+    edge.quadraticCurveTo(b.bend+b.breadth*.74,b.waist,b.base+b.breadth,b.root);
+    strokePath(c,edge,Math.max(1.2,4.2*scale));
     if(i===0 && b.noise>.1){
       const t=.52, u=1-t;
       const dx=u*u*b.base+2*u*t*b.bend+t*t*b.end, dy=u*u*b.root+2*u*t*b.waist+t*t*b.tip;
-      const r=h*.013*scale;
-      c.fillStyle='#cee6bb98'; c.beginPath(); c.ellipse(dx,dy,r*.8,r,0,0,7); c.fill();
-      c.fillStyle='#f6fff0'; c.beginPath(); c.arc(dx-r*.25,dy-r*.35,r*.23,0,7); c.fill();
+      const r=h*.014*scale;
+      c.fillStyle='#bdf3ffcc'; c.beginPath(); c.ellipse(dx,dy,r*.8,r,0,0,7); c.fill();
+      c.lineWidth=Math.max(.8,r*.18); c.strokeStyle='#2c1e2f'; c.stroke();
+      c.fillStyle='#ffffff'; c.beginPath(); c.arc(dx-r*.25,dy-r*.35,r*.25,0,7); c.fill();
     }
   }
 }
