@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#153f42">
+  <title>Crocodile Hat Lake</title>
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+  <canvas id="lake" aria-label="Crocodile Hat Lake. Tap or drag to swim, or use the arrow keys."></canvas>
+  <header>
+    <a class="shelf" href="../" aria-label="Back to games">‹ <span>Games</span></a>
+    <h1>Crocodile <em>Hat Lake</em></h1>
+    <div class="tools">
+      <div class="tally" aria-label="Hats collected">
+        <svg viewBox="0 0 32 28" aria-hidden="true"><path d="M7 17 10 5q6-5 12 0l3 12c4 1 6 3 6 5 0 6-30 6-30 0 0-2 2-4 6-5Z" fill="#f3b65e"/><path d="m8 13-1 4q9 5 18 0l-1-4q-8 4-16 0Z" fill="#ac503d"/><path d="M4 23q12 4 24 0" fill="none" stroke="#ffe0a0" stroke-linecap="round" stroke-width="2"/></svg>
+        <span id="tally"></span>
+      </div>
+      <button id="sound" type="button" aria-label="Sound" aria-pressed="true"><span aria-hidden="true">♪</span></button>
+    </div>
+  </header>
+  <p id="message" role="status">Collect the floating hats!</p>
+  <aside class="map" aria-label="Lake map">
+    <span>Lake map</span>
+    <canvas id="map" width="172" height="116" aria-label="Hats and home on the lake. Tap the map to swim there."></canvas>
+  </aside>
+  <p id="controls">Tap or drag to swim</p>
+  <dialog id="bedtime" aria-labelledby="goodnight">
+    <canvas id="bed" width="360" height="195" aria-hidden="true"></canvas>
+    <div class="bedtime-copy">
+      <h2 id="goodnight">Goodnight, crocodile!</h2>
+      <p>Every hat is home. Time for a nap.</p>
+      <button id="again" type="button">Swim again</button>
+    </div>
+  </dialog>
+</body>
+</html>
