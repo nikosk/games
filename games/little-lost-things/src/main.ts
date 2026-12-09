@@ -1,122 +1,155 @@
 import './style.css';
-import { scenes } from './scenes';
+import { createCamera, pictureHeight, pictureWidth, type Point } from './camera';
+import { scenes, type Target } from './scenes';
 import * as sound from './sound';
-import { things, type ThingName } from './things';
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const book = $('#book'), page = $('#page'), stage = $('#stage'), strip = $('#strip'), party = $('#party');
+const picture = $<SVGSVGElement>('#picture'), art = $('#art'), preview = $('#preview'), effects = $('#effects');
+const next = $<HTMLButtonElement>('#next');
 const ns = 'http://www.w3.org/2000/svg';
-const box = '0 0 1540 1000';
-const saveKey = 'little-lost-things';
+const saveKey = 'little-lost-things-illustrated';
+const camera = createCamera(stage, picture, guess);
 
-let done: Record<string, ThingName[]> = {};
-try { done = JSON.parse(localStorage.getItem(saveKey) ?? '{}') ?? {}; } catch { /* start fresh */ }
-const save = () => { try { localStorage.setItem(saveKey, JSON.stringify(done)); } catch { /* private mode */ } };
+let done: Record<string, string[]> = {};
+try {
+  const saved = localStorage.getItem(saveKey) ?? localStorage.getItem('little-lost-things');
+  done = JSON.parse(saved ?? '{}') ?? {};
+} catch { /* start fresh */ }
 
 let index = 0;
-let left: ThingName[] = [];
-let svg: SVGSVGElement;
+let left: Target[] = [];
 let partyTimer = 0;
 
-const pictures = scenes.map((s) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="${ns}" viewBox="${box}">${s.art}</svg>`));
+const label = (name: string) => name.replace(/[A-Z]/g, (letter) => ' ' + letter.toLowerCase());
+const thumb = (name: string) => strip.querySelector<HTMLButtonElement>(`[data-thing="${name}"]`)!;
+const midpoint = ([, x, y, w, h]: Target) => ({ x: x + w / 2, y: y + h / 2 });
 
-function showBook() {
+function showBook(restoreFocus = false) {
   clearTimeout(partyTimer);
+  camera.clearPointers();
   page.hidden = true;
   book.hidden = false;
-  $('#pages').replaceChildren(...scenes.map((s, i) => {
+  const cards = scenes.map((scene, i) => {
     const card = document.createElement('button');
     card.className = 'card';
-    card.setAttribute('aria-label', s.title);
-    card.style.setProperty('--c', s.color);
-    card.innerHTML = `<img src="${pictures[i]}" alt="" draggable="false"><span>${s.targets.map((t) => `<i class="${done[s.id]?.includes(t) ? 'on' : ''}"></i>`).join('')}</span>`;
+    card.style.setProperty('--color', scene.color);
+    card.innerHTML = `<img src="${scene.preview}" width="480" height="320" alt="" draggable="false">
+      <span class="card-title">${scene.title}</span>
+      <span class="dots" aria-hidden="true">${scene.targets.map(([name]) =>
+        `<i class="${done[scene.id]?.includes(name) ? 'on' : ''}"></i>`).join('')}</span>`;
     card.onclick = () => open(i);
     return card;
-  }));
+  });
+  $('#pages').replaceChildren(...cards);
+  if (restoreFocus) cards[index]?.focus();
 }
 
 function open(i: number) {
   clearTimeout(partyTimer);
   index = i;
-  const s = scenes[i]!;
-  // A finished picture starts over.
-  if ((done[s.id]?.length ?? 0) >= s.targets.length) delete done[s.id];
-  left = s.targets.filter((t) => !done[s.id]?.includes(t));
+  const scene = scenes[i]!;
+  // A finished picture starts over, and an unfinished one keeps its progress.
+  left = scene.targets.filter(([name]) => !done[scene.id]?.includes(name));
+  if (!left.length) {
+    delete done[scene.id];
+    left = [...scene.targets];
+  }
+
   book.hidden = true;
   page.hidden = false;
   party.hidden = true;
-  party.querySelectorAll('.bit').forEach((b) => b.remove());
-  stage.innerHTML = `<svg viewBox="${box}" role="img" aria-label="${s.title}">${s.art}</svg>`;
-  svg = stage.querySelector('svg')!;
-  strip.replaceChildren(...s.targets.map((t, n) => {
+  party.querySelectorAll('.bit').forEach((bit) => bit.remove());
+  stage.setAttribute('aria-label', scene.title);
+  stage.style.setProperty('--color', scene.color);
+  effects.replaceChildren();
+  preview.setAttribute('href', scene.preview);
+  art.setAttribute('href', scene.art);
+  strip.replaceChildren(...scene.targets.map((target, n) => {
+    const [name, x, y, w, h] = target;
+    const pad = Math.max(w, h) * .075;
     const b = document.createElement('button');
     b.className = 'thumb';
-    b.dataset.thing = t;
-    b.setAttribute('aria-label', 'Find the ' + t.replace(/[A-Z]/g, (x) => ' ' + x.toLowerCase()));
-    b.style.setProperty('--c', ['#f6d3b0', '#cfe0b8', '#bfdfe2', '#f3c4bd', '#d9cbe6'][n]!);
-    b.innerHTML = `<svg viewBox="-70 -70 140 140" aria-hidden="true"><g>${things[t]()}</g></svg>`;
-    b.onclick = () => hint(t);
+    b.dataset.thing = name;
+    b.setAttribute('aria-label', 'Hint for ' + label(name));
+    b.style.setProperty('--clue-color', ['#f6d3b0', '#d2dfa7', '#bfdfe2', '#f3c4bd', '#e4d7ed'][n]!);
+    const crop = [x - pad, y - pad, w + 2 * pad, h + 2 * pad];
+    b.innerHTML = `<svg viewBox="${crop.join(' ')}" aria-hidden="true">
+      <clipPath id="clue-${name}"><rect x="${crop[0]}" y="${crop[1]}" width="${crop[2]}" height="${crop[3]}" rx="8"/></clipPath>
+      <image href="${scene.art}" width="${pictureWidth}" height="${pictureHeight}" clip-path="url(#clue-${name})"/>
+      </svg>`;
+    b.onclick = () => hint(target);
     return b;
   }));
-  for (const t of strip.querySelectorAll('svg')) {
-    const b = t.querySelector('g')!.getBBox(), size = Math.max(b.width, b.height) * 1.45;
-    t.setAttribute('viewBox', `${b.x + b.width / 2 - size / 2} ${b.y + b.height / 2 - size / 2} ${size} ${size}`);
+  camera.reset();
+  for (const target of scene.targets) {
+    if (left.includes(target)) continue;
+    ring(target, false);
+    markClue(target[0]);
   }
-  for (const t of s.targets) if (!left.includes(t)) { ring(t); thumb(t).classList.add('found'); }
+  updateTally();
+  stage.focus({ preventScroll: true });
 }
 
-const thumb = (t: ThingName) => strip.querySelector<HTMLElement>(`[data-thing="${t}"]`)!;
-const lost = (t: ThingName) => svg.querySelector<SVGGElement>(`[data-thing="${t}"]`)!;
-
-function toScene(x: number, y: number) { return new DOMPoint(x, y).matrixTransform(svg.getScreenCTM()!.inverse()); }
-
-/** Center and size of a thing, in picture units. */
-function spot(t: ThingName) {
-  const b = lost(t).getBoundingClientRect();
-  const a = toScene(b.left, b.top), z = toScene(b.right, b.bottom);
-  return { x: (a.x + z.x) / 2, y: (a.y + z.y) / 2, rx: (z.x - a.x) / 2, ry: (z.y - a.y) / 2 };
+function updateTally() {
+  const total = scenes[index]!.targets.length;
+  $('#tally').textContent = `${total - left.length} of ${total} found`;
 }
 
 function add(tag: string, attrs: Record<string, string | number>, life = 0) {
   const el = document.createElementNS(ns, tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-  svg.append(el);
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, String(value));
+  effects.append(el);
   if (life) setTimeout(() => el.remove(), life);
   return el;
 }
 
-function play(el: Element, name: string) {
-  el.classList.remove(name);
-  el.getBoundingClientRect();
-  el.classList.add(name);
-  el.addEventListener('animationend', () => el.classList.remove(name), { once: true });
+function pop(el: HTMLElement) {
+  el.animate([{ scale: '.85' }, { scale: '1.12', offset: .45 }, { scale: '1' }], 360);
 }
 
-function ring(t: ThingName) {
-  const { x, y, rx, ry } = spot(t), q = Math.max(rx, ry) + 18;
-  add('path', { class: 'ring', pathLength: 1, d: `M${x - q * .5} ${y - q * .9}C${x - q * 1.5} ${y - q * .3} ${x - q * 1.1} ${y + q * 1.1} ${x} ${y + q}C${x + q * 1.4} ${y + q * .95} ${x + q * 1.3} ${y - q * 1.1} ${x} ${y - q}Q${x - q * .5} ${y - q * 1.02} ${x - q * .8} ${y - q * .62}` });
+function ring(target: Target, animate = true) {
+  const [, , , w, h] = target;
+  const { x, y } = midpoint(target);
+  add('ellipse', {
+    class: animate ? 'ring drawing' : 'ring', pathLength: 1,
+    cx: x, cy: y, rx: w * .67 + 8, ry: h * .67 + 8,
+  });
 }
 
-function collect(t: ThingName) {
-  const s = scenes[index]!, { x, y } = spot(t);
-  ring(t);
-  left = left.filter((q) => q !== t);
-  (done[s.id] ??= []).push(t);
-  save();
-  play(lost(t), 'wiggle');
-  thumb(t).classList.add('found');
-  play(thumb(t), 'pop');
+function markClue(name: string) {
+  const clue = thumb(name);
+  clue.classList.add('found');
+  clue.setAttribute('aria-label', label(name) + ' found');
+  clue.setAttribute('aria-disabled', 'true');
+}
+
+function collect(target: Target) {
+  const scene = scenes[index]!, [name] = target, { x, y } = midpoint(target);
+  ring(target);
+  left = left.filter((other) => other !== target);
+  (done[scene.id] ??= []).push(name);
+  try { localStorage.setItem(saveKey, JSON.stringify(done)); } catch { /* private mode */ }
+  markClue(name);
+  pop(thumb(name));
+  updateTally();
+
   for (let i = 0; i < 12; i++) {
-    const a = i * Math.PI / 6, dot = add('circle', { class: 'spark', cx: x, cy: y, r: 11, fill: ['#fff3b8', '#f4b942', '#f1817a'][i % 3]! }, 900);
-    dot.style.setProperty('--x', Math.cos(a) * 120 + 'px');
-    dot.style.setProperty('--y', Math.sin(a) * 120 + 'px');
+    const angle = i * Math.PI / 6;
+    const dot = add('circle', {
+      class: 'spark', cx: x, cy: y, r: 7, fill: ['#fff3b8', '#f4b942', '#f1817a'][i % 3]!,
+    }, 750);
+    dot.style.setProperty('--x', Math.cos(angle) * 90 + 'px');
+    dot.style.setProperty('--y', Math.sin(angle) * 90 + 'px');
   }
-  sound.found(s.targets.length - left.length);
-  if (!left.length) partyTimer = window.setTimeout(celebrate, 1300);
+  sound.found(scene.targets.length - left.length);
+  if (!left.length) partyTimer = window.setTimeout(celebrate, 850);
 }
 
 function celebrate() {
   party.hidden = false;
+  next.setAttribute('aria-label', index + 1 < scenes.length ? 'Next picture' : 'All pictures');
+  next.focus({ preventScroll: true });
   sound.party();
   for (let i = 0; i < 50; i++) {
     const bit = document.createElement('div');
@@ -126,36 +159,44 @@ function celebrate() {
   }
 }
 
-/** Lights up the right part of the picture without pointing straight at the thing. */
-function hint(t: ThingName) {
-  if (!left.includes(t)) return;
-  svg.querySelectorAll('.hint').forEach((h) => h.remove());
-  const { x, y } = spot(t), a = Math.random() * 6.28;
-  add('circle', { class: 'hint', cx: x + Math.cos(a) * 90, cy: y + Math.sin(a) * 90, r: 190 }, 2500);
-  play(thumb(t), 'pop');
+/** Light up a patch of the picture around the thing. */
+function hint(target: Target) {
+  if (!left.includes(target)) return;
+  effects.querySelector('.hint')?.remove();
+  const { x, y } = midpoint(target), angle = Math.random() * Math.PI * 2;
+  const r = Math.max(target[3], target[4]) / 2 + 88;
+  const cx = x + Math.cos(angle) * 60, cy = y + Math.sin(angle) * 60;
+  camera.reveal({ x, y }, Math.min(r, 130));
+  add('circle', { class: 'hint', cx, cy, r }, 2500);
+  pop(thumb(target[0]));
   sound.hint();
 }
 
-stage.addEventListener('pointerdown', (ev) => {
-  if (!ev.isPrimary || !party.hidden) return;
-  let best: ThingName | undefined, bestGap = Infinity;
-  for (const t of left) {
-    const b = lost(t).getBoundingClientRect();
-    const cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
-    const dx = Math.abs(ev.clientX - cx), dy = Math.abs(ev.clientY - cy);
-    // Small fingers get a little extra room.
-    const inside = dx < Math.max(30, b.width / 2 + 10) && dy < Math.max(30, b.height / 2 + 10);
-    if (inside && dx + dy < bestGap) { best = t; bestGap = dx + dy; }
+function guess(point: Point, scale: number) {
+  if (!left.length || point.x < 0 || point.x > pictureWidth || point.y < 0 || point.y > pictureHeight) return;
+  let best: Target | undefined;
+  let bestGap = Infinity;
+  for (const target of left) {
+    const center = midpoint(target);
+    const dx = Math.abs(point.x - center.x), dy = Math.abs(point.y - center.y);
+    const rx = Math.max(19 / scale, target[3] / 2 + 5 / scale);
+    const ry = Math.max(19 / scale, target[4] / 2 + 5 / scale);
+    const gap = dx / rx + dy / ry;
+    if (dx <= rx && dy <= ry && gap < bestGap) {
+      best = target;
+      bestGap = gap;
+    }
   }
   if (best) return collect(best);
-  const bob = (ev.target as Element).closest('.friend')?.querySelector('.bob');
-  if (bob) { play(bob, 'hop'); sound.squeak(); return; }
-  const at = toScene(ev.clientX, ev.clientY);
-  add('circle', { class: 'miss', cx: at.x, cy: at.y, r: 24 }, 500);
+  add('circle', { class: 'miss', cx: point.x, cy: point.y, r: 15 / scale }, 500);
   sound.miss();
-});
-$('#back').onclick = showBook;
-$('#next').onclick = () => index + 1 < scenes.length ? open(index + 1) : showBook();
-document.addEventListener('contextmenu', (ev) => ev.preventDefault());
+}
+
+$('#zoom-in').onclick = () => camera.zoomBy(1.3);
+$('#zoom-out').onclick = () => camera.zoomBy(1 / 1.3);
+$('#overview').onclick = camera.overview;
+$('#back').onclick = () => showBook(true);
+next.onclick = () => index + 1 < scenes.length ? open(index + 1) : showBook(true);
+stage.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
 showBook();
