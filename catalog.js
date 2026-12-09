@@ -6,6 +6,7 @@ export const games = [
   { id: 'doodle-pad', title: 'Doodle Pad', category: 'Build & Play', icon: '🖍️', color: '#bba7e5', description: 'Draw, add felt stamps, and make mirror pictures.' },
   { id: 'pond-poppers', title: 'Pond Poppers', category: 'Build & Play', icon: '🐸', color: '#abd391', description: 'Take turns lobbing seeds and reshaping the pond bank.' },
   { id: 'sandcastle-smash', title: 'Sandcastle Smash!', category: 'Build & Play', icon: '🏖️', color: '#f1bb70', description: 'Pull back a beach ball and topple the sandcastle.', path: 'sandcastle-smash.html' },
+  { id: 'little-lost-things', title: 'Little Lost Things', category: 'Puzzles', icon: '🧦', color: '#f0b36a', description: 'Find five hidden things in each busy picture.' },
   { id: 'peek-and-find', title: 'Peek & Find', category: 'Puzzles', icon: '🔎', color: '#8fcbe6', description: 'Spot the little row of animals or shapes hiding in the grid.' },
   { id: 'wild-pairs', title: 'Wild Pairs', category: 'Puzzles', icon: '🦊', color: '#6b9f70', description: 'Find matching meadow friends.' },
   { id: 'sparky-assembly', title: 'Sparky’s Assembly Line', category: 'Puzzles', icon: '🤖', color: '#7192c4', description: 'Help Sparky move the crate home.' },
