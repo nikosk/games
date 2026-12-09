@@ -29,25 +29,23 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 h1 { margin: 0; font: bold clamp(35px, 8vmin, 68px)/1.06 Georgia, serif; color: #823c2b; }
 #book p { margin: 10px 0 0; font-size: clamp(13px, 2.2vmin, 16px); }
 #pages {
-  --card-width: min(29vw, 37vh, 286px);
-  --gap: clamp(10px, 2vmin, 18px);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--gap);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(10px, 2vmin, 18px);
   width: 100%;
-  max-width: calc(3 * (var(--card-width) + var(--gap)));
+  max-width: 1120px;
 }
 .card {
-  width: var(--card-width);
+  display: flex;
+  flex-direction: column;
   padding: 7px 7px 10px;
   border-radius: 15px;
   background: #fffaf0;
   box-shadow: 0 2px 0 #dcc4a1, 0 4px 12px #5c392918;
 }
 .card img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 9px; background: var(--color); }
-.card-title { display: block; margin: 6px 0; font: bold clamp(15px, 2.9vmin, 22px) Georgia, serif; }
-.dots { display: flex; justify-content: center; gap: 6px; }
+.card-title { margin: 6px 0; font: bold clamp(14px, 2.7vmin, 21px) Georgia, serif; }
+.dots { display: flex; justify-content: center; gap: 6px; margin-top: auto; }
 .dots i { width: 8px; height: 8px; border-radius: 50%; background: #e8d9bf; }
 .dots i.on { background: #57825e; }
 .card:active { transform: translateY(2px); }
@@ -134,8 +132,11 @@ h1 { margin: 0; font: bold clamp(35px, 8vmin, 68px)/1.06 Georgia, serif; color: 
 @keyframes spark { to { transform: translate(var(--x), var(--y)) scale(.2); opacity: 0; } }
 @keyframes fall { to { transform: translate(var(--x), 110vh) rotate(700deg); } }
 
+@media (max-width: 720px) {
+  #pages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (orientation: portrait) {
-  #pages { --card-width: min(44vw, 34vh, 286px); }
+  #pages { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 580px; }
   #page { flex-direction: column; }
   #hud { flex-direction: column; gap: 5px; box-shadow: 0 -2px 8px #3a251e36; padding: 6px 8px max(5px, env(safe-area-inset-bottom)); }
   #strip { flex-direction: row; justify-content: center; gap: min(2vw, 10px); }
