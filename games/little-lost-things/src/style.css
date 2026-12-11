@@ -30,10 +30,10 @@ h1 { margin: 0; font: bold clamp(35px, 8vmin, 68px)/1.06 Georgia, serif; color: 
 #book p { margin: 10px 0 0; font-size: clamp(13px, 2.2vmin, 16px); }
 #pages {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: clamp(10px, 2vmin, 18px);
   width: 100%;
-  max-width: 1120px;
+  max-width: 960px;
 }
 .card {
   display: flex;

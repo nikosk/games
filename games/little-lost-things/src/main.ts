@@ -20,6 +20,36 @@ try {
 let index = 0;
 let left: Target[] = [];
 let partyTimer = 0;
+let screenLock: WakeLockSentinel | undefined;
+let requestingScreenLock = false;
+
+const isPlayingInForeground = () => !page.hidden && document.visibilityState === 'visible';
+
+async function keepScreenAwake() {
+  if (!isPlayingInForeground() || !navigator.wakeLock || requestingScreenLock || screenLock?.released === false) return;
+  requestingScreenLock = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (isPlayingInForeground()) screenLock = lock;
+    else await lock.release();
+  } catch {
+    // The browser or device can decline the request.
+  } finally {
+    requestingScreenLock = false;
+  }
+}
+
+function releaseScreenLock() {
+  const lock = screenLock;
+  screenLock = undefined;
+  if (lock && !lock.released) void lock.release();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) releaseScreenLock();
+  else void keepScreenAwake();
+});
+stage.addEventListener('pointerdown', keepScreenAwake);
 
 const label = (name: string) => name.replace(/[A-Z]/g, (letter) => ' ' + letter.toLowerCase());
 const thumb = (name: string) => strip.querySelector<HTMLLIElement>(`[data-thing="${name}"]`)!;
@@ -29,6 +59,7 @@ function showBook(restoreFocus = false) {
   clearTimeout(partyTimer);
   camera.clearPointers();
   page.hidden = true;
+  releaseScreenLock();
   book.hidden = false;
   const cards = scenes.map((scene, i) => {
     const card = document.createElement('button');
@@ -58,6 +89,7 @@ function open(i: number) {
 
   book.hidden = true;
   page.hidden = false;
+  void keepScreenAwake();
   party.hidden = true;
   party.querySelectorAll('.bit').forEach((bit) => bit.remove());
   stage.setAttribute('aria-label', scene.title);

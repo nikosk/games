@@ -87,4 +87,32 @@ export const scenes = [
     ['rubberDuck', 1347, 317, 50, 44],
     ['marshmallow', 944, 851, 51, 40],
   ]),
+  scene('beach', 'Beach Treasure', '#7eb7c9', [
+    ['divingGoggles', 100, 305, 171, 90],
+    ['redSpade', 90, 673, 176, 274],
+    ['orangeCrab', 1326, 304, 108, 65],
+    ['pinwheel', 416, 558, 140, 153],
+    ['icePop', 1132, 833, 163, 65],
+  ]),
+  scene('market', 'Weekend Market', '#ad7657', [
+    ['jamJar', 107, 203, 77, 76],
+    ['woodenTrain', 1212, 673, 135, 109],
+    ['sunflower', 1404, 360, 123, 123],
+    ['ovenMitt', 44, 308, 103, 133],
+    ['coinPurse', 165, 788, 148, 108],
+  ]),
+  scene('rainy-games', 'Rainy Day Games', '#6993b9', [
+    ['yoYo', 125, 155, 118, 59],
+    ['puzzlePiece', 261, 846, 101, 72],
+    ['toyRocket', 1386, 723, 113, 123],
+    ['greenKettle', 1288, 191, 126, 109],
+    ['pinkSlipper', 190, 623, 122, 59],
+  ]),
+  scene('parade', 'Park Parade', '#7a995f', [
+    ['tambourine', 165, 227, 86, 51],
+    ['paperCrown', 1309, 423, 105, 73],
+    ['starWand', 82, 783, 67, 103],
+    ['bowTie', 1372, 278, 86, 45],
+    ['toyTrumpet', 1267, 748, 180, 78],
+  ]),
 ];
