@@ -80,4 +80,11 @@ export const scenes = [
     ['crescentBrooch', 1416, 257, 50, 44],
     ['rolledMap', 1349, 378, 139, 48],
   ]),
+  scene('campout', 'Backyard Campout', '#78964e', [
+    ['torch', 109, 249, 80, 38],
+    ['toyDinosaur', 8, 797, 148, 127],
+    ['stripedSock', 1422, 476, 54, 86],
+    ['rubberDuck', 1347, 317, 50, 44],
+    ['marshmallow', 944, 851, 51, 40],
+  ]),
 ];

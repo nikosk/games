@@ -15,7 +15,7 @@ export function createCamera(
 ) {
   let width = 0, height = 0, scale = 1;
   let left = 0, top = 0;
-  let minZoom = 1, startZoom = 1, maxZoom = 1;
+  let minZoom = 1, maxZoom = 1;
   const pointers = new Map<number, Point>();
   let start: Point | undefined;
 
@@ -69,16 +69,9 @@ export function createCamera(
     height = stage.clientHeight;
     const cover = Math.max(width / pictureWidth, height / pictureHeight);
     minZoom = Math.min(width / pictureWidth, height / pictureHeight);
-    startZoom = Math.max(cover, minZoom * 1.65);
+    const startZoom = Math.max(cover, minZoom * 1.65);
     maxZoom = Math.max(cover * 2.2, minZoom * 4);
     place(restart ? pictureCenter : world, center(), restart ? startZoom : minZoom * relativeZoom);
-  }
-
-  function reveal(point: Point, margin: number) {
-    if (point.x - margin < left || point.x + margin > left + width / scale ||
-        point.y - margin < top || point.y + margin > top + height / scale) {
-      place(point, center(), Math.min(startZoom, scale));
-    }
   }
 
   function local(ev: MouseEvent) {
@@ -147,5 +140,5 @@ export function createCamera(
   });
 
   new ResizeObserver(() => resize()).observe(stage);
-  return { reset: () => resize(true), clearPointers, reveal, overview, zoomBy };
+  return { reset: () => resize(true), clearPointers, overview, zoomBy };
 }

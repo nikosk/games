@@ -22,7 +22,7 @@ let left: Target[] = [];
 let partyTimer = 0;
 
 const label = (name: string) => name.replace(/[A-Z]/g, (letter) => ' ' + letter.toLowerCase());
-const thumb = (name: string) => strip.querySelector<HTMLButtonElement>(`[data-thing="${name}"]`)!;
+const thumb = (name: string) => strip.querySelector<HTMLLIElement>(`[data-thing="${name}"]`)!;
 const midpoint = ([, x, y, w, h]: Target) => ({ x: x + w / 2, y: y + h / 2 });
 
 function showBook(restoreFocus = false) {
@@ -65,27 +65,25 @@ function open(i: number) {
   effects.replaceChildren();
   preview.setAttribute('href', scene.preview);
   art.setAttribute('href', scene.art);
-  strip.replaceChildren(...scene.targets.map((target, n) => {
-    const [name, x, y, w, h] = target;
+  strip.replaceChildren(...scene.targets.map(([name, x, y, w, h], n) => {
     const pad = Math.max(w, h) * .075;
-    const b = document.createElement('button');
-    b.className = 'thumb';
-    b.dataset.thing = name;
-    b.setAttribute('aria-label', 'Hint for ' + label(name));
-    b.style.setProperty('--clue-color', ['#f6d3b0', '#d2dfa7', '#bfdfe2', '#f3c4bd', '#e4d7ed'][n]!);
+    const item = document.createElement('li');
+    item.className = 'thumb';
+    item.dataset.thing = name;
+    item.style.setProperty('--clue-color', ['#f6d3b0', '#d2dfa7', '#bfdfe2', '#f3c4bd', '#e4d7ed'][n]!);
     const crop = [x - pad, y - pad, w + 2 * pad, h + 2 * pad];
-    b.innerHTML = `<svg viewBox="${crop.join(' ')}" aria-hidden="true">
+    item.innerHTML = `<span class="sr-only">${label(name)}</span>
+      <svg viewBox="${crop.join(' ')}" aria-hidden="true">
       <clipPath id="clue-${name}"><rect x="${crop[0]}" y="${crop[1]}" width="${crop[2]}" height="${crop[3]}" rx="8"/></clipPath>
       <image href="${scene.art}" width="${pictureWidth}" height="${pictureHeight}" clip-path="url(#clue-${name})"/>
       </svg>`;
-    b.onclick = () => hint(target);
-    return b;
+    return item;
   }));
   camera.reset();
   for (const target of scene.targets) {
     if (left.includes(target)) continue;
     ring(target, false);
-    markClue(target[0]);
+    markFound(target[0]);
   }
   updateTally();
   stage.focus({ preventScroll: true });
@@ -117,11 +115,11 @@ function ring(target: Target, animate = true) {
   });
 }
 
-function markClue(name: string) {
-  const clue = thumb(name);
-  clue.classList.add('found');
-  clue.setAttribute('aria-label', label(name) + ' found');
-  clue.setAttribute('aria-disabled', 'true');
+function markFound(name: string) {
+  const item = thumb(name);
+  item.classList.add('found');
+  item.querySelector('.sr-only')!.textContent = label(name) + ' found';
+  return item;
 }
 
 function collect(target: Target) {
@@ -130,8 +128,7 @@ function collect(target: Target) {
   left = left.filter((other) => other !== target);
   (done[scene.id] ??= []).push(name);
   try { localStorage.setItem(saveKey, JSON.stringify(done)); } catch { /* private mode */ }
-  markClue(name);
-  pop(thumb(name));
+  pop(markFound(name));
   updateTally();
 
   for (let i = 0; i < 12; i++) {
@@ -157,19 +154,6 @@ function celebrate() {
     bit.style.cssText = `left:${Math.random() * 100}%;background:${['#e0675a', '#f4cf6d', '#5e93ab', '#7dae67', '#b48ac0'][i % 5]};animation-delay:${Math.random()}s;--x:${Math.random() * 160 - 80}px`;
     party.append(bit);
   }
-}
-
-/** Light up a patch of the picture around the thing. */
-function hint(target: Target) {
-  if (!left.includes(target)) return;
-  effects.querySelector('.hint')?.remove();
-  const { x, y } = midpoint(target), angle = Math.random() * Math.PI * 2;
-  const r = Math.max(target[3], target[4]) / 2 + 88;
-  const cx = x + Math.cos(angle) * 60, cy = y + Math.sin(angle) * 60;
-  camera.reveal({ x, y }, Math.min(r, 130));
-  add('circle', { class: 'hint', cx, cy, r }, 2500);
-  pop(thumb(target[0]));
-  sound.hint();
 }
 
 function guess(point: Point, scale: number) {

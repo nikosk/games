@@ -30,7 +30,7 @@ h1 { margin: 0; font: bold clamp(35px, 8vmin, 68px)/1.06 Georgia, serif; color: 
 #book p { margin: 10px 0 0; font-size: clamp(13px, 2.2vmin, 16px); }
 #pages {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: clamp(10px, 2vmin, 18px);
   width: 100%;
   max-width: 1120px;
@@ -65,7 +65,7 @@ h1 { margin: 0; font: bold clamp(35px, 8vmin, 68px)/1.06 Georgia, serif; color: 
   background: #fff2dd;
   padding: max(5px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) 8px;
 }
-#strip { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; gap: 3px; }
+#strip { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; gap: 3px; margin: 0; padding: 0; list-style: none; }
 .thumb {
   --clue-size: min(74px, calc((100dvh - 112px) / 5));
   position: relative;
@@ -94,7 +94,6 @@ h1 { margin: 0; font: bold clamp(35px, 8vmin, 68px)/1.06 Georgia, serif; color: 
   transform: scale(0);
   transition: transform .3s ease-out;
 }
-.thumb.found { cursor: default; }
 .thumb.found::after { transform: scale(1); }
 .thumb.found svg { opacity: .48; }
 #controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-top: 6px; }
@@ -113,10 +112,9 @@ h1 { margin: 0; font: bold clamp(35px, 8vmin, 68px)/1.06 Georgia, serif; color: 
 #controls button:hover { background: #e8d0ad; }
 #controls svg { width: 21px; height: 21px; }
 
-.ring, .hint, .miss { vector-effect: non-scaling-stroke; }
+.ring, .miss { vector-effect: non-scaling-stroke; }
 .ring { fill: none; stroke: #ffe493; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 1px 2px #683924); }
 .ring.drawing { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .5s ease-out forwards; }
-.hint { fill: #fff7c04a; stroke: #fffbe6; stroke-width: 4; opacity: 0; animation: hint 2.4s ease-in-out forwards; }
 .miss { fill: none; stroke: #fff; stroke-width: 3; opacity: 0; animation: miss .5s ease-out; }
 .spark { transform-box: fill-box; transform-origin: center; animation: spark .7s ease-out forwards; }
 
@@ -126,7 +124,6 @@ h1 { margin: 0; font: bold clamp(35px, 8vmin, 68px)/1.06 Georgia, serif; color: 
 .bit { position: absolute; top: -30px; width: 14px; height: 19px; border-radius: 4px; animation: fall 3s linear forwards; pointer-events: none; }
 
 @keyframes draw { to { stroke-dashoffset: 0; } }
-@keyframes hint { 20%, 80% { opacity: 1; } }
 @keyframes miss { from { opacity: .9; } }
 @keyframes pop { 0% { transform: scale(.4); } 60% { transform: scale(1.12); } }
 @keyframes spark { to { transform: translate(var(--x), var(--y)) scale(.2); opacity: 0; } }
