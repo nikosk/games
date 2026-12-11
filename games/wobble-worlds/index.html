@@ -10,10 +10,11 @@
       user-select: none;
       -webkit-user-select: none;
     }
+    html { overflow: clip; }
     body {
       margin: 0;
       overflow: hidden;
-      background: linear-gradient(#69c9fc, #fcf8ce);
+      background: #73dada;
       font-family: system-ui;
     }
     canvas {
@@ -31,20 +32,11 @@
       pointer-events: none;
     }
     header {
-      top: 2%;
-      font:
-        bold 9vmin/1.1 "Arial Rounded MT Bold",
-        system-ui;
-      letter-spacing: -0.06em;
-      color: #ffdf60;
-      -webkit-text-stroke: 0.9vmin #38336c;
-      paint-order: stroke;
-      text-shadow: 0 0.7vmin #38336c;
-      transform: rotate(-3deg);
-    }
-    span {
-      color: white;
-      margin-left: 0.23em;
+      inset: 0;
+      margin: auto;
+      height: min(100vh, 78vw);
+      width: min(100vw, 180vh);
+      background: url("./src/assets/map.webp") center / 100% 100% no-repeat;
     }
     nav {
       top: 2%;
@@ -53,10 +45,13 @@
     }
     button {
       pointer-events: auto;
-      background: ivory;
+      background: linear-gradient(#fffee3, #ffcd69);
+      border: 0.45vmin solid #fff9d1;
       color: #39316a;
-      border: none;
-      box-shadow: 0 0.55vmin #42356955;
+
+      box-shadow:
+        0 0.45vmin #b0582b,
+        0 0.8vmin 1vmin #36164166;
       border-radius: 50%;
       width: clamp(46px, 8vmin, 76px);
       aspect-ratio: 1;
@@ -71,13 +66,15 @@
       height: 2vmin;
       background: #fff9;
       border-radius: 50%;
-      box-shadow: 0 2px #38336c44;
+      box-shadow:
+        0 0 0 0.36vmin #47214aaa,
+        0 0.38vmin #47214a;
     }
     [hidden] {
       display: none;
     }
   </style>
-  <header>Wobble <span>Worlds</span></header>
+  <header aria-label="Wobble Worlds"></header>
   <nav hidden>
     <button aria-label="Islands">⌂</button
     ><button aria-label="Replay">↻</button>
