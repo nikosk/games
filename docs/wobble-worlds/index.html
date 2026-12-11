@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<script type="module" crossorigin src="/games/wobble-worlds/assets/index-R2ZNXD3y.js"></script>
+
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,user-scalable=no"
+  /><title>Wobble Worlds</title>
+  <style>
+    * {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: linear-gradient(#69c9fc, #fcf8ce);
+      font-family: system-ui;
+    }
+    canvas {
+      display: block;
+    }
+    header,
+    nav,
+    footer {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      left: 0;
+      right: 0;
+      pointer-events: none;
+    }
+    header {
+      top: 2%;
+      font:
+        bold 9vmin/1.1 "Arial Rounded MT Bold",
+        system-ui;
+      letter-spacing: -0.06em;
+      color: #ffdf60;
+      -webkit-text-stroke: 0.9vmin #38336c;
+      paint-order: stroke;
+      text-shadow: 0 0.7vmin #38336c;
+      transform: rotate(-3deg);
+    }
+    span {
+      color: white;
+      margin-left: 0.23em;
+    }
+    nav {
+      top: 2%;
+      justify-content: space-between;
+      padding: 0 2%;
+    }
+    button {
+      pointer-events: auto;
+      background: ivory;
+      color: #39316a;
+      border: none;
+      box-shadow: 0 0.55vmin #42356955;
+      border-radius: 50%;
+      width: clamp(46px, 8vmin, 76px);
+      aspect-ratio: 1;
+      font: bold 5vmin system-ui;
+    }
+    footer {
+      bottom: 4%;
+      gap: 1vmin;
+    }
+    i {
+      width: 2vmin;
+      height: 2vmin;
+      background: #fff9;
+      border-radius: 50%;
+      box-shadow: 0 2px #38336c44;
+    }
+    [hidden] {
+      display: none;
+    }
+  </style>
+  <header>Wobble <span>Worlds</span></header>
+  <nav hidden>
+    <button aria-label="Islands">⌂</button
+    ><button aria-label="Replay">↻</button>
+  </nav>
+  <footer></footer>
+</html>
