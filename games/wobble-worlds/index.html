@@ -58,6 +58,31 @@
       aspect-ratio: 1;
       font: bold 5vmin system-ui;
     }
+    .choose {
+      position:absolute;
+      z-index:2;
+      top:2%;
+      right:max(14%, 72px);
+      width:auto;
+      aspect-ratio:auto;
+      padding:.5em .8em;
+      border-radius:2em;
+      font-size:clamp(15px,3vmin,30px);
+    }
+    .ponds {
+      color:white;
+      text-align:center;
+      padding:3vmin;
+      font-size:4vmin;
+      background:#123649f5;
+      border:.6vmin solid #b5ffff;
+      border-radius:4vmin;
+    }
+    .ponds::backdrop { background:#06274288; }
+    .ponds section { display:grid; grid-template-columns:repeat(5,1fr); gap:2vmin; margin-top:3vmin; }
+    .ponds button { width:clamp(42px,11vmin,90px); }
+    .ponds button[aria-current] { background:#91f495; }
+    .ponds form button { position:absolute; top:1vmin; right:1vmin; width:clamp(30px,7vmin,58px); line-height:1; }
     footer {
       bottom: 4%;
       gap: 1vmin;

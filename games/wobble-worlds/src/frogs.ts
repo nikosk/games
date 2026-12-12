@@ -1,5 +1,4 @@
 import {
-  canClear,
   distance,
   dt,
   launch,
@@ -35,6 +34,14 @@ const hints = [
   "Find the biggest chain",
 ];
 
+export function savedPond() {
+  try {
+    const level = Number(localStorage.getItem("wobble.pond"));
+    if (Number.isInteger(level) && ponds[level]) return level;
+  } catch {}
+  return 0;
+}
+
 export function playFrogs(
   level: number,
   tone: (a: number, b: number, delay?: number) => void,
@@ -49,13 +56,34 @@ export function playFrogs(
   const ctx = canvas.getContext("2d")!;
   const game = pond(level);
   const { frogs, rocks, events, waves } = game;
-  const limit = ponds[level]!.flicks;
-  let left = limit,
-    chain = 0,
+  let chain = 0,
     clock = 0,
     done = 0,
-    reason = "",
-    rolling = false;
+    rolling = false,
+    started = false;
+  const picker = document.createElement("dialog");
+  picker.className = "ponds";
+  picker.innerHTML =
+    '<form method="dialog"><button aria-label="Close">×</button></form><strong>Choose a pond</strong><section></section>';
+  for (let i = 0; i < ponds.length; i++) {
+    const button = document.createElement("button");
+    button.textContent = String(i + 1);
+    if (i === level) button.setAttribute("aria-current", "true");
+    button.onclick = () => open(1, i);
+    picker.querySelector("section")!.append(button);
+  }
+  document.body.append(picker);
+  const choose = document.createElement("button");
+  choose.className = "choose";
+  choose.textContent = "Pond " + (level + 1) + " ▾";
+  choose.onclick = () => {
+    cancel();
+    picker.showModal();
+  };
+  document.body.append(choose);
+  try {
+    localStorage.setItem("wobble.pond", String(level));
+  } catch {}
   let held: Frog | undefined,
     start: Point | undefined,
     pull = { x: 0, y: 0 };
@@ -74,8 +102,7 @@ export function playFrogs(
         Math.abs(p.x - 600) < 175 &&
         Math.abs(p.y - 413) < 52
       ) {
-        if (reason) open(1, level);
-        else if (level === ponds.length - 1) open(-1);
+        if (level === ponds.length - 1) open(-1);
         else open(1, level + 1);
       }
       return;
@@ -100,7 +127,7 @@ export function playFrogs(
     if (!e.isPrimary) return;
     if (held && Math.hypot(pull.x, pull.y) > 12) {
       launch(held, pull);
-      left--;
+      started = true;
       rolling = true;
       chain = 0;
       tone(260, 790);
@@ -108,6 +135,7 @@ export function playFrogs(
     cancel();
   };
   function tick() {
+    if (picker.open) return;
     clock += dt;
     for (const e of events) e.age += dt;
     if (!rolling) return;
@@ -121,19 +149,13 @@ export function playFrogs(
         const base = 440 + chain * 110;
         for (let i = 0; i < 5; i++)
           tone(base + i * 85, base * 1.6 + i * 70, i * 0.052);
-      } else if (sum > 10) tone(300, 45);
-      else tone(230, 320 + sum * 64);
+      } else tone(230, 320 + sum * 64);
     }
     if (game.moving) return;
     rolling = false;
-    if (game.sunk) reason = "Over 10!";
-    else if (!canClear(frogs.map((f) => f.n))) reason = "Can’t clear these";
-    else if (frogs.length && !left) reason = "Out of flicks";
-    if (reason || !frogs.length) {
+    if (!frogs.length) {
       done = clock;
-      if (reason) tone(265, 95, 0.32);
-      else
-        [523, 659, 784, 1046].forEach((n, i) => tone(n, n, 0.18 + i * 0.105));
+      [523, 659, 784, 1046].forEach((n, i) => tone(n, n, 0.18 + i * 0.105));
     }
   }
   function sprite(i: number, x: number, y: number, w: number, angle = 0) {
@@ -231,6 +253,13 @@ export function playFrogs(
           );
       } else ring(x, y, r + 7 + bob, 0.36);
       if (target || held === f) ring(x, y, r + 10, 0.98, 6);
+      if (held && held !== f && game.matches(held, f)) {
+        ctx.beginPath();
+        ctx.arc(x, y, r + 14 + bob, 0, Math.PI * 2);
+        ctx.strokeStyle = "#fff582";
+        ctx.lineWidth = 6;
+        ctx.stroke();
+      }
       sprite(3, x, y + 7 + bob * 0.6, r * 2.33, Math.sin(phase) * 0.14);
       sprite(
         f === held ? 1 : moving || target ? 2 : 0,
@@ -249,7 +278,7 @@ export function playFrogs(
         t.x,
         t.y < 200 ? t.y + 97 : t.y - 97,
         30,
-        n > 10 ? "#ff8e88" : "#fff696",
+        game.matches(held, t) ? "#fff696" : "white",
       );
     }
     for (const e of events) {
@@ -272,9 +301,6 @@ export function playFrogs(
         }
         if (t < 0.68)
           sprite(7, e.x, e.y - 25, 190 * Math.sin((Math.PI * t) / 0.68));
-      } else if (n > 10 && t < 0.8) {
-        sprite(2, e.x, e.y, 165 * (1 - t / 0.8), t * 4);
-        ring(e.x, e.y, 45 + t * 95, 0.85 - t);
       }
       if (t < 0.96)
         text(
@@ -282,7 +308,7 @@ export function playFrogs(
           e.x,
           e.y - 58 - 52 * t,
           n === 10 ? 46 : 32,
-          n > 10 ? "#ff918c" : "#fff588",
+          "#fff588",
         );
       ctx.restore();
     }
@@ -296,19 +322,16 @@ export function playFrogs(
     );
     const top = (innerHeight * 0.06 - oy) / scale;
     text("Make 10!", 600, top, 39);
-    text(
-      left + " " + (left === 1 ? "flick" : "flicks"),
-      940,
-      top,
-      30,
-      "#ffec9c",
-    );
     if (!done) {
       if (chain > 1 && !held)
         text(chain + " splashes!", 600, 699, 35, "#fff685");
       else if (!rolling)
         text(
-          left === limit ? hints[level]! : "Make 10 to splash",
+          held
+            ? "Aim for a glowing frog"
+            : !started && hints[level]
+              ? hints[level]!
+              : "Make 10 to splash",
           600,
           699,
           29,
@@ -319,38 +342,26 @@ export function playFrogs(
       ctx.beginPath();
       ctx.roundRect(383, 272, 434, 204, 52);
       ctx.fill();
-      text(
-        reason || (limit - left === 1 ? "One flick!" : "Pond clear!"),
-        600,
-        323,
-        41,
-        "#fff595",
-      );
+      text("Pond clear!", 600, 323, 41, "#fff595");
       ctx.fillStyle = "#ffc540";
       ctx.beginPath();
       ctx.roundRect(429, 370, 342, 86, 44);
       ctx.fill();
       text(
-        reason
-          ? "Try again ↻"
-          : level === ponds.length - 1
-            ? "Islands ★"
-            : "Next pond ›",
+        level === ponds.length - 1 ? "Islands ★" : "Next pond ›",
         600,
         412,
         35,
       );
-      if (!reason) {
-        const flowers = 1 + left;
-        for (let j = 0; j < flowers; j++)
-          sprite(
-            8,
-            600 + (j - (flowers - 1) / 2) * 84,
-            249,
-            84,
-            Math.sin(clock * 3 + j) * 0.11,
-          );
-      }
+      const flowers = 3;
+      for (let j = 0; j < flowers; j++)
+        sprite(
+          8,
+          600 + (j - (flowers - 1) / 2) * 84,
+          249,
+          84,
+          Math.sin(clock * 3 + j) * 0.11,
+        );
     }
   }
   let last = performance.now(),
@@ -367,6 +378,8 @@ export function playFrogs(
     },
     stop() {
       canvas.remove();
+      picker.remove();
+      choose.remove();
     },
   };
 }

@@ -1,4 +1,5 @@
-import { playFrogs } from "./frogs";
+import { playFrogs, savedPond } from "./frogs";
+import { ponds } from "./pond";
 import { playDragon } from "./dragon";
 import * as T from "three";
 import { group, ball, digit, toy } from "./art";
@@ -82,7 +83,7 @@ function draw(p: Piece) {
   digit(g, n, offset);
 }
 let animation: ((t: number) => void) | undefined;
-function open(w: number, l = 0) {
+function open(w: number, l = w === 1 ? savedPond() : 0) {
   island?.stop();
   island = undefined;
   canvas.style.visibility = w === 0 || w === 1 ? "hidden" : "visible";
@@ -114,7 +115,7 @@ function open(w: number, l = 0) {
     "% " +
     (w < 2 ? 0 : 100) +
     "% / 200.6% 200.6% no-repeat";
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < (w === 1 ? ponds.length : 5); i++) {
     const dot = document.createElement("i");
     if (i <= l) dot.style.background = "#ffce31";
     footer.append(dot);
