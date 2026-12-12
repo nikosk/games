@@ -4,33 +4,19 @@ import { playFrogs, savedPond } from "./frogs";
 import { ponds } from "./pond";
 import { playDragon } from "./dragon";
 import * as T from "three";
-import { group, ball, digit, toy } from "./art";
-import { rockets, combine } from "./rules";
+import { playSpace, savedTrip } from "./space";
+
 let island: ReturnType<typeof playDragon> | undefined;
 const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
 const canvas = renderer.domElement;
 document.body.prepend(canvas);
-const scene = new T.Scene(),
-  camera = new T.OrthographicCamera(-7, 7, 5, -5, 0.1, 100);
-camera.position.z = 30;
-const sun = new T.DirectionalLight("#fff1cb", 2.2);
-sun.position.set(-5, 9, 6);
-scene.add(sun, new T.HemisphereLight("#fffaff", "#ffc3eb", 1.8));
-const board = group(scene),
-  effects = group(scene);
 function resize() {
-  const ratio = innerWidth / innerHeight;
-  camera.top = Math.max(5, 6.6 / ratio);
-  camera.bottom = -camera.top;
-  camera.right = camera.top * ratio;
-  camera.left = -camera.right;
-  camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
 }
 resize();
 window.onresize = resize;
-import lands from "./assets/lands.webp";
+
 const header = document.querySelector("header")!,
   nav = document.querySelector("nav")!,
   footer = document.querySelector("footer")!;
@@ -51,46 +37,21 @@ function tone(f: number, end: number, delay = 0) {
   o.start(t);
   o.stop(t + 0.32);
 }
-type Piece = { g: T.Group; x: number; y: number; n: number; target: boolean };
 let world = -1,
   stage = 0,
-  pieces: Piece[] = [],
-  drag: Piece | undefined,
-  locked = false,
-  start = 0;
-const colors = ["#ff5647", "#54d83e", "#ed63ad", "#32b9ff", "#ffaf22"];
-function piece(x: number, y: number, n: number, target = false) {
-  const g = group(board, x, y);
-  pieces.push({ g, x, y, n, target });
-  return g;
-}
-function draw(p: Piece) {
-  const { g, n, target } = p;
-  g.clear();
-  const model = group(g);
-  toy(model, target ? "rocket" : "fuel", target ? 3.12 : 2.1);
-  const offset = target ? 0.12 : -0.14;
-  digit(g, n, offset);
-}
+  locked = false;
 let animation: ((t: number) => void) | undefined;
 function open(
   w: number,
-  l = w === 1 ? savedPond() : w === 2 ? savedYard() : 0,
+  l = w === 1 ? savedPond() : w === 2 ? savedYard() : w === 3 ? savedTrip() : 0,
 ) {
   island?.stop();
   island = undefined;
-  canvas.style.visibility = w === 0 || w === 1 ? "hidden" : "visible";
+  canvas.style.visibility = w >= 0 && w !== 2 ? "hidden" : "visible";
   world = w;
   stage = l;
   locked = false;
-  drag = undefined;
   animation = undefined;
-  board.scale.setScalar(1);
-  board.position.set(0, 0, 0);
-  board.clear();
-  effects.clear();
-  pieces = [];
-  start = performance.now();
   header.hidden = w >= 0;
   nav.hidden = w < 0;
   footer.replaceChildren();
@@ -100,19 +61,12 @@ function open(
     header.style.transform = "";
     return;
   }
-  document.body.style.background =
-    "url(" +
-    lands +
-    ") " +
-    (w % 2) * 100 +
-    "% " +
-    (w < 2 ? 0 : 100) +
-    "% / 200.6% 200.6% no-repeat";
-  for (
-    let i = 0;
-    i < (w === 1 ? ponds.length : w === 2 ? yards.length : 5);
-    i++
-  ) {
+  if (w === 3) {
+    island = playSpace(l, tone, open);
+    return;
+  }
+  const count = [5, ponds.length, yards.length][w]!;
+  for (let i = 0; i < count; i++) {
     const dot = document.createElement("i");
     if (i <= l) dot.style.background = "#ffce31";
     footer.append(dot);
@@ -125,47 +79,11 @@ function open(
     island = playMonsters(l, tone, open, renderer);
     return;
   }
-  const rows = rockets[l]!;
-  rows.forEach((row, r) =>
-    row.forEach((n, i) => {
-      piece(
-        (i - (row.length - 1) / 2) * Math.min(3.55, 11.8 / row.length),
-        r === 0 ? 1.58 : -2.12,
-        n,
-        !r,
-      );
-    }),
-  );
-  pieces.forEach(draw);
 }
 nav.children[0]!.addEventListener("click", () => open(-1));
 nav.children[1]!.addEventListener("click", () => open(world, stage));
-function burst(x: number, y: number) {
-  for (let i = 0; i < 34; i++) {
-    const b = ball(effects, colors[i % 5]!, x, y, 4, 0.09, 0.16, 0.09, true);
-    b.userData = {
-      x,
-      y,
-      t: performance.now(),
-      vx: Math.sin(i * 12) * 5,
-      vy: Math.cos(i * 31) * 4 + 4,
-    };
-  }
-}
-function hit(x: number, y: number, skip?: Piece) {
-  return pieces
-    .filter((p) => p !== skip)
-    .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
-    .find((p) => Math.hypot(p.x - x, p.y - y) < 1.42);
-}
-function pointer(e: PointerEvent) {
-  return [
-    ((2 * e.clientX) / innerWidth - 1) * camera.right,
-    (1 - (2 * e.clientY) / innerHeight) * camera.top,
-  ] as const;
-}
 canvas.onpointerdown = (e) => {
-  if (island || locked || drag || !e.isPrimary) return;
+  if (island || locked || !e.isPrimary) return;
   audio ??= new AudioContext();
   void audio.resume();
   if (world < 0) {
@@ -183,95 +101,14 @@ canvas.onpointerdown = (e) => {
       header.style.transform = "scale(" + (1 + f * 1.25) + ")";
       if (f === 1) open(index);
     };
-  } else {
-    const p = hit(...pointer(e));
-    if (!p || p.target) return;
-    drag = p;
-    canvas.setPointerCapture(e.pointerId);
-    tone(300, 460);
   }
-};
-canvas.onpointermove = (e) => {
-  if (drag && e.isPrimary) drag.g.position.set(...pointer(e), 3);
-};
-canvas.onpointercancel = () => {
-  drag = undefined;
-};
-canvas.onpointerup = (e) => {
-  if (!drag || !e.isPrimary) return;
-  const p = drag;
-  drag = undefined;
-  const q = hit(...pointer(e), p);
-  if (!q?.target) return;
-  const n = combine(q.n, p.n);
-  locked = true;
-  const now = performance.now();
-  if (n === null) {
-    p.g.position.set(p.x, p.y, 0);
-    tone(190, 54);
-    animation = (t) => {
-      const f = Math.min(1, (t - now) / 530);
-      q.g.rotation.z = Math.sin(f * 12) * 0.48 * (1 - f);
-      if (f === 1) {
-        locked = false;
-        animation = undefined;
-      }
-    };
-    return;
-  }
-  tone(180, 420 + n * 44);
-  pieces = pieces.filter((a) => a !== p);
-  board.remove(p.g);
-  burst(q.x, q.y);
-  if (!n) {
-    q.g.children[1]!.visible = false;
-    q.g.getObjectByName("shadow")!.visible = false;
-
-    ball(q.g, "#ff7623", 0, -1.61, 0, 0.39, 0.87, 0.3);
-    ball(q.g, "#ffe850", 0, -1.45, 0.16, 0.29, 0.62, 0.27);
-  }
-  q.n = n;
-  if (n) draw(q);
-  else tone(100, 38);
-  const win = pieces.every((a) => a.target);
-  if (win) [392, 494, 587, 784].forEach((v, i) => tone(v, v, i * 0.13));
-  animation = (t) => {
-    const f = Math.min(1, (t - now) / 570);
-    if (n) q.g.scale.setScalar(1 + Math.sin(f * Math.PI) * 0.32);
-    else q.g.position.y = q.y + f * f * 12;
-    if (f === 1) {
-      if (!n) {
-        board.remove(q.g);
-        pieces = pieces.filter((a) => a !== q);
-      }
-      if (win) {
-        if (t - now > 1100) open(stage === 4 ? -1 : world, stage + 1);
-      } else {
-        locked = false;
-        animation = undefined;
-      }
-    }
-  };
 };
 open(-1);
 renderer.setAnimationLoop(() => {
   const t = performance.now();
-  if (island) {
-    island.frame(t);
-    return;
+  if (island) island.frame(t);
+  else {
+    renderer.clear();
+    animation?.(t);
   }
-  for (const p of pieces) {
-    if (p === drag || locked) continue;
-    p.g.position.set(p.x, p.y + 0.065 * Math.sin(t * 0.003 + p.x), 0);
-    p.g.scale.setScalar(Math.min(1, (t - start) / 240));
-  }
-  for (const b of [...effects.children]) {
-    const { x, y, vx, vy, t: birth } = b.userData,
-      f = (t - birth) / 1000;
-    b.position.set(x + vx * f, y + vy * f - 10 * f * f, 4);
-    b.rotation.z = f * 9;
-    if (f > 0.8) effects.remove(b);
-  }
-  renderer.render(scene, camera);
-  animation?.(t);
 });

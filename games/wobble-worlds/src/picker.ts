@@ -4,6 +4,7 @@ export function levelPicker(
   count: number,
   select: (i: number) => void,
   cancel: () => void,
+  titles?: string[],
 ) {
   const picker = document.createElement("dialog");
   picker.className = "ponds";
@@ -11,12 +12,13 @@ export function levelPicker(
     '<form method="dialog"><button aria-label="Close">×</button></form><strong></strong><section></section>';
   picker.querySelector("strong")!.textContent =
     "Choose a " + name.toLowerCase();
+  if (titles) picker.classList.add("trips");
   if (count === 8)
     picker.querySelector("section")!.style.gridTemplateColumns =
       "repeat(4,1fr)";
   for (let i = 0; i < count; i++) {
     const button = document.createElement("button");
-    button.textContent = String(i + 1);
+    button.textContent = titles?.[i] ?? String(i + 1);
     if (i === level) button.setAttribute("aria-current", "true");
     button.onclick = () => select(i);
     picker.querySelector("section")!.append(button);
