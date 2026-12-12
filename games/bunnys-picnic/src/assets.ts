@@ -1,14 +1,14 @@
 import Phaser from 'phaser';
 const pictures = import.meta.glob([
-  '../assets/game/*.png',
-  '../assets/animation/{pond-background,poses}.png',
-  '../assets/review/{actions-spaced,props}.png',
+  '../assets/game/*.webp',
+  '../assets/animation/{pond-background,poses}.webp',
+  '../assets/review/{actions-spaced,props}.webp',
 ], { eager: true, query: '?url', import: 'default' }) as Record<string,string>;
 const sounds = import.meta.glob('../assets/audio/*.wav', { eager: true, query: '?url', import: 'default' }) as Record<string,string>;
 export function preload(scene: Phaser.Scene): void {
-  for (const room of ['garden','shed','nook','orchard']) scene.load.image(room,pictures[`../assets/game/${room}.png`]!);
-  scene.load.image('pond',pictures['../assets/animation/pond-background.png']!);
-  for(const [key,path] of [['poses','animation/poses'],['props','review/props'],['actions','review/actions-spaced'],['friends','game/friends'],['extras','game/extras'],['gestures','game/gestures-v1']]) scene.load.image(key!,pictures[`../assets/${path}.png`]!);
+  for (const room of ['garden','shed','nook','orchard']) scene.load.image(room,pictures[`../assets/game/${room}.webp`]!);
+  scene.load.image('pond',pictures['../assets/animation/pond-background.webp']!);
+  for(const [key,path] of [['poses','animation/poses'],['props','review/props'],['actions','review/actions-spaced'],['friends','game/friends'],['extras','game/extras'],['gestures','game/gestures-v1']]) scene.load.image(key!,pictures[`../assets/${path}.webp`]!);
   for(const [path,url] of Object.entries(sounds)) scene.load.audio(path.split('/').pop()!.replace(/\.(mp3|wav)$/,''),url);
 }
 export function frames(scene: Phaser.Scene): void {

@@ -39,16 +39,20 @@ async function listFiles(directory: string): Promise<string[]> {
 async function buildServiceWorker(): Promise<void> {
   const files = (await listFiles(staging)).sort();
   const hash = createHash('sha256');
+  // Each file's own hash lets the tablet reuse unchanged files from the last release.
+  const fileHashes: Record<string, string> = {};
   for (const file of files) {
+    const content = await readFile(join(staging, file));
+    fileHashes[file] = createHash('sha256').update(content).digest('hex').slice(0, 16);
     hash.update(file);
-    hash.update(await readFile(join(staging, file)));
+    hash.update(content);
   }
   const source = await readFile(join(root, 'service-worker.js'), 'utf8');
   hash.update(source);
   const version = hash.digest('hex').slice(0, 12);
   await writeFile(join(staging, 'service-worker.js'), source
     .replace('__CACHE_VERSION__', version)
-    .replace('__PRECACHE_FILES__', JSON.stringify(files)));
+    .replace('__PRECACHE_FILES__', JSON.stringify(fileHashes)));
 }
 
 function run(command: string, args: string[], cwd: string): Promise<void> {
