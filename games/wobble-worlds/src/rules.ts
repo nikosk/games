@@ -1,13 +1,7 @@
-// Dragon Island (index 0) uses the physics layouts in castles.ts.
+// Dragon and Frog Island have their own physics layouts.
 export const levels = [
   [],
-  [
-    [[], [6, 4]],
-    [[], [3, 5, 2]],
-    [[], [2, 1, 4, 3]],
-    [[], [7, 6, 3, 4]],
-    [[], [5, 3, 6, 2, 4]],
-  ],
+  [],
   [
     [[2], [1, 2]],
     [[2], [3, 1, 2]],
@@ -33,7 +27,6 @@ export const levels = [
   ],
 ] as const;
 export function combine(world: number, a: number, b: number) {
-  if (world === 1) return a + b > 10 ? null : (a + b) % 10;
   if (world === 2) return b < a && a + b > 0 ? a + b : null;
   return b > a ? null : a - b;
 }

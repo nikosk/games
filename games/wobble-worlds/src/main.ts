@@ -1,8 +1,9 @@
+import { playFrogs } from "./frogs";
 import { playDragon } from "./dragon";
 import * as T from "three";
 import { group, ball, digit, toy } from "./art";
 import { levels, combine } from "./rules";
-let dragon: ReturnType<typeof playDragon> | undefined;
+let island: ReturnType<typeof playDragon> | undefined;
 const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
 const canvas = renderer.domElement;
 document.body.prepend(canvas);
@@ -30,6 +31,8 @@ import lands from "./assets/lands.webp";
 const header = document.querySelector("header")!,
   nav = document.querySelector("nav")!,
   footer = document.querySelector("footer")!;
+// Leave space for the shelf’s Games button when embedded.
+if (window.self !== window.top) nav.style.left = "108px";
 let audio: AudioContext | undefined;
 function tone(f: number, end: number, delay = 0) {
   if (!audio) return;
@@ -63,11 +66,7 @@ function draw(p: Piece) {
   g.clear();
   const model = group(g);
   let offset = 0;
-  if (world === 1) {
-    const h = 2.2 + n * 0.095;
-    toy(model, "frog", h);
-    offset = -h * 0.286;
-  } else if (world === 2) {
+  if (world === 2) {
     if (n < 0) {
       ball(model, "#7126aa", 0, 0, 0, 0.68);
       ball(model, "#bdf145", 0, 0.66, 0, 0.15, 0.29, 0.12).rotation.z = -0.6;
@@ -84,9 +83,9 @@ function draw(p: Piece) {
 }
 let animation: ((t: number) => void) | undefined;
 function open(w: number, l = 0) {
-  dragon?.stop();
-  dragon = undefined;
-  canvas.style.visibility = w === 0 ? "hidden" : "visible";
+  island?.stop();
+  island = undefined;
+  canvas.style.visibility = w === 0 || w === 1 ? "hidden" : "visible";
   world = w;
   stage = l;
   locked = false;
@@ -101,7 +100,7 @@ function open(w: number, l = 0) {
   header.hidden = w >= 0;
   nav.hidden = w < 0;
   footer.replaceChildren();
-  footer.classList.toggle("dragon", w === 0);
+  footer.classList.toggle("top", w === 0 || w === 1);
   if (w < 0) {
     document.body.style.background = "";
     header.style.transform = "";
@@ -120,20 +119,16 @@ function open(w: number, l = 0) {
     if (i <= l) dot.style.background = "#ffce31";
     footer.append(dot);
   }
-  if (w === 0) {
-    dragon = playDragon(l, tone, open);
+  if (w === 0 || w === 1) {
+    island = (w === 0 ? playDragon : playFrogs)(l, tone, open);
     return;
   }
   const rows = levels[w]![l]!;
   rows.forEach((row, r) =>
     row.forEach((n, i) => {
-      const pond = w === 1;
-      const count = pond ? Math.ceil(row.length / 2) : row.length;
-      const top = pond ? i < count : r === 0;
-      const len = top ? count : pond ? row.length - count : count;
       piece(
-        ((i % count) - (len - 1) / 2) * Math.min(3.55, 11.8 / len),
-        top ? 1.58 : -2.12,
+        (i - (row.length - 1) / 2) * Math.min(3.55, 11.8 / row.length),
+        r === 0 ? 1.58 : -2.12,
         n,
         !r,
       );
@@ -205,7 +200,7 @@ canvas.onpointerup = (e) => {
   const p = drag;
   drag = undefined;
   const q = hit(...pointer(e), p);
-  if (!q || (!q.target && world !== 1)) return;
+  if (!q?.target) return;
   const n = combine(world, q.n, p.n);
   locked = true;
   const now = performance.now();
@@ -226,14 +221,6 @@ canvas.onpointerup = (e) => {
   pieces = pieces.filter((a) => a !== p);
   board.remove(p.g);
   burst(q.x, q.y);
-  if (!n && world === 1) {
-    effects.children.slice(-10).forEach((b) => {
-      b.scale.setScalar(0.23);
-      ball(b, "#233349", 0, 0, 0, 1.1);
-      ball(b, "#233349", 0, -1.3, 0, 0.37, 1.2, 0.36);
-      for (const i of [-1, 1]) ball(b, "white", i * 0.44, 0.2, 0.96, 0.26);
-    });
-  }
   if (!n) {
     q.g.children[1]!.visible = false;
     q.g.getObjectByName("shadow")!.visible = false;
@@ -245,7 +232,7 @@ canvas.onpointerup = (e) => {
   q.n = n;
   if (n) draw(q);
   else tone(100, 38);
-  const win = pieces.every((a) => a.target || (a === q && n === 0));
+  const win = pieces.every((a) => a.target);
   if (win) [392, 494, 587, 784].forEach((v, i) => tone(v, v, i * 0.13));
   animation = (t) => {
     const f = Math.min(1, (t - now) / 570);
@@ -272,8 +259,8 @@ canvas.onpointerup = (e) => {
 open(-1);
 renderer.setAnimationLoop(() => {
   const t = performance.now();
-  if (dragon) {
-    dragon.frame(t);
+  if (island) {
+    island.frame(t);
     return;
   }
   for (const p of pieces) {
