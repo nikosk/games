@@ -58,6 +58,23 @@
       aspect-ratio: 1;
       font: bold 5vmin system-ui;
     }
+    .yard {
+      position:absolute; inset:0; text-align:center; color:white;
+      font-weight:1000; font-size:clamp(16px,4vmin,40px);
+      -webkit-text-stroke:.16em #382043; paint-order:stroke fill;
+    }
+    .yard strong,.yard span,.yard em {
+      position:absolute; left:50%; transform:translateX(-50%);
+      white-space:nowrap; pointer-events:none; font-style:normal;
+    }
+    .yard strong { top:2%; font-weight:1000; }
+    .yard span { bottom:2%; font-size:.79em; }
+    .yard em { color:#fff588; font-size:.9em; }
+    .yard button {
+      position:absolute; bottom:12%; left:50%; transform:translateX(-50%);
+      font-size:1em; width:auto; aspect-ratio:auto; padding:.55em 1em;
+      white-space:nowrap; border-radius:2em; -webkit-text-stroke:0;
+    }
     .choose {
       position:absolute;
       z-index:2;

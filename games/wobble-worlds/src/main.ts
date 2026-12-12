@@ -1,9 +1,11 @@
+import { playMonsters, savedYard } from "./monsters";
+import { yards } from "./chase";
 import { playFrogs, savedPond } from "./frogs";
 import { ponds } from "./pond";
 import { playDragon } from "./dragon";
 import * as T from "three";
 import { group, ball, digit, toy } from "./art";
-import { levels, combine } from "./rules";
+import { rockets, combine } from "./rules";
 let island: ReturnType<typeof playDragon> | undefined;
 const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
 const canvas = renderer.domElement;
@@ -66,24 +68,15 @@ function draw(p: Piece) {
   const { g, n, target } = p;
   g.clear();
   const model = group(g);
-  let offset = 0;
-  if (world === 2) {
-    if (n < 0) {
-      ball(model, "#7126aa", 0, 0, 0, 0.68);
-      ball(model, "#bdf145", 0, 0.66, 0, 0.15, 0.29, 0.12).rotation.z = -0.6;
-    } else {
-      const h = target ? 2.36 + n * 0.072 : 1.88;
-      toy(model, target ? "orange" : n % 2 ? "blue" : "pink", h);
-      offset = -h * 0.27;
-    }
-  } else {
-    toy(model, target ? "rocket" : "fuel", target ? 3.12 : 2.1);
-    offset = target ? 0.12 : -0.14;
-  }
+  toy(model, target ? "rocket" : "fuel", target ? 3.12 : 2.1);
+  const offset = target ? 0.12 : -0.14;
   digit(g, n, offset);
 }
 let animation: ((t: number) => void) | undefined;
-function open(w: number, l = w === 1 ? savedPond() : 0) {
+function open(
+  w: number,
+  l = w === 1 ? savedPond() : w === 2 ? savedYard() : 0,
+) {
   island?.stop();
   island = undefined;
   canvas.style.visibility = w === 0 || w === 1 ? "hidden" : "visible";
@@ -101,7 +94,7 @@ function open(w: number, l = w === 1 ? savedPond() : 0) {
   header.hidden = w >= 0;
   nav.hidden = w < 0;
   footer.replaceChildren();
-  footer.classList.toggle("top", w === 0 || w === 1);
+  footer.classList.toggle("top", w < 3);
   if (w < 0) {
     document.body.style.background = "";
     header.style.transform = "";
@@ -115,7 +108,11 @@ function open(w: number, l = w === 1 ? savedPond() : 0) {
     "% " +
     (w < 2 ? 0 : 100) +
     "% / 200.6% 200.6% no-repeat";
-  for (let i = 0; i < (w === 1 ? ponds.length : 5); i++) {
+  for (
+    let i = 0;
+    i < (w === 1 ? ponds.length : w === 2 ? yards.length : 5);
+    i++
+  ) {
     const dot = document.createElement("i");
     if (i <= l) dot.style.background = "#ffce31";
     footer.append(dot);
@@ -124,7 +121,11 @@ function open(w: number, l = w === 1 ? savedPond() : 0) {
     island = (w === 0 ? playDragon : playFrogs)(l, tone, open);
     return;
   }
-  const rows = levels[w]![l]!;
+  if (w === 2) {
+    island = playMonsters(l, tone, open, renderer);
+    return;
+  }
+  const rows = rockets[l]!;
   rows.forEach((row, r) =>
     row.forEach((n, i) => {
       piece(
@@ -164,7 +165,7 @@ function pointer(e: PointerEvent) {
   ] as const;
 }
 canvas.onpointerdown = (e) => {
-  if (locked || drag || !e.isPrimary) return;
+  if (island || locked || drag || !e.isPrimary) return;
   audio ??= new AudioContext();
   void audio.resume();
   if (world < 0) {
@@ -202,7 +203,7 @@ canvas.onpointerup = (e) => {
   drag = undefined;
   const q = hit(...pointer(e), p);
   if (!q?.target) return;
-  const n = combine(world, q.n, p.n);
+  const n = combine(q.n, p.n);
   locked = true;
   const now = performance.now();
   if (n === null) {
@@ -225,8 +226,7 @@ canvas.onpointerup = (e) => {
   if (!n) {
     q.g.children[1]!.visible = false;
     q.g.getObjectByName("shadow")!.visible = false;
-  }
-  if (!n && world === 3) {
+
     ball(q.g, "#ff7623", 0, -1.61, 0, 0.39, 0.87, 0.3);
     ball(q.g, "#ffe850", 0, -1.45, 0.16, 0.29, 0.62, 0.27);
   }
@@ -238,11 +238,7 @@ canvas.onpointerup = (e) => {
   animation = (t) => {
     const f = Math.min(1, (t - now) / 570);
     if (n) q.g.scale.setScalar(1 + Math.sin(f * Math.PI) * 0.32);
-    else if (world === 3) q.g.position.y = q.y + f * f * 12;
-    else {
-      q.g.rotation.z = f * 2;
-      q.g.scale.setScalar(1 - f);
-    }
+    else q.g.position.y = q.y + f * f * 12;
     if (f === 1) {
       if (!n) {
         board.remove(q.g);

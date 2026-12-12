@@ -79,7 +79,7 @@ gradient.addColorStop(0.58, "#29132e66");
 gradient.addColorStop(1, "#29132e00");
 ctx.fillStyle = gradient;
 ctx.fillRect(0, 0, 128, 128);
-const shadow = new T.SpriteMaterial({
+export const shadow = new T.SpriteMaterial({
   map: new T.CanvasTexture(shade),
   depthWrite: false,
 });

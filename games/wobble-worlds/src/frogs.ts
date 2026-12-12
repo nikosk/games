@@ -1,3 +1,4 @@
+import { levelPicker } from "./picker";
 import {
   distance,
   dt,
@@ -61,26 +62,13 @@ export function playFrogs(
     done = 0,
     rolling = false,
     started = false;
-  const picker = document.createElement("dialog");
-  picker.className = "ponds";
-  picker.innerHTML =
-    '<form method="dialog"><button aria-label="Close">×</button></form><strong>Choose a pond</strong><section></section>';
-  for (let i = 0; i < ponds.length; i++) {
-    const button = document.createElement("button");
-    button.textContent = String(i + 1);
-    if (i === level) button.setAttribute("aria-current", "true");
-    button.onclick = () => open(1, i);
-    picker.querySelector("section")!.append(button);
-  }
-  document.body.append(picker);
-  const choose = document.createElement("button");
-  choose.className = "choose";
-  choose.textContent = "Pond " + (level + 1) + " ▾";
-  choose.onclick = () => {
-    cancel();
-    picker.showModal();
-  };
-  document.body.append(choose);
+  const picker = levelPicker(
+    "Pond",
+    level,
+    ponds.length,
+    (i) => open(1, i),
+    cancel,
+  );
   try {
     localStorage.setItem("wobble.pond", String(level));
   } catch {}
@@ -379,7 +367,6 @@ export function playFrogs(
     stop() {
       canvas.remove();
       picker.remove();
-      choose.remove();
     },
   };
 }
