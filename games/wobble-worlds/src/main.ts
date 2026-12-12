@@ -1,6 +1,8 @@
+import { playDragon } from "./dragon";
 import * as T from "three";
 import { group, ball, digit, toy } from "./art";
 import { levels, combine } from "./rules";
+let dragon: ReturnType<typeof playDragon> | undefined;
 const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
 const canvas = renderer.domElement;
 document.body.prepend(canvas);
@@ -74,9 +76,6 @@ function draw(p: Piece) {
       toy(model, target ? "orange" : n % 2 ? "blue" : "pink", h);
       offset = -h * 0.27;
     }
-  } else if (world === 0) {
-    toy(model, target ? "tower" : "flame", target ? 2.8 : 2.05);
-    offset = target ? -0.64 : -0.27;
   } else {
     toy(model, target ? "rocket" : "fuel", target ? 3.12 : 2.1);
     offset = target ? 0.12 : -0.14;
@@ -85,6 +84,9 @@ function draw(p: Piece) {
 }
 let animation: ((t: number) => void) | undefined;
 function open(w: number, l = 0) {
+  dragon?.stop();
+  dragon = undefined;
+  canvas.style.visibility = w === 0 ? "hidden" : "visible";
   world = w;
   stage = l;
   locked = false;
@@ -99,6 +101,7 @@ function open(w: number, l = 0) {
   header.hidden = w >= 0;
   nav.hidden = w < 0;
   footer.replaceChildren();
+  footer.classList.toggle("dragon", w === 0);
   if (w < 0) {
     document.body.style.background = "";
     header.style.transform = "";
@@ -117,7 +120,10 @@ function open(w: number, l = 0) {
     if (i <= l) dot.style.background = "#ffce31";
     footer.append(dot);
   }
-  if (w === 0) toy(group(board, -4.2, 0.32, -3), "dragon", 2.45);
+  if (w === 0) {
+    dragon = playDragon(l, tone, open);
+    return;
+  }
   const rows = levels[w]![l]!;
   rows.forEach((row, r) =>
     row.forEach((n, i) => {
@@ -126,9 +132,7 @@ function open(w: number, l = 0) {
       const top = pond ? i < count : r === 0;
       const len = top ? count : pond ? row.length - count : count;
       piece(
-        (w === 0 && top ? 1.18 : 0) +
-          ((i % count) - (len - 1) / 2) *
-            Math.min(w === 0 && top ? 3.04 : 3.55, 11.8 / len),
+        ((i % count) - (len - 1) / 2) * Math.min(3.55, 11.8 / len),
         top ? 1.58 : -2.12,
         n,
         !r,
@@ -268,6 +272,10 @@ canvas.onpointerup = (e) => {
 open(-1);
 renderer.setAnimationLoop(() => {
   const t = performance.now();
+  if (dragon) {
+    dragon.frame(t);
+    return;
+  }
   for (const p of pieces) {
     if (p === drag || locked) continue;
     p.g.position.set(p.x, p.y + 0.065 * Math.sin(t * 0.003 + p.x), 0);

@@ -1,21 +1,6 @@
-// Towers and rockets use remaining capacity. Frogs and monsters grow.
+// Dragon Island (index 0) uses the physics layouts in castles.ts.
 export const levels = [
-  [
-    [[3], [1, 2]],
-    [[5], [2, 1, 2]],
-    [
-      [3, 4],
-      [2, 3, 2],
-    ],
-    [
-      [6, 4],
-      [4, 3, 1, 2],
-    ],
-    [
-      [5, 7, 3],
-      [2, 4, 3, 1, 5],
-    ],
-  ],
+  [],
   [
     [[], [6, 4]],
     [[], [3, 5, 2]],
