@@ -10,6 +10,7 @@ const categoryBar = document.querySelector('#categories');
 const gameList = document.querySelector('#games');
 const offlineStatus = document.querySelector('#offline-status');
 let selectedCategory = 'All Games';
+let shelfUpdatePending = false;
 
 function renderCategories() {
   categoryBar.replaceChildren(...categories.map((category) => {
@@ -59,6 +60,7 @@ function showRoute() {
     if (frame.getAttribute('src') !== path) frame.src = path;
   } else {
     frame.removeAttribute('src');
+    if (shelfUpdatePending) location.reload();
   }
 }
 
@@ -126,7 +128,15 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
     if (event.data?.type === 'OFFLINE_READY') offlineStatus.textContent = '✓ Ready offline';
   });
   const checkReady = () => navigator.serviceWorker.controller?.postMessage('CHECK_READY');
-  navigator.serviceWorker.addEventListener('controllerchange', checkReady);
+  let hasController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    checkReady();
+    if (hasController) {
+      if (shelf.hidden) shelfUpdatePending = true;
+      else location.reload();
+    }
+    hasController = true;
+  });
   navigator.serviceWorker.register('service-worker.js').then(checkReady).catch(() => {
     offlineStatus.textContent = 'Connect to save games offline';
   });
