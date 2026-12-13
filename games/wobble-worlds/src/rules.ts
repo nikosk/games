@@ -1,23 +1,200 @@
+// The first seven ids belong to rockets saved by the original workshop.
+export enum Part {
+  Engine,
+  Fuel,
+  Booster,
+  Fin,
+  Pip,
+  Pop,
+  Cargo,
+  Balloon,
+  Envelope,
+  Heat,
+  Rotor,
+  Skids,
+  Prop,
+  Wheels,
+  Wing,
+  Blimp,
+  Fan,
+  Jet,
+  Sweep,
+  Ring,
+  Cell,
+  Solar,
+  Crystal,
+  Heart,
+  Bear,
+  Flag,
+  Gift,
+  Elephant,
+  Satellite,
+  Legs,
+  Hook,
+  Alien,
+}
+const {
+  Engine,
+  Fuel,
+  Booster,
+  Fin,
+  Pip,
+  Pop,
+  Cargo,
+  Balloon,
+  Envelope,
+  Heat,
+  Rotor,
+  Skids,
+  Prop,
+  Wheels,
+  Wing,
+  Blimp,
+  Fan,
+  Jet,
+  Sweep,
+  Ring,
+  Cell,
+  Solar,
+  Crystal,
+  Heart,
+  Bear,
+  Flag,
+  Gift,
+  Elephant,
+  Satellite,
+  Legs,
+  Hook,
+  Alien,
+} = Part;
+function part(pic: number, lift = 0, weight = 0) {
+  return { pic, lift, weight };
+}
 export const parts = [
-  { name: "Engine", pic: 1, power: 5, weight: 0 },
-  { name: "Fuel", pic: 2, power: 0, weight: 0 },
-  { name: "Booster", pic: 3, power: 3, weight: 0 },
-  { name: "Wing", pic: 4, power: 0, weight: 0 },
-  { name: "Pip", pic: 5, power: 0, weight: 2 },
-  { name: "Pop", pic: 6, power: 0, weight: 3 },
-  { name: "Cargo", pic: 15, power: 0, weight: 4 },
-] as const;
-export const trips = [
-  { name: "Clouds", height: 3, bring: [] },
-  { name: "Rainbow", height: 7, bring: [] },
-  { name: "Moon", height: 10, bring: [4] },
-  { name: "Cheese Planet", height: 13, bring: [6] },
-  { name: "Saturn", height: 16, bring: [3, 3] },
-  { name: "Deep Space", height: 22, bring: [4, 5, 3, 3] },
-  { name: "Free play", height: 0, bring: [] },
+  part(1, 5),
+  part(2),
+  part(3, 4),
+  part(4),
+  part(5, 0, 2),
+  part(6, 0, 3),
+  part(15, 0, 4),
+  part(32, 2),
+  part(33, 5),
+  part(34, 2),
+  part(35, 4),
+  part(36),
+  part(37, 5),
+  part(38),
+  part(39, 2),
+  part(40, 8),
+  part(41, 3),
+  part(42, 5),
+  part(43, 2),
+  part(44, 6),
+  part(45, 2),
+  part(46, 4),
+  part(47, 8),
+  part(28),
+  part(29, 0, 1),
+  part(30),
+  part(31, 0, 2),
+  part(53, 0, 8),
+  part(55, 0, 4),
+  part(56),
+  part(61),
+  part(58, 0, 2),
 ];
-export type Piece = { kind: number; col: number; row: number };
-export const sandbox = trips.length - 1;
+function trip(
+  name: string,
+  goal: number,
+  target: number,
+  tray: Part[],
+  bring: Part[],
+) {
+  return { name, goal, target, tray, bring };
+}
+export const trips = [
+  trip("Balloon chair", 48, 6, [Balloon, Bear, Pip, Heart, Flag], []),
+  trip(
+    "Hot-air balloon",
+    8,
+    7,
+    [Envelope, Heat, Pip, Bear, Flag, Heart],
+    [Envelope, Heat, Pip],
+  ),
+  trip(
+    "Bunny rescue",
+    49,
+    8,
+    [Rotor, Skids, Hook, Pop, Heart, Flag],
+    [Rotor, Skids, Hook],
+  ),
+  trip(
+    "Across the sea",
+    51,
+    9,
+    [Prop, Wing, Wheels, Pip, Flag, Bear],
+    [Wing, Wing, Prop, Wheels],
+  ),
+  trip(
+    "Toy delivery",
+    52,
+    8,
+    [Prop, Wing, Cargo, Gift, Bear, Wheels, Heart],
+    [Wing, Cargo, Gift, Bear],
+  ),
+  trip(
+    "Elephant airlift",
+    59,
+    10,
+    [Blimp, Fan, Elephant, Hook, Flag, Pop],
+    [Blimp, Fan, Hook, Elephant],
+  ),
+  trip(
+    "Rainbow race",
+    9,
+    14,
+    [Jet, Sweep, Pop, Wheels, Heart, Flag],
+    [Sweep, Sweep, Jet, Pop],
+  ),
+  trip(
+    "Moon rocket",
+    10,
+    17,
+    [Engine, Fuel, Booster, Fin, Pip, Flag, Pop],
+    [Engine, Fuel, Fin, Pip, Flag],
+  ),
+  trip(
+    "Alien rescue",
+    54,
+    16,
+    [Ring, Cell, Hook, Pop, Heart, Alien],
+    [Ring, Cell, Cell, Hook, Pop],
+  ),
+  trip(
+    "Satellite launch",
+    55,
+    20,
+    [Booster, Fuel, Engine, Satellite, Fin, Pip, Cargo],
+    [Booster, Booster, Fuel, Engine, Satellite],
+  ),
+  trip(
+    "Saturn explorer",
+    12,
+    22,
+    [Engine, Solar, Legs, Fuel, Pip, Pop, Flag],
+    [Solar, Solar, Legs, Pip, Pop],
+  ),
+  trip(
+    "Galaxy portal",
+    57,
+    27,
+    [Crystal, Cell, Sweep, Alien, Satellite, Heart, Flag],
+    [Crystal, Cell, Sweep, Alien, Satellite],
+  ),
+];
+export const sandbox = trips.length;
+export type Piece = { kind: Part; col: number; row: number };
 export const rows = 4;
 export function heightAt(ship: Piece[], col: number) {
   return ship.filter((p) => p.col === col).length;
@@ -41,45 +218,31 @@ export function remove(ship: Piece[], piece: Piece) {
   for (const p of ship) if (p.col === piece.col && p.row > piece.row) p.row--;
 }
 export function tripStats(ship: Piece[], level: number) {
-  const trip = trips[level]!;
-  let power = 0,
-    weight = 2,
-    fuel = 0,
-    wings = 0,
-    lean = 0;
-  const missing = trip.bring.slice();
-  for (const { kind, col } of ship) {
-    const part = parts[kind]!;
-    power += part.power;
-    weight += part.weight;
-    if (kind === 1) fuel += 4;
-    if (kind === 3) wings++;
-    lean += col;
+  const mission = trips[level],
+    missing = mission?.bring.slice() ?? [];
+  let lift = 0,
+    weight = 0;
+  const count = (k: Part) => ship.filter((p) => p.kind === k).length;
+  for (const { kind } of ship) {
+    const p = parts[kind]!;
+    lift += p.lift;
+    weight += p.weight;
     const i = missing.indexOf(kind);
     if (i >= 0) missing.splice(i, 1);
   }
-  const loose = ship.some(
-    (p) => Math.abs(p.col) === 2 && !heightAt(ship, Math.sign(p.col)),
-  );
-  const spin = Math.sign(lean) * Math.max(0, Math.abs(lean) - 2 * wings);
-  const reach = power > weight ? power - weight + fuel : 0;
-  const high = Math.min(reach, loose ? 2 : spin ? 4 : Infinity);
-  const arrived =
-    level !== sandbox &&
-    high >= trip.height &&
-    !missing.length &&
-    !spin &&
-    !loose;
-  const tip = loose
-    ? "Join the gaps"
-    : power <= weight
-      ? "Add more power"
-      : spin
-        ? "Add a wing or balance both sides"
-        : missing.length
-          ? "Bring " + parts[missing[0]!]!.name
-          : high < trip.height
-            ? "Add fuel or power"
-            : "Ready!";
-  return { power, weight, fuel, spin, loose, high, missing, arrived, tip };
+  if (!count(Envelope)) lift -= count(Heat) * 2;
+  if (count(Engine) || count(Booster)) lift += count(Fuel) * 4;
+  const power = Math.max(0, lift - weight);
+  const target = mission?.target ?? 20;
+  const arrived = !!mission && !missing.length && power >= target;
+  const hint =
+    missing[0] ??
+    (level === 1
+      ? Heat
+      : level === 9
+        ? Engine
+        : level === 10 && count(Engine) > 1
+          ? Fuel
+          : mission?.tray[0]);
+  return { power, weight, target, missing, arrived, hint };
 }
