@@ -1,4 +1,3 @@
-import { simulate } from "./flight";
 // The first seven ids belong to rockets saved by the original workshop.
 export enum Part {
   Engine,
@@ -314,48 +313,12 @@ export function tripStats(ship: Piece[], level: number) {
   if (motors) lift += fuel * 4;
   const power = Math.max(0, lift - weight);
   const target = mission?.target ?? 20;
-  const motion = simulate(
-    ship.map(({ col, row, kind }) => {
-      const p = parts[kind]!;
-      const directed = [
-        Engine,
-        Booster,
-        Jet,
-        Crystal,
-        Rotor,
-        Prop,
-        Fan,
-        Turbine,
-        Ring,
-      ].includes(kind);
-      const buoyant = [Balloon, Envelope, Blimp].includes(kind);
-      const motor = [Engine, Booster, Jet].includes(kind);
-      return {
-        col,
-        row,
-        directed,
-        mass: (buoyant ? 0.1 : 0.34) + p.weight * 0.42,
-        lift:
-          kind === Heat
-            ? 0
-            : p.lift +
-              (motor ? (fuel * 4) / motors : 0) +
-              ([Envelope, Blimp].includes(kind) ? (burners * 2) / gas : 0),
-      };
-    }),
-  );
-  const lean = -motion.peak;
-  const crooked = Math.abs(lean) > 1.09;
-  const grounded = motion.last.y >= 0;
   const prop = count(Prop) + count(Turbine);
   // Only passengers and deliveries use a packing list. Propulsion is interchangeable.
   function next() {
-    if (cold) return Heat;
-    if (dry) return Fuel;
     if (!mission) return undefined;
     switch (level) {
       case 0:
-        if (power < target) return Balloon;
         break;
       case 1:
         if (!gas) return Envelope;
@@ -390,36 +353,38 @@ export function tripStats(ship: Piece[], level: number) {
         break;
     }
     if (missing.length) return missing[0];
-    if (grounded || power < target) {
-      if (level === 7) return count(Booster) < 2 ? Booster : Fuel;
-      if (level === 10) return count(Solar) < 2 ? Solar : Engine;
-      if (level === 1 || level === 5) return Heat;
-      return mission.tray[0];
-    }
   }
-  const hint = next();
-  const mishap = cold
-    ? "cold"
+  const required = next();
+  const extra =
+    level === 7
+      ? count(Booster) < 2
+        ? Booster
+        : Fuel
+      : level === 10
+        ? count(Solar) < 2
+          ? Solar
+          : Engine
+        : level === 1 || level === 5
+          ? Heat
+          : mission?.tray[0];
+  const hint = cold
+    ? Heat
     : dry
-      ? "dry"
-      : crooked
-        ? "spin"
-        : !power
-          ? "spring"
-          : hint !== undefined && power >= target
-            ? "loop"
-            : grounded || (power < target && mission)
-              ? "heavy"
-              : undefined;
+      ? Fuel
+      : (required ?? (power < target ? extra : undefined));
   return {
     power,
     weight,
     target,
     missing,
-    motion,
-    lean,
-    mishap,
-    arrived: !!mission && !mishap,
-    hint: mishap === "spin" ? undefined : hint,
+    cold,
+    dry,
+    gas,
+    burners,
+    motors,
+    fuel,
+    required,
+    extra,
+    hint,
   };
 }

@@ -1,4 +1,4 @@
-import { pitch, duration as flightTime } from "./flight";
+import { pitch, launch, floating } from "./flight";
 import {
   add,
   sockets,
@@ -196,6 +196,11 @@ export function playSpace(
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
   document.body.insertBefore(canvas, document.querySelector("nav"));
   const ctx = canvas.getContext("2d")!;
+  let world: ReturnType<typeof launch> | undefined, pull: Point | undefined;
+  let screen = { x: 600, y: 331 },
+    won = -1,
+    celebrated = false,
+    lastImpact = 0;
   let stats = tripStats(ship, level);
   function update() {
     finish = false;
@@ -220,10 +225,17 @@ export function playSpace(
       return;
     }
     if (launched >= 0) {
+      if (won < 0 && (!finish || p.y < 570)) {
+        canvas.setPointerCapture(e.pointerId);
+        tug(p);
+        return;
+      }
       if (!finish) return;
-      if (stats.arrived && near(763, 641, 145)) open(3, level + 1);
-      else if (near(stats.arrived ? 440 : 600, 641, 145)) {
+      if (won >= 0 && near(763, 641, 145)) open(3, level + 1);
+      else if (near(won >= 0 ? 440 : 600, 641, 145)) {
         launched = -1;
+        world = undefined;
+        pull = undefined;
         tone(580, 310);
       }
       return;
@@ -247,13 +259,11 @@ export function playSpace(
     }
     if (near(1050, 505, 116)) {
       launched = clock;
-      if (stats.mishap) {
-        if (stats.mishap === "dry")
-          for (let i = 0; i < 5; i++) tone(100 - i * 9, 45, 1 + i * 0.11);
-        else if (stats.mishap === "cold")
-          for (let i = 0; i < 10; i++) tone(800 - i * 56, 105, 1 + i * 0.12);
-        else tone(720, 72, 1.35);
-      }
+      world = launch(ship, level);
+      won = -1;
+      pull = undefined;
+      celebrated = false;
+      lastImpact = 0;
       finish = false;
       tone(300, 600);
       tone(460, 900, 0.16);
@@ -285,13 +295,22 @@ export function playSpace(
     drag = { kind, source, start: p, pos: p };
     canvas.setPointerCapture(e.pointerId);
   };
+  function tug(p: Point) {
+    pull = {
+      x: clamp(p.x - screen.x, -175, 175),
+      y: clamp(p.y - screen.y, -160, 160),
+    };
+  }
   canvas.onpointermove = (e) => {
+    if (e.isPrimary && pull) tug(point(e));
     if (e.isPrimary && drag) drag.pos = point(e);
   };
   canvas.onpointercancel = () => {
+    pull = undefined;
     drag = undefined;
   };
   canvas.onpointerup = (e) => {
+    if (e.isPrimary) pull = undefined;
     if (!drag || !e.isPrimary) return;
     const { kind, start, source } = drag,
       p = point(e);
@@ -406,11 +425,12 @@ export function playSpace(
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(zoom, zoom);
-    const squash = stats.mishap === "cold" ? 1 - 0.65 * fall : 1;
-    const stopped = fall > 0;
+
+    const stopped = fall >= 1;
     const visible = ship.filter((p) => {
       if (!flying && p === drag?.source) return false;
-      if (!stats.arrived || progress <= 0.67) return true;
+      if (flying && floating(p.kind)) return false;
+      if (!flying || won < 0) return true;
       if (base === 4 && [P.Gift, P.Bear].includes(p.kind)) return false;
       if ([9, 11].includes(base) && p.kind === P.Satellite) return false;
       return true;
@@ -441,18 +461,21 @@ export function playSpace(
     }
     function position(p: Piece) {
       const detached =
-        stats.arrived && base === 9 && p.kind === P.Booster
+        flying && won >= 0 && base === 9 && p.kind === P.Booster
           ? clamp((progress - 0.45) * 3) ** 2
           : 0;
       return {
         a: p.col * pitch + Math.sign(p.col) * detached * 150,
-        b: p.row * pitch * squash + detached * 1100,
+        b: p.row * pitch + detached * 1100,
         detached,
       };
     }
     // Join each brick to its nearest neighbour, including across a gap left by removal.
     const joined = [{ a: 0, b: 0 }],
-      pending = visible.map(position).filter((p) => !p.detached);
+      pending = visible
+        .filter((p) => !floating(p.kind))
+        .map(position)
+        .filter((p) => !p.detached);
     while (pending.length) {
       let best = Infinity,
         index = 0,
@@ -481,6 +504,27 @@ export function playSpace(
       }
       joined.push(v);
     }
+    for (const piece of ship.filter(
+      (p) => floating(p.kind) && p !== drag?.source,
+    )) {
+      const a = piece.col * 35,
+        b = piece.row < 0 ? -40 : 0;
+      if (!flying) {
+        ctx.strokeStyle = "#724021";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(a, b);
+        ctx.lineTo(piece.col * pitch, piece.row * pitch);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#bd7527";
+      ctx.lineWidth = 13;
+      ctx.beginPath();
+      ctx.moveTo(0, b * 0.66);
+      ctx.lineTo(a, b);
+      ctx.stroke();
+      box(a, b, 17, 17, "#ffb535");
+    }
     icon(starter(), 0, 0, 99);
     for (const p of visible) {
       const { a, b } = position(p),
@@ -496,7 +540,7 @@ export function playSpace(
       ctx.save();
       ctx.translate(a, b);
       if (flying && [P.Booster, P.Engine, P.Jet, P.Crystal].includes(k)) {
-        if (stopped) icon(76, 0, 51 + fall * 82, 75 * (1 - fall));
+        if (stopped) icon(76, 0, 66, 45);
         else sprite(7, 0, 70, 44, 74 + Math.sin(50 * clock) * 18);
       }
       if (flying && [P.Prop, P.Fan, P.Turbine].includes(k) && !stopped)
@@ -644,14 +688,10 @@ export function playSpace(
         box(a, 347, 49, 49, met ? "#83ef81" : "#fff3d8", 14);
         icon(parts[k]!.pic, a, 347, 42);
       });
-      if (stats.arrived) icon(60, 1135, 134, 74);
-      if (stats.mishap === "spin")
-        text(stats.lean > 0 ? "←" : "→", 1050, 202, 68, "#ffde53");
     }
     tray().forEach((k, i) => {
       const a = slot(i),
         hint =
-          !stats.arrived &&
           stats.hint === k &&
           (level < 3 || finish || Math.floor(clock - changed) > 10);
       box(a, 674, 135, 130, "#743826");
@@ -668,143 +708,34 @@ export function playSpace(
       ctx.globalAlpha = 1;
     }
   }
-  function mishap(t: number, kind: NonNullable<typeof stats.mishap>) {
-    const dry = kind === "dry",
-      cold = kind === "cold",
-      spin = kind === "spin" || kind === "loop",
-      spring = kind === "spring";
-    const rise = clamp(t / 1.1),
-      fall = clamp((t - 1.1) / 1.35),
-      settle = Math.max(0, t - 2.45);
-    const arc = Math.sin((rise * Math.PI) / 2) * (1 - fall ** 2);
-    const bounce = Math.abs(Math.sin(settle * 10)) * Math.exp(-settle * 3);
-    const tilt = Math.sign(stats.lean) || 1;
-    const pose = stats.motion.at(spin ? Math.min(t, 2.45) : Math.min(t, 1.1));
-    const drift = 160 * Math.tanh(pose.x / 160);
-    const x = 600 + drift + (cold ? 65 * Math.sin(13 * t) * arc : 0);
-    const angle =
-      pose.angle * (1 - fall) +
-      (spin
-        ? -tilt * Math.PI * (1 - (1 - fall) ** 2)
-        : cold
-          ? Math.sin(t * 19) * 0.22 * arc + fall * 0.2
-          : dry
-            ? Math.sin(t * 25) * 0.12 * arc
-            : tilt * (fall * Math.PI * 0.46 + 0.17 * Math.sin(10 * t) * arc));
-    const lowerEdge = Math.max(
-      0,
-      ...ship.map(
-        (p) =>
-          p.col * pitch * Math.sin(angle) +
-          p.row * pitch * Math.cos(angle) * (cold ? 1 - 0.65 * fall : 1),
-      ),
-    );
-    const landing = 525 - 0.76 * (lowerEdge + 47);
-    const y =
-      (1 - fall * fall) *
-        (360 - (spring ? 56 : 148) * Math.sin((rise * Math.PI) / 2)) +
-      fall * fall * landing -
-      bounce * 92;
-    paintBackground(factory);
-    if (dry) {
-      icon(2, 976, 182, 89);
-      box(976, 251, 178, 38);
-      const remaining = 164 * (1 - rise);
-      if (remaining > 0)
-        box(
-          894 + remaining / 2,
-          251,
-          remaining,
-          25,
-          rise > 0.6 ? "#ff5444" : "#9beb50",
-        );
-      if (fall > 0) {
-        const top = Math.min(0, ...ship.map((p) => p.row)) * pitch * 0.76;
-        const chuteY = Math.max(156, y + top - 116);
-        sprite(14, x, chuteY, 218, 162);
-        if (fall < 0.52)
-          for (let i = 0; i < 5; i++)
-            icon(
-              76,
-              x + (i - 2) * fall * 168,
-              y + 95 + fall * 146,
-              85 * (1 - fall * 1.9),
-            );
-      }
-    }
-    if (spring || fall > 0.74) {
-      const h = 54 + arc * 62 + bounce * 39;
-      sprite(spring ? 77 : 78, x, 579 - h / 2, 186, h);
-    }
-    if (cold && fall > 0 && fall < 1)
-      for (let i = 0; i < 8; i++) {
-        const u = (fall * 2 + i / 8) % 1;
-        icon(
-          76,
-          x + Math.sin(i * 12) * u * 210,
-          y - 87 - u * 134,
-          57 * (1 - u),
-        );
-      }
-    vehicle(x, y, 0.76, angle, true, 0, fall);
-    if (fall > 0) {
-      if (!dry)
-        for (let i = 0; i < 3; i++) {
-          const a = clock * 5 + i * 2.094;
-          icon(
-            i === 1 ? 79 : 60,
-            x + 116 * Math.cos(a),
-            y - 154 + Math.sin(a) * 31,
-            57,
-          );
-        }
-      text(
-        dry
-          ? "Pffft!"
-          : cold
-            ? "Fffffff…"
-            : spin
-              ? "Whoooa!"
-              : spring
-                ? "Boing!"
-                : "Plop!",
-        600,
-        76,
-        51,
-        "#ffec85",
-      );
-    }
-    if (!settle) return;
-    if (!finish) {
-      finish = true;
-      tone(96, 550);
-      tone(460, 136, 0.18);
-      tone(239, 550, 0.4);
-    }
-    box(982, 429, 183, 129);
-    if (stats.hint !== undefined && ship.length < 20) {
-      text("+", 934, 430, 54);
-      icon(parts[stats.hint]!.pic, 1017, 429, 90);
-    } else if (kind === "spin")
-      text(tilt > 0 ? "←" : "→", 982, 425, 80, "#ffdb54");
-    else text("−", 982, 425, 80);
-    button("↻  Build again", 600, 641, 278);
-  }
   function flight(t: number) {
-    if (stats.mishap) return mishap(t, stats.mishap);
-    const success = stats.arrived,
-      ratio = stats.power / stats.target;
-    const motion = stats.motion;
-    const duration = clamp(
-      flightTime / Math.sqrt(Math.max(1, ratio)),
-      1.45,
-      flightTime,
+    if (!world) return;
+    const elapsed =
+      won < 0 ? t * 0.84 : won * 0.84 + Math.min(0.18, (t - won) * 0.19);
+    const pose = world.advance(elapsed, pull);
+    if (won < 0 && pose.wonAt !== undefined) won = t;
+    const success = won >= 0,
+      end = t - won;
+    const { origin, angle, altitude, height, ground } = pose;
+    const progress = clamp(altitude / height);
+    const zoom = 0.73,
+      c = Math.cos(angle),
+      s = Math.sin(angle);
+    const left = origin.x * zoom;
+    const x = 600 + clamp(left, -258, 212);
+    const top = Math.min(
+      0,
+      ...ship
+        .filter((p) => !floating(p.kind))
+        .map((p) => pitch * (p.col * s + p.row * c)),
+      ...pose.balloons.map((b) => b.position.y - origin.y - b.radius + 45),
     );
-    const u = clamp(t / duration),
-      end = t - duration;
-    const pose = motion.at(u * flightTime);
-    const progress = clamp(pose.y / motion.last.y);
-    const rise = clamp(ratio) * progress;
+    const y = Math.max(
+      59 - top * zoom,
+      clamp(517 + (origin.y - ground) * zoom, 238, 460),
+    );
+    const floorY = y + (ground - origin.y) * zoom;
+    screen = { x, y };
     const w = innerWidth / scale,
       h = innerHeight / scale,
       full = Math.max(h * 1.8, w * 1.5);
@@ -812,100 +743,176 @@ export function playSpace(
       ctx.drawImage(
         voyage,
         -ox / scale,
-        -oy / scale -
-          (full - h) * (1 - rise * (free ? 0.99 : base < 7 ? 0.22 : 0.88)),
+        -oy / scale - (full - h) * (1 - progress * (base < 7 ? 0.22 : 0.88)),
         w,
         full,
       );
     ctx.save();
-    ctx.globalAlpha = 1 - clamp(rise * 6);
+    ctx.globalAlpha = clamp(1 - altitude / 270);
+    ctx.translate(0, floorY - 535);
     paintBackground(factory);
     ctx.restore();
-    const has = (...kinds: P[]) => ship.some((p) => kinds.includes(p.kind));
-    const plane = free
-        ? has(P.Wing, P.Sweep, P.Jet, P.Prop)
-        : [3, 4, 5, 6, 11].includes(base),
-      rocket = free
-        ? has(P.Engine, P.Booster, P.Crystal)
-        : [7, 9, 10].includes(base);
-    // Follow the climb with the camera. Leave enough room to see drift
-    // without losing the toy or covering the destination.
-    const angle = pose.angle,
-      c = Math.cos(angle),
-      s = Math.sin(angle);
-    const zoom = rocket ? 0.74 : 0.86;
-    const right =
-      Math.max(0, ...ship.map((p) => p.col * c - p.row * s)) * pitch * zoom;
-    const limit =
-      pose.x > 0 && !free && base !== 0 ? Math.max(60, 225 - right) : 185;
-    const x = 600 + limit * Math.tanh(pose.x / limit);
-    const top =
-      Math.min(0, ...ship.map((p) => p.col * s + p.row * c)) * pitch * zoom;
-    const y = Math.max(68 - top, 338 + 105 * Math.tanh(pose.y / 290));
-    if (plane)
-      for (let i = 0; i < 5; i++)
-        sprite(
-          8,
-          ((i * 351 + 1800 - progress * 1720) % 1750) - 240,
-          410 + i * 43,
-          190,
-        );
-    if (rocket)
-      for (let i = 0; i < 7; i++)
-        icon(60, 110 + i * 164, ((i * 189 + progress * 1300) % 950) - 110, 49);
-
-    const destX = 960 + (1 - progress) * 550;
-    if (free) {
-      icon(8, destX, 395, 222);
-    } else if (base === 0) {
-      sprite(48, destX - 350, 540, 290);
-      for (let i = 0; i < 3; i++)
-        sprite(
-          62,
-          destX - 580 + i * 209,
-          385 - i * 56 - (ratio >= 3 ? progress ** 6 * 520 : 0),
-          84,
-        );
-    } else if (base === 2 || base === 8) {
-      sprite(base === 2 ? 50 : 54, destX, 493, 263);
+    // Clouds provide a stationary reference as the camera follows the craft.
+    for (let i = 0; i < 8; i++) {
+      const a = ((((i * 401 - left * 0.56) % 1550) + 1550) % 1550) - 175;
+      const b = ((i * 193 + floorY * 0.72) % 1130) - 206;
+      if (altitude > 60) icon(base < 7 ? 8 : 60, a, b, base < 7 ? 124 : 41);
+    }
+    if (floorY < 780 && altitude < 260) {
+      ctx.save();
+      ctx.globalAlpha = clamp(1 - altitude / 260);
+      box(600, floorY + 13, 894, 31, "#783e29");
+      box(600, floorY + 5, 894, 10, "#ffc247");
+      for (let i = 0; i < 10; i++)
+        box(195 + i * 90, floorY + 18, 42, 10, "#442e40");
+      ctx.restore();
+    }
+    const destX = 967;
+    const destY = clamp(y + (altitude - height) * zoom, 141, 320);
+    if (trip) {
+      if (base === 2 || base === 8)
+        icon(base === 2 ? 50 : 54, destX, destY + 98, 216);
       const hook = ship.find((p) => p.kind === P.Hook);
+      const reach = success && hook ? clamp(end * 1.65) : 0;
       const dx = (hook?.col ?? 0) * pitch * zoom,
         dy = (hook?.row ?? 0) * pitch * zoom;
-      const rescue = success ? clamp((u - 0.73) * 4) : 0;
-      sprite(
-        base === 2 ? 49 : 58,
-        destX + (x + dx * c - dy * s - destX) * rescue,
-        328 +
-          (y + dx * s + dy * c + 66 - 328) * rescue -
-          Math.sin(rescue * Math.PI) * 56,
-        94,
+      icon(
+        base === 8 ? 58 : trip.goal,
+        destX + (x + dx * c - dy * s - destX) * reach,
+        destY +
+          (y + dx * s + dy * c + 53 - destY) * reach -
+          Math.sin(reach * Math.PI) * 100,
+        hook ? 81 : 194,
       );
-    } else if (base === 9 || base === 11) {
-      sprite(base === 9 ? 10 : 57, destX, base === 9 ? 414 : 252, 242);
-      if (base === 11 && success && end > 0)
-        icon(13, destX, 252, clamp(end * 2) * 224);
-    } else if (trip)
-      sprite(trip.goal, destX, [3, 4, 5].includes(base) ? 422 : 243, 235);
-    if (success && [4, 9, 11].includes(base) && progress > 0.67) {
-      const f = (progress - 0.67) / 0.33;
-      const a = x + (960 - x) * f,
-        b = y + ((base === 4 ? 309 : 147) - y) * f - 96 * Math.sin(f * Math.PI);
-      if (base === 4) {
-        icon(29, a - 41, b, 83);
-        icon(31, a + 41, b, 83);
-      } else icon(55, a, b, 125);
-    }
-    vehicle(x, y, zoom, angle, true, progress);
-    if (end < 0) return;
-    if (!finish) {
-      finish = true;
-      if (success && level >= completed) {
-        completed = level + 1;
-        save("flown", completed);
+      if (success && [4, 9, 11].includes(base)) {
+        const f = clamp(end * 1.5);
+        const a = x + (destX - x) * f,
+          b = y + (destY - 80 - y) * f - 100 * Math.sin(f * Math.PI);
+        if (base === 4) {
+          icon(29, a - 29, b, 64);
+          icon(31, a + 29, b, 64);
+        } else icon(55, a, b, 100);
+        if (base === 11) icon(13, destX, destY, clamp(end) * 193);
       }
-      (success ? [392, 494, 587, 784] : [440, 330]).forEach((n, i) =>
-        tone(n, n, 0.11 * i),
+      box(1148, 299, 28, 291, "#273056bb");
+      if (progress)
+        box(1148, 439 - progress * 140, 16, progress * 280, "#9dea61");
+      icon(60, 1148, 150, 51);
+    }
+    if (base === 0)
+      for (let i = 0; i < 3; i++)
+        icon(
+          62,
+          115 + i * 151 - left * 0.35,
+          415 - i * 56 + altitude * 0.35,
+          72,
+        );
+    if (stats.motors) {
+      icon(2, 136, 135, 68);
+      box(136, 194, 163, 31);
+      if (pose.fuel > 0)
+        box(
+          62 + 74 * pose.fuel,
+          194,
+          148 * pose.fuel,
+          17,
+          pose.fuel < 0.25 ? "#ff6040" : "#99ec60",
+        );
+    }
+    for (const b of pose.balloons) {
+      const a = x + (b.anchor.x - origin.x) * zoom,
+        d = y + (b.anchor.y - origin.y) * zoom;
+      const bx = x + (b.position.x - origin.x) * zoom,
+        by = y + (b.position.y - origin.y) * zoom;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#724021";
+      ctx.beginPath();
+      ctx.moveTo(a, d);
+      ctx.quadraticCurveTo(
+        (a + bx) / 2,
+        (d + by) / 2 + Math.max(0, 89 - Math.hypot(a - bx, d - by)) * 0.5,
+        bx,
+        by,
       );
+      ctx.stroke();
+      box(a, d, 14, 14, "#ffb535");
+    }
+    if (pose.chute) {
+      const canopyY = y - 168;
+      ctx.strokeStyle = "#6b422d";
+      ctx.lineWidth = 3;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + side * 87, canopyY);
+        ctx.stroke();
+      }
+      sprite(14, x, canopyY, 202, 154);
+    }
+    vehicle(x, y, zoom, angle, true, success ? end + 1 : 0, 1 - pose.fuel);
+    for (const b of pose.balloons) {
+      const bx = x + (b.position.x - origin.x) * zoom,
+        by = y + (b.position.y - origin.y) * zoom;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(
+        Math.atan2(b.position.x - b.anchor.x, b.anchor.y - b.position.y),
+      );
+      if (b.piece.kind !== P.Balloon) ctx.scale(1, 0.17 + 0.83 * pose.heat);
+      icon(parts[b.piece.kind]!.pic, 0, 0, b.radius * zoom * 2.35);
+      ctx.restore();
+    }
+    if (!finish && t < 0.85) text("↔", 600, 60, 44, "#ffe584");
+    if (pull) {
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + pull.x, y + pull.y);
+      ctx.stroke();
+    }
+    if (pose.impact > lastImpact + 0.18) {
+      lastImpact = pose.impact;
+      tone(115, 480);
+    }
+    const tipped = Math.abs(pose.tip) > Math.PI / 3;
+    if (!success && pose.time > 1.15) {
+      const dry = stats.motors && pose.fuel <= 0;
+      if (dry || stats.cold || tipped || pose.impact) {
+        text(
+          dry
+            ? "Pffft!"
+            : stats.cold
+              ? "Fffffff…"
+              : tipped
+                ? "Whoooa!"
+                : "Boing!",
+          600,
+          69,
+          45,
+          "#ffec85",
+        );
+        if (tipped || pose.impact)
+          for (let i = 0; i < 3; i++)
+            icon(
+              i === 1 ? 79 : 60,
+              x + 107 * Math.cos(clock * 5 + i * 2.094),
+              y - 92 + 22 * Math.sin(clock * 5 + i * 2.094),
+              45,
+            );
+      }
+    }
+    if ((!success && t < 3.15) || (success && end < 0.55)) return;
+    if (!finish || (success && !celebrated)) {
+      finish = true;
+      if (success) {
+        celebrated = true;
+        if (level >= completed) {
+          completed = level + 1;
+          save("flown", completed);
+        }
+        [392, 494, 587, 784].forEach((n, i) => tone(n, n, 0.11 * i));
+      }
     }
     if (success) {
       for (let i = 0; i < 48; i++) {
@@ -919,10 +926,14 @@ export function playSpace(
         );
       }
       text(trip!.name + "!", 600, 539, 44, "#ffec85");
-    } else if (stats.hint !== undefined) {
-      box(600, 514, 152, 91);
-      text("+", 565, 514, 46);
-      icon(parts[stats.hint]!.pic, 626, 514, 77);
+    } else if (!free) {
+      box(972, 428, 154, 92);
+      const hint = stats.hint ?? stats.extra;
+      if (tipped) text(pose.tip < 0 ? "←" : "→", 972, 428, 64, "#ffdb54");
+      else if (hint !== undefined) {
+        text("+", 933, 428, 42);
+        icon(parts[hint]!.pic, 1000, 428, 74);
+      }
     }
     button("↻  Build again", success ? 440 : 600, 641, 278);
     if (success)
