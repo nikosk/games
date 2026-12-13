@@ -1,3 +1,4 @@
+import { pitch, duration as flightTime } from "./flight";
 import {
   add,
   sockets,
@@ -386,11 +387,9 @@ export function playSpace(
     const [a, b, r, d] = cuts[pic]!;
     sprite(pic, x, y, size * Math.min(1, (r - a) / (d - b)));
   }
-  const stepX = 92,
-    stepY = 92;
   const toCell = ({ x, y }: Point) => ({
-    col: Math.round((x - 600) / stepX),
-    row: Math.round((y - 331) / stepY),
+    col: Math.round((x - 600) / pitch),
+    row: Math.round((y - 331) / pitch),
   });
   const starters = [16, 17, 64, 65, 66, 74, 67, 0, 72, 0, 73, 75];
   const starter = () => starters[base]!;
@@ -423,8 +422,8 @@ export function playSpace(
           ? snap(visible, drag.kind, target.col, target.row)
           : undefined;
       for (const c of visible.length >= 20 ? [] : sockets(visible)) {
-        const a = c.col * stepX,
-          b = c.row * stepY;
+        const a = c.col * pitch,
+          b = c.row * pitch;
         if (c.col === ghost?.col && c.row === ghost.row) {
           box(a, b, 91, 88, "#ffec70ea", 19);
         } else {
@@ -446,8 +445,8 @@ export function playSpace(
           ? clamp((progress - 0.45) * 3) ** 2
           : 0;
       return {
-        a: p.col * stepX + Math.sign(p.col) * detached * 150,
-        b: p.row * stepY * squash + detached * 1100,
+        a: p.col * pitch + Math.sign(p.col) * detached * 150,
+        b: p.row * pitch * squash + detached * 1100,
         detached,
       };
     }
@@ -680,28 +679,24 @@ export function playSpace(
     const arc = Math.sin((rise * Math.PI) / 2) * (1 - fall ** 2);
     const bounce = Math.abs(Math.sin(settle * 10)) * Math.exp(-settle * 3);
     const tilt = Math.sign(stats.lean) || 1;
-    const x =
-      600 +
+    const pose = stats.motion.at(spin ? Math.min(t, 2.45) : Math.min(t, 1.1));
+    const drift = 160 * Math.tanh(pose.x / 160);
+    const x = 600 + drift + (cold ? 65 * Math.sin(13 * t) * arc : 0);
+    const angle =
+      pose.angle * (1 - fall) +
       (spin
-        ? tilt * 155 * Math.sin(t * 5) * arc
+        ? -tilt * Math.PI * (1 - (1 - fall) ** 2)
         : cold
-          ? 65 * Math.sin(13 * t) * arc
-          : 0);
-
-    const angle = spin
-      ? tilt * (Math.PI * 4.5) * (1 - (1 - fall) ** 2) +
-        tilt * rise * Math.PI * 0.5
-      : cold
-        ? Math.sin(t * 19) * 0.22 * arc + fall * 0.2
-        : dry
-          ? Math.sin(t * 25) * 0.12 * arc
-          : tilt * (fall * Math.PI * 0.46 + 0.17 * Math.sin(10 * t) * arc);
+          ? Math.sin(t * 19) * 0.22 * arc + fall * 0.2
+          : dry
+            ? Math.sin(t * 25) * 0.12 * arc
+            : tilt * (fall * Math.PI * 0.46 + 0.17 * Math.sin(10 * t) * arc));
     const lowerEdge = Math.max(
       0,
       ...ship.map(
         (p) =>
-          p.col * stepX * Math.sin(angle) +
-          p.row * stepY * Math.cos(angle) * (cold ? 1 - 0.65 * fall : 1),
+          p.col * pitch * Math.sin(angle) +
+          p.row * pitch * Math.cos(angle) * (cold ? 1 - 0.65 * fall : 1),
       ),
     );
     const landing = 525 - 0.76 * (lowerEdge + 47);
@@ -724,7 +719,7 @@ export function playSpace(
           rise > 0.6 ? "#ff5444" : "#9beb50",
         );
       if (fall > 0) {
-        const top = Math.min(0, ...ship.map((p) => p.row)) * stepY * 0.76;
+        const top = Math.min(0, ...ship.map((p) => p.row)) * pitch * 0.76;
         const chuteY = Math.max(156, y + top - 116);
         sprite(14, x, chuteY, 218, 162);
         if (fall < 0.52)
@@ -739,7 +734,7 @@ export function playSpace(
     }
     if (spring || fall > 0.74) {
       const h = 54 + arc * 62 + bounce * 39;
-      sprite(spring ? 77 : 78, 600, 579 - h / 2, 186, h);
+      sprite(spring ? 77 : 78, x, 579 - h / 2, 186, h);
     }
     if (cold && fall > 0 && fall < 1)
       for (let i = 0; i < 8; i++) {
@@ -799,13 +794,16 @@ export function playSpace(
     if (stats.mishap) return mishap(t, stats.mishap);
     const success = stats.arrived,
       ratio = stats.power / stats.target;
-    const duration = ratio
-      ? clamp(3.2 / Math.sqrt(Math.max(1, ratio)), 1.45, 3.2)
-      : 1.15;
+    const motion = stats.motion;
+    const duration = clamp(
+      flightTime / Math.sqrt(Math.max(1, ratio)),
+      1.45,
+      flightTime,
+    );
     const u = clamp(t / duration),
-      progress = u * u * (3 - 2 * u),
       end = t - duration;
-
+    const pose = motion.at(u * flightTime);
+    const progress = clamp(pose.y / motion.last.y);
     const rise = clamp(ratio) * progress;
     const w = innerWidth / scale,
       h = innerHeight / scale,
@@ -823,7 +821,6 @@ export function playSpace(
     ctx.globalAlpha = 1 - clamp(rise * 6);
     paintBackground(factory);
     ctx.restore();
-    const bounce = Math.sin(u * Math.PI);
     const has = (...kinds: P[]) => ship.some((p) => kinds.includes(p.kind));
     const plane = free
         ? has(P.Wing, P.Sweep, P.Jet, P.Prop)
@@ -831,16 +828,20 @@ export function playSpace(
       rocket = free
         ? has(P.Engine, P.Booster, P.Crystal)
         : [7, 9, 10].includes(base);
-    const x = plane
-      ? 600 - 357 * bounce + 64 * progress
-      : rocket
-        ? 600
-        : 600 - 240 * bounce + 60 * progress;
-    const y =
-      340 -
-      84 * rise -
-      (rocket ? 48 : plane ? 53 : 87) * bounce +
-      Math.sin(clock * 4) * 10;
+    // Follow the climb with the camera. Leave enough room to see drift
+    // without losing the toy or covering the destination.
+    const angle = pose.angle,
+      c = Math.cos(angle),
+      s = Math.sin(angle);
+    const zoom = rocket ? 0.74 : 0.86;
+    const right =
+      Math.max(0, ...ship.map((p) => p.col * c - p.row * s)) * pitch * zoom;
+    const limit =
+      pose.x > 0 && !free && base !== 0 ? Math.max(60, 225 - right) : 185;
+    const x = 600 + limit * Math.tanh(pose.x / limit);
+    const top =
+      Math.min(0, ...ship.map((p) => p.col * s + p.row * c)) * pitch * zoom;
+    const y = Math.max(68 - top, 338 + 105 * Math.tanh(pose.y / 290));
     if (plane)
       for (let i = 0; i < 5; i++)
         sprite(
@@ -868,12 +869,14 @@ export function playSpace(
     } else if (base === 2 || base === 8) {
       sprite(base === 2 ? 50 : 54, destX, 493, 263);
       const hook = ship.find((p) => p.kind === P.Hook);
+      const dx = (hook?.col ?? 0) * pitch * zoom,
+        dy = (hook?.row ?? 0) * pitch * zoom;
       const rescue = success ? clamp((u - 0.73) * 4) : 0;
       sprite(
         base === 2 ? 49 : 58,
-        destX + (x + 0.86 * (hook?.col ?? 0) * stepX - destX) * rescue,
+        destX + (x + dx * c - dy * s - destX) * rescue,
         328 +
-          (y + 0.86 * (hook?.row ?? 0) * stepY + 66 - 328) * rescue -
+          (y + dx * s + dy * c + 66 - 328) * rescue -
           Math.sin(rescue * Math.PI) * 56,
         94,
       );
@@ -892,15 +895,7 @@ export function playSpace(
         icon(31, a + 41, b, 83);
       } else icon(55, a, b, 125);
     }
-    const lean = stats.lean;
-    const bank = plane
-      ? -0.24 * Math.sin(2 * u * Math.PI)
-      : Math.sin(clock * (base < 2 ? 3 : 8)) * (ratio < 1 ? 0.23 : 0.07);
-    const roll =
-      free && Math.abs(lean) > 2
-        ? progress * Math.PI * 2
-        : clamp(lean, -3, 3) * 0.06 * bounce;
-    vehicle(x, y, rocket ? 0.74 : 0.86, bank + roll, true, progress);
+    vehicle(x, y, zoom, angle, true, progress);
     if (end < 0) return;
     if (!finish) {
       finish = true;

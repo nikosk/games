@@ -1,3 +1,4 @@
+import { simulate } from "./flight";
 // The first seven ids belong to rockets saved by the original workshop.
 export enum Part {
   Engine,
@@ -238,7 +239,7 @@ const underneath = [
   Jet,
   Crystal,
 ];
-function torque(ship: Piece[]) {
+function placementBias(ship: Piece[]) {
   return ship.reduce(
     (sum, p) => sum + p.col * (1 + parts[p.kind]!.weight * 0.25),
     0,
@@ -246,7 +247,7 @@ function torque(ship: Piece[]) {
 }
 // Taps favour useful positions. A drag can put any brick on any open stud.
 export function snap(ship: Piece[], kind: Part, col?: number, row?: number) {
-  const lean = torque(ship);
+  const lean = placementBias(ship);
   const side = lean > 0 ? -1 : 1;
   let target: Cell;
   if (col !== undefined) target = { col, row: row ?? 0 };
@@ -313,8 +314,39 @@ export function tripStats(ship: Piece[], level: number) {
   if (motors) lift += fuel * 4;
   const power = Math.max(0, lift - weight);
   const target = mission?.target ?? 20;
-  const lean = torque(ship);
-  const crooked = Math.abs(lean) > Math.max(4, ship.length * 1.25);
+  const motion = simulate(
+    ship.map(({ col, row, kind }) => {
+      const p = parts[kind]!;
+      const directed = [
+        Engine,
+        Booster,
+        Jet,
+        Crystal,
+        Rotor,
+        Prop,
+        Fan,
+        Turbine,
+        Ring,
+      ].includes(kind);
+      const buoyant = [Balloon, Envelope, Blimp].includes(kind);
+      const motor = [Engine, Booster, Jet].includes(kind);
+      return {
+        col,
+        row,
+        directed,
+        mass: (buoyant ? 0.1 : 0.34) + p.weight * 0.42,
+        lift:
+          kind === Heat
+            ? 0
+            : p.lift +
+              (motor ? (fuel * 4) / motors : 0) +
+              ([Envelope, Blimp].includes(kind) ? (burners * 2) / gas : 0),
+      };
+    }),
+  );
+  const lean = -motion.peak;
+  const crooked = Math.abs(lean) > 1.09;
+  const grounded = motion.last.y >= 0;
   const prop = count(Prop) + count(Turbine);
   // Only passengers and deliveries use a packing list. Propulsion is interchangeable.
   function next() {
@@ -358,7 +390,7 @@ export function tripStats(ship: Piece[], level: number) {
         break;
     }
     if (missing.length) return missing[0];
-    if (power < target) {
+    if (grounded || power < target) {
       if (level === 7) return count(Booster) < 2 ? Booster : Fuel;
       if (level === 10) return count(Solar) < 2 ? Solar : Engine;
       if (level === 1 || level === 5) return Heat;
@@ -376,7 +408,7 @@ export function tripStats(ship: Piece[], level: number) {
           ? "spring"
           : hint !== undefined && power >= target
             ? "loop"
-            : power < target && mission
+            : grounded || (power < target && mission)
               ? "heavy"
               : undefined;
   return {
@@ -384,6 +416,7 @@ export function tripStats(ship: Piece[], level: number) {
     weight,
     target,
     missing,
+    motion,
     lean,
     mishap,
     arrived: !!mission && !mishap,
