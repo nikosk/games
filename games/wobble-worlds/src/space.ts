@@ -1,5 +1,7 @@
 import {
   add,
+  sockets,
+  snap,
   remove,
   parts,
   trips,
@@ -8,6 +10,7 @@ import {
   type Piece,
   Part as P,
 } from "./rules";
+import blocks from "./assets/blocks.webp";
 import cabins from "./assets/cabins.webp";
 import tools from "./assets/flyParts.webp";
 import worlds from "./assets/flyWorlds.webp";
@@ -89,11 +92,34 @@ const cuts = [
   [174, 466, 306, 628],
   [313, 486, 478, 610],
   [478, 486, 640, 624],
+  [11, 10, 153, 153],
+  [169, 10, 311, 154],
+  [329, 10, 470, 153],
+  [489, 10, 629, 154],
+  [9, 177, 150, 310],
+  [168, 176, 308, 310],
+  [315, 181, 486, 299],
+  [486, 163, 639, 317],
+  [10, 327, 150, 468],
+  [170, 326, 310, 468],
+  [329, 327, 470, 468],
+  [489, 327, 629, 469],
+  [1, 476, 158, 626],
+  [175, 475, 298, 625],
+  [319, 481, 473, 628],
+  [483, 476, 637, 628],
 ] as const;
-const sheets = [atlas, load(cabins), load(tools), load(worlds)];
+const sheets = [atlas, load(cabins), load(tools), load(worlds), load(blocks)];
 const clamp = (x: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 type Point = { x: number; y: number };
-type Design = { base: number; ship: Piece[] };
+type Design = { base: number; ship: Piece[]; grid?: boolean };
+function onGrid(d: Design): Design {
+  if (d.grid) return d;
+  const ship: Piece[] = [];
+  for (const p of d.ship)
+    if (parts[p.kind]) add(ship, p.kind, p.col, 1 - p.row);
+  return { base: d.base, ship, grid: true };
+}
 function read<T>(key: string, fallback: T): T {
   try {
     return (
@@ -121,13 +147,21 @@ export function playSpace(
     trip = trips[level],
     key = free ? "crazy" : "machine" + level;
   let completed = read<number>("flown", 0);
-  const design = read<Design>(key, { base: free ? 0 : level, ship: [] });
+  const stored = read<Design>(key, { base: free ? 0 : level, ship: [] });
+  const design = onGrid(stored);
   const { ship } = design;
   let base = design.base;
   const oldRockets = ["ship", "sandbox"]
     .map((k) => ({ base: 7, ship: read<Piece[]>(k, []) }))
     .filter((d) => d.ship.length);
-  const favorites = read<Design[]>("favorites", oldRockets);
+  const favorites = read<Design[]>("favorites", oldRockets).map(onGrid);
+  // Give returning builders a bare starter, keeping their old model in Favorites.
+  if (!free && !stored.grid && ship.length) {
+    if (liked() < 0) favorites.push(structuredClone(design));
+    save("favorites", favorites);
+    ship.length = 0;
+    save(key, design);
+  }
   function liked() {
     return favorites.findIndex(
       (d) => JSON.stringify(d) === JSON.stringify(design),
@@ -201,7 +235,7 @@ export function playSpace(
       tone(460, index >= 0 ? 230 : 940);
       return;
     }
-    if (free && near(1010, 260, 116, 94)) {
+    if (free && near(1050, 260, 116, 94)) {
       base = design.base = (base + 1) % unlocked.length;
       update();
       return;
@@ -210,8 +244,15 @@ export function playSpace(
       menu = true;
       return;
     }
-    if (near(1010, 505, 135)) {
+    if (near(1050, 505, 116)) {
       launched = clock;
+      if (stats.mishap) {
+        if (stats.mishap === "dry")
+          for (let i = 0; i < 5; i++) tone(100 - i * 9, 45, 1 + i * 0.11);
+        else if (stats.mishap === "cold")
+          for (let i = 0; i < 10; i++) tone(800 - i * 56, 105, 1 + i * 0.12);
+        else tone(720, 72, 1.35);
+      }
       finish = false;
       tone(300, 600);
       tone(460, 900, 0.16);
@@ -223,7 +264,7 @@ export function playSpace(
         );
       return;
     }
-    if (near(190, 505, 103)) {
+    if (near(154, 505, 103)) {
       ship.length = 0;
       update();
       tone(400, 110);
@@ -260,7 +301,8 @@ export function playSpace(
       add(
         ship,
         kind,
-        tap ? undefined : clamp(Math.round((p.x - 600) / 100), -2, 2),
+        tap ? undefined : toCell(p).col,
+        tap ? undefined : toCell(p).row,
       );
     update();
     tone(source ? 550 : 420, source ? 250 : 790);
@@ -344,6 +386,14 @@ export function playSpace(
     const [a, b, r, d] = cuts[pic]!;
     sprite(pic, x, y, size * Math.min(1, (r - a) / (d - b)));
   }
+  const stepX = 92,
+    stepY = 92;
+  const toCell = ({ x, y }: Point) => ({
+    col: Math.round((x - 600) / stepX),
+    row: Math.round((y - 331) / stepY),
+  });
+  const starters = [16, 17, 64, 65, 66, 74, 67, 0, 72, 0, 73, 75];
+  const starter = () => starters[base]!;
   function vehicle(
     x: number,
     y: number,
@@ -351,228 +401,131 @@ export function playSpace(
     angle = 0,
     flying = false,
     progress = 0,
+    fall = 0,
   ) {
-    const floating = [P.Balloon, P.Envelope, P.Blimp],
-      above = [P.Rotor, P.Heat],
-      below = [P.Skids, P.Hook, P.Wheels, P.Legs, P.Ring];
-    const group = (k: P) =>
-      floating.includes(k)
-        ? 0
-        : above.includes(k)
-          ? 1
-          : below.includes(k)
-            ? 2
-            : 3;
-    const groups = [0, 1, 2, 3].map((g) =>
-      ship.filter((p) => group(p.kind) === g).sort((a, b) => a.col - b.col),
-    );
-    const big = groups[0]!.some((p) => p.kind !== P.Balloon);
-    const top = groups[0]!.length,
-      high = groups[1]!.length;
-    const size = base < 2 ? 164 : [7, 9, 10].includes(base) ? 158 : 258;
-    const offset = top ? 104 : high ? 46 : 0;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(zoom, zoom);
-    ctx.translate(0, offset);
-    function strut(a: number, b: number, c: number, d: number) {
+    const squash = stats.mishap === "cold" ? 1 - 0.65 * fall : 1;
+    const stopped = fall > 0;
+    const visible = ship.filter((p) => {
+      if (!flying && p === drag?.source) return false;
+      if (!stats.arrived || progress <= 0.67) return true;
+      if (base === 4 && [P.Gift, P.Bear].includes(p.kind)) return false;
+      if ([9, 11].includes(base) && p.kind === P.Satellite) return false;
+      return true;
+    });
+    if (!flying) {
+      const target = drag && drag.pos.y < 590 ? toCell(drag.pos) : undefined;
+      const ghost =
+        target && drag && visible.length < 20
+          ? snap(visible, drag.kind, target.col, target.row)
+          : undefined;
+      for (const c of visible.length >= 20 ? [] : sockets(visible)) {
+        const a = c.col * stepX,
+          b = c.row * stepY;
+        if (c.col === ghost?.col && c.row === ghost.row) {
+          box(a, b, 91, 88, "#ffec70ea", 19);
+        } else {
+          box(
+            a,
+            b,
+            drag ? 63 : 36,
+            drag ? 63 : 36,
+            drag ? "#ffffff99" : "#ffffff53",
+            19,
+          );
+          text("+", a, b, drag ? 29 : 19, "#fff6b8");
+        }
+      }
+    }
+    function position(p: Piece) {
+      const detached =
+        stats.arrived && base === 9 && p.kind === P.Booster
+          ? clamp((progress - 0.45) * 3) ** 2
+          : 0;
+      return {
+        a: p.col * stepX + Math.sign(p.col) * detached * 150,
+        b: p.row * stepY * squash + detached * 1100,
+        detached,
+      };
+    }
+    // Join each brick to its nearest neighbour, including across a gap left by removal.
+    const joined = [{ a: 0, b: 0 }],
+      pending = visible.map(position).filter((p) => !p.detached);
+    while (pending.length) {
+      let best = Infinity,
+        index = 0,
+        start = joined[0]!;
+      for (const from of joined)
+        pending.forEach((v, i) => {
+          const d = (from.a - v.a) ** 2 + (from.b - v.b) ** 2;
+          if (d < best) {
+            best = d;
+            index = i;
+            start = from;
+          }
+        });
+      const v = pending.splice(index, 1)[0]!;
       for (const [color, width] of [
-        ["#864120", 23],
-        ["#ffbf3e", 14],
-        ["#ffdf78", 5],
+        ["#7c3d20", 24],
+        ["#ffb32a", 17],
+        ["#ffe28b", 6],
       ] as const) {
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.beginPath();
-        ctx.moveTo(a, b);
-        ctx.lineTo(c, d);
+        ctx.moveTo(start.a, start.b);
+        ctx.lineTo(v.a, v.b);
         ctx.stroke();
       }
+      joined.push(v);
     }
-    function line(a: number, b: number, c: number, d: number) {
-      ctx.strokeStyle = "#744529";
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(a, b);
-      ctx.lineTo(c, d);
-      ctx.stroke();
-    }
-    function draw(piece: Piece, a: number, b: number, w: number) {
-      const k = piece.kind,
-        pic = parts[k]!.pic;
-      if (
-        flying &&
-        stats.arrived &&
-        ((base === 4 && [P.Gift, P.Bear].includes(k)) ||
-          (base === 9 && k === P.Satellite) ||
-          (base === 11 && k === P.Satellite)) &&
-        progress > 0.67
-      )
-        return;
-      if (flying && k === P.Booster && base === 9) {
-        b += clamp((progress - 0.45) * 3) ** 2 * 1050;
-      }
-      if (
-        flying &&
-        [P.Booster, P.Engine].includes(k) &&
-        (![7, 9].includes(base) || piece.row === 0)
-      )
-        sprite(7, a, b + w * 0.94, 53, 90 + Math.sin(50 * clock) * 18);
-      if (flying && [P.Jet, P.Crystal, P.Ring].includes(k)) {
-        ctx.save();
-        ctx.shadowBlur = 34;
-        ctx.shadowColor = "#9afaff";
-        sprite(pic, a, b, w);
-        ctx.restore();
-      }
-      const [l, t, r, d] = cuts[pic]!,
-        h = (w * (d - t)) / (r - l);
+    icon(starter(), 0, 0, 99);
+    for (const p of visible) {
+      const { a, b } = position(p),
+        k = p.kind;
       if (!flying)
         hits.push({
-          piece,
+          piece: p,
           x: x + a * zoom,
-          y: y + (b + offset) * zoom,
-          w: w * zoom,
-          h: h * zoom,
+          y: y + b * zoom,
+          w: 95 * zoom,
+          h: 91 * zoom,
         });
       ctx.save();
       ctx.translate(a, b);
-      if (flying && [P.Prop, P.Fan].includes(k)) ctx.rotate(clock * 20);
-      if (k === P.Rotor)
+      if (flying && [P.Booster, P.Engine, P.Jet, P.Crystal].includes(k)) {
+        if (stopped) icon(76, 0, 51 + fall * 82, 75 * (1 - fall));
+        else sprite(7, 0, 70, 44, 74 + Math.sin(50 * clock) * 18);
+      }
+      if (flying && [P.Prop, P.Fan, P.Turbine].includes(k) && !stopped)
+        ctx.rotate(clock * 18);
+      if (k === P.Rotor && !stopped)
         ctx.scale(
-          0.15 + 0.85 * Math.abs(Math.cos(clock * (flying ? 24 : 3))),
+          0.22 + 0.78 * Math.abs(Math.cos(clock * (flying ? 21 : 2))),
           1,
         );
-      sprite(
-        pic,
-        0,
-        0,
-        w,
-        h,
-        [P.Wing, P.Sweep, P.Fin, P.Solar].includes(k) && a > 0,
-      );
-      ctx.restore();
-    }
-    if ([7, 9].includes(base) && !top && !high && !groups[2]!.length) {
-      const stack = ship.filter((p) => p.col === 0).length;
-      const bottom = 15 + stack * 39;
-      for (const p of ship) {
-        const a = p.col * 95,
-          b = bottom - p.row * 78;
-        if (base === 9 && flying && p.kind === P.Booster && progress > 0.47)
-          continue;
-        if (p.col === 0 || p.row > 0)
-          strut(a, b, a, b + (p.col === 0 ? -78 : 78));
-        if (p.col !== 0) strut(0, bottom - Math.min(stack, p.row) * 78, a, b);
+      if ([P.Blimp, P.Envelope, P.Balloon].includes(k)) {
+        ctx.rotate(Math.sin(clock * 3 + p.col) * 0.09);
+        if (stopped) ctx.scale(1.05, 1 - 0.84 * fall);
       }
-      sprite(16 + base, 0, bottom - stack * 78 - 12, 90);
-      for (const p of ship)
-        draw(
-          p,
-          p.col * 95,
-          bottom - p.row * 78,
-          p.kind === P.Booster ? 55 : 80,
-        );
+      if (k === P.Heat && stopped) ctx.scale(1, 1 - 0.8 * fall);
+      if ([P.Wing, P.Fin, P.Sweep, P.Solar].includes(k) && p.col > 0)
+        ctx.scale(-1, 1);
+      const span = [P.Rotor, P.Blimp, P.Wing, P.Sweep].includes(k);
+      const clear = !visible.some(
+        (q) => q !== p && q.row === p.row && Math.abs(q.col - p.col) === 1,
+      );
+      icon(
+        parts[k]!.pic,
+        0,
+        0,
+        span && clear && p.row !== 0 ? 170 : span ? 108 : 94,
+      );
       ctx.restore();
-      return;
     }
-    groups[0]!.forEach((piece, i) => {
-      const n = Math.min(6, top),
-        row = Math.floor(i / 6),
-        cols = Math.min(n, top - row * 6);
-      const a =
-          ((i % 6) - (cols - 1) / 2) * Math.min(125, 475 / n) +
-          Math.sin(clock * 2 + i) * 6,
-        b = -215 - row * 67 + Math.abs(a) * 0.12 + (top > 6 ? 34 : 0);
-      line(-43, -40, a, b);
-      line(43, -40, a, b);
-      draw(piece, a, b, Math.min(big ? 192 : 116, 560 / n, top > 6 ? 88 : 200));
-    });
-    groups[1]!.forEach((piece, i) => {
-      const rotor = piece.kind === P.Rotor,
-        a = (i - (high - 1) / 2) * Math.min(189, 475 / high);
-      strut(0, -38, a, -114);
-      draw(
-        piece,
-        a,
-        rotor ? -123 : -115,
-        rotor ? Math.min(294, 560 / high) : 72,
-      );
-    });
-
-    const bottom = groups[2]!;
-    const gear = groups[3]!.filter((p) =>
-      [
-        P.Prop,
-        P.Wing,
-        P.Sweep,
-        P.Fan,
-        P.Jet,
-        P.Engine,
-        P.Crystal,
-        P.Solar,
-        P.Booster,
-      ].includes(p.kind),
-    );
-    const extras = groups[3]!.filter((p) => !gear.includes(p));
-    const wings = gear.filter((p) =>
-      [P.Sweep, P.Wing, P.Solar].includes(p.kind),
-    );
-    const motors = gear.filter((p) => !wings.includes(p));
-    const gap = Math.min(148, 470 / bottom.length);
-    if (bottom.length) {
-      strut(0, 0, 0, 84);
-      const span = (gap * (bottom.length - 1)) / 2;
-      strut(-span, 84, span, 84);
-    }
-    const gapMotor = Math.min(106, 440 / motors.length);
-    motors.forEach((p, i) => {
-      if (motors.length === 1 && [P.Prop, P.Fan].includes(p.kind)) return;
-      const a = (i - (motors.length - 1) / 2) * gapMotor,
-        b = p.kind === P.Prop ? -54 : 73;
-      strut(0, 0, a, b);
-    });
-    sprite(16 + base, 0, 0, size, undefined, [2, 3, 4, 6, 11].includes(base));
-    bottom.forEach((piece, i) => {
-      const a = (i - (bottom.length - 1) / 2) * gap;
-      draw(
-        piece,
-        a,
-        84,
-        piece.kind === P.Hook ? 72 : Math.min(182, 480 / bottom.length),
-      );
-    });
-    wings.forEach((piece, i) => {
-      const side = i % 2 ? 1 : -1;
-      draw(
-        piece,
-        side * (99 + Math.min(2, Math.floor(i / 2)) * 40),
-        37 - Math.floor(i / 2) * Math.min(67, 360 / wings.length),
-        133,
-      );
-    });
-    motors.forEach((piece, i) => {
-      const n = motors.length,
-        k = piece.kind;
-      const a = k === P.Prop ? 124 : k === P.Fan ? -126 : 0;
-      const width = gapMotor;
-      if (n === 1 && a) draw(piece, a, 0, 110);
-      else
-        draw(
-          piece,
-          (i - (n - 1) / 2) * width,
-          k === P.Prop ? -54 : 73,
-          width * (k === P.Engine || k === P.Crystal ? 0.72 : 1),
-        );
-    });
-    extras.forEach((piece, i) => {
-      const n = Math.min(5, extras.length);
-      const a = ((i % 5) - (n - 1) / 2) * 84,
-        b = 4 - Math.floor(i / 5) * 76;
-      if (Math.abs(a) > 115 || b < -90) line(0, 0, a, b);
-      draw(piece, a, b, piece.kind === P.Elephant ? 125 : 81);
-    });
     ctx.restore();
   }
   let favoritePage = 0;
@@ -643,7 +596,9 @@ export function playSpace(
       const x = 882 + (i % 2) * 137,
         y = 365 + Math.floor(i / 2) * 139;
       box(x, y, 126, 126, "#ace7ff");
-      icon(16 + d.base, x, y - 11, 91);
+      icon(starters[d.base]!, x, y - 11, 45);
+      for (const p of d.ship)
+        icon(parts[p.kind]!.pic, x + p.col * 16, y - 11 + p.row * 16, 18);
       d.ship
         .slice(0, 4)
         .forEach((piece, j) =>
@@ -663,25 +618,25 @@ export function playSpace(
     icon(28, 188, 177, 76);
     text(liked() >= 0 ? "✓" : "+", 227, 206, 33);
     if (free) {
-      box(1010, 260, 223, 174);
-      icon(16 + base, 988, 260, 134);
-      text("›", 1090, 260, 52);
+      box(1050, 260, 223, 174);
+      icon(starter(), 1028, 260, 112);
+      text("›", 1130, 260, 52);
     }
     vehicle(600, 331, 1 + 0.04 * Math.max(0, 1 - (clock - changed) * 5));
-    button("Clear", 190, 505, 184);
-    button("Launch!", 1010, 505, 260, true);
+    button("Clear", 154, 505, 184);
+    button("Launch!", 1050, 505, 226, true);
     box(982, 44, 157, 64);
     text("Trips ▾", 982, 44, 28);
     text(trip?.name ?? "Crazy Workshop", 600, 45, 36, "#ffec85");
     if (trip) {
-      box(1010, 256, 224, 266);
-      icon(trip.goal, 1010, 203, 134);
-      box(1010, 296, 184, 22, "#14223d");
+      box(1050, 256, 224, 266);
+      icon(trip.goal, 1050, 203, 134);
+      box(1050, 296, 184, 22, "#14223d");
       const fill = 180 * clamp(stats.power / stats.target);
-      if (fill) box(920 + fill / 2, 296, fill, 18, "#8df059");
+      if (fill) box(960 + fill / 2, 296, fill, 18, "#8df059");
       trip.bring.forEach((k, i) => {
         const a =
-          1010 +
+          1050 +
           (i - (trip.bring.length - 1) / 2) *
             Math.min(58, 200 / trip.bring.length);
         const met =
@@ -690,7 +645,9 @@ export function playSpace(
         box(a, 347, 49, 49, met ? "#83ef81" : "#fff3d8", 14);
         icon(parts[k]!.pic, a, 347, 42);
       });
-      if (stats.arrived) icon(60, 1095, 134, 74);
+      if (stats.arrived) icon(60, 1135, 134, 74);
+      if (stats.mishap === "spin")
+        text(stats.lean > 0 ? "←" : "→", 1050, 202, 68, "#ffde53");
     }
     tray().forEach((k, i) => {
       const a = slot(i),
@@ -706,9 +663,140 @@ export function playSpace(
       if (count) text(count, a + 46, 711, 29);
     });
     if (pages > 1) button("›", 1140, 665, 92);
-    if (drag) icon(parts[drag.kind]!.pic, drag.pos.x, drag.pos.y, 113);
+    if (drag) {
+      ctx.globalAlpha = 0.78;
+      icon(parts[drag.kind]!.pic, drag.pos.x, drag.pos.y - 27, 105);
+      ctx.globalAlpha = 1;
+    }
+  }
+  function mishap(t: number, kind: NonNullable<typeof stats.mishap>) {
+    const dry = kind === "dry",
+      cold = kind === "cold",
+      spin = kind === "spin" || kind === "loop",
+      spring = kind === "spring";
+    const rise = clamp(t / 1.1),
+      fall = clamp((t - 1.1) / 1.35),
+      settle = Math.max(0, t - 2.45);
+    const arc = Math.sin((rise * Math.PI) / 2) * (1 - fall ** 2);
+    const bounce = Math.abs(Math.sin(settle * 10)) * Math.exp(-settle * 3);
+    const tilt = Math.sign(stats.lean) || 1;
+    const x =
+      600 +
+      (spin
+        ? tilt * 155 * Math.sin(t * 5) * arc
+        : cold
+          ? 65 * Math.sin(13 * t) * arc
+          : 0);
+
+    const angle = spin
+      ? tilt * (Math.PI * 4.5) * (1 - (1 - fall) ** 2) +
+        tilt * rise * Math.PI * 0.5
+      : cold
+        ? Math.sin(t * 19) * 0.22 * arc + fall * 0.2
+        : dry
+          ? Math.sin(t * 25) * 0.12 * arc
+          : tilt * (fall * Math.PI * 0.46 + 0.17 * Math.sin(10 * t) * arc);
+    const lowerEdge = Math.max(
+      0,
+      ...ship.map(
+        (p) =>
+          p.col * stepX * Math.sin(angle) +
+          p.row * stepY * Math.cos(angle) * (cold ? 1 - 0.65 * fall : 1),
+      ),
+    );
+    const landing = 525 - 0.76 * (lowerEdge + 47);
+    const y =
+      (1 - fall * fall) *
+        (360 - (spring ? 56 : 148) * Math.sin((rise * Math.PI) / 2)) +
+      fall * fall * landing -
+      bounce * 92;
+    paintBackground(factory);
+    if (dry) {
+      icon(2, 976, 182, 89);
+      box(976, 251, 178, 38);
+      const remaining = 164 * (1 - rise);
+      if (remaining > 0)
+        box(
+          894 + remaining / 2,
+          251,
+          remaining,
+          25,
+          rise > 0.6 ? "#ff5444" : "#9beb50",
+        );
+      if (fall > 0) {
+        const top = Math.min(0, ...ship.map((p) => p.row)) * stepY * 0.76;
+        const chuteY = Math.max(156, y + top - 116);
+        sprite(14, x, chuteY, 218, 162);
+        if (fall < 0.52)
+          for (let i = 0; i < 5; i++)
+            icon(
+              76,
+              x + (i - 2) * fall * 168,
+              y + 95 + fall * 146,
+              85 * (1 - fall * 1.9),
+            );
+      }
+    }
+    if (spring || fall > 0.74) {
+      const h = 54 + arc * 62 + bounce * 39;
+      sprite(spring ? 77 : 78, 600, 579 - h / 2, 186, h);
+    }
+    if (cold && fall > 0 && fall < 1)
+      for (let i = 0; i < 8; i++) {
+        const u = (fall * 2 + i / 8) % 1;
+        icon(
+          76,
+          x + Math.sin(i * 12) * u * 210,
+          y - 87 - u * 134,
+          57 * (1 - u),
+        );
+      }
+    vehicle(x, y, 0.76, angle, true, 0, fall);
+    if (fall > 0) {
+      if (!dry)
+        for (let i = 0; i < 3; i++) {
+          const a = clock * 5 + i * 2.094;
+          icon(
+            i === 1 ? 79 : 60,
+            x + 116 * Math.cos(a),
+            y - 154 + Math.sin(a) * 31,
+            57,
+          );
+        }
+      text(
+        dry
+          ? "Pffft!"
+          : cold
+            ? "Fffffff…"
+            : spin
+              ? "Whoooa!"
+              : spring
+                ? "Boing!"
+                : "Plop!",
+        600,
+        76,
+        51,
+        "#ffec85",
+      );
+    }
+    if (!settle) return;
+    if (!finish) {
+      finish = true;
+      tone(96, 550);
+      tone(460, 136, 0.18);
+      tone(239, 550, 0.4);
+    }
+    box(982, 429, 183, 129);
+    if (stats.hint !== undefined && ship.length < 20) {
+      text("+", 934, 430, 54);
+      icon(parts[stats.hint]!.pic, 1017, 429, 90);
+    } else if (kind === "spin")
+      text(tilt > 0 ? "←" : "→", 982, 425, 80, "#ffdb54");
+    else text("−", 982, 425, 80);
+    button("↻  Build again", 600, 641, 278);
   }
   function flight(t: number) {
+    if (stats.mishap) return mishap(t, stats.mishap);
     const success = stats.arrived,
       ratio = stats.power / stats.target;
     const duration = ratio
@@ -717,7 +805,7 @@ export function playSpace(
     const u = clamp(t / duration),
       progress = u * u * (3 - 2 * u),
       end = t - duration;
-    const reach = free || success ? 1 : clamp(ratio, 0.08, 0.78);
+
     const rise = clamp(ratio) * progress;
     const w = innerWidth / scale,
       h = innerHeight / scale,
@@ -744,14 +832,14 @@ export function playSpace(
         ? has(P.Engine, P.Booster, P.Crystal)
         : [7, 9, 10].includes(base);
     const x = plane
-      ? 600 - 357 * bounce * reach + 64 * progress
+      ? 600 - 357 * bounce + 64 * progress
       : rocket
         ? 600
-        : 600 - 240 * bounce * reach + 60 * progress;
+        : 600 - 240 * bounce + 60 * progress;
     const y =
       340 -
       84 * rise -
-      (rocket ? 48 : plane ? 53 : 87) * bounce * (0.28 + 0.72 * reach) +
+      (rocket ? 48 : plane ? 53 : 87) * bounce +
       Math.sin(clock * 4) * 10;
     if (plane)
       for (let i = 0; i < 5; i++)
@@ -765,7 +853,7 @@ export function playSpace(
       for (let i = 0; i < 7; i++)
         icon(60, 110 + i * 164, ((i * 189 + progress * 1300) % 950) - 110, 49);
 
-    const destX = 960 + (1 - progress * reach) * 550;
+    const destX = 960 + (1 - progress) * 550;
     if (free) {
       icon(8, destX, 395, 222);
     } else if (base === 0) {
@@ -779,18 +867,13 @@ export function playSpace(
         );
     } else if (base === 2 || base === 8) {
       sprite(base === 2 ? 50 : 54, destX, 493, 263);
-      const gear = ship
-        .filter((p) => [P.Skids, P.Hook, P.Ring].includes(p.kind))
-        .sort((a, b) => a.col - b.col);
-      const hook =
-        (gear.findIndex((p) => p.kind === P.Hook) - (gear.length - 1) / 2) *
-        Math.min(148, 470 / gear.length);
+      const hook = ship.find((p) => p.kind === P.Hook);
       const rescue = success ? clamp((u - 0.73) * 4) : 0;
       sprite(
         base === 2 ? 49 : 58,
-        destX + (x + 0.86 * hook - destX) * rescue,
+        destX + (x + 0.86 * (hook?.col ?? 0) * stepX - destX) * rescue,
         328 +
-          (y + (base === 2 ? 169 : 129) - 328) * rescue -
+          (y + 0.86 * (hook?.row ?? 0) * stepY + 66 - 328) * rescue -
           Math.sin(rescue * Math.PI) * 56,
         94,
       );
@@ -809,7 +892,7 @@ export function playSpace(
         icon(31, a + 41, b, 83);
       } else icon(55, a, b, 125);
     }
-    const lean = ship.reduce((sum, p) => sum + p.col, 0);
+    const lean = stats.lean;
     const bank = plane
       ? -0.24 * Math.sin(2 * u * Math.PI)
       : Math.sin(clock * (base < 2 ? 3 : 8)) * (ratio < 1 ? 0.23 : 0.07);

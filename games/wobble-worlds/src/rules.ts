@@ -32,6 +32,11 @@ export enum Part {
   Legs,
   Hook,
   Alien,
+  Brick,
+  Beam,
+  Tail,
+  Turbine,
+  Duck,
 }
 const {
   Engine,
@@ -66,6 +71,11 @@ const {
   Legs,
   Hook,
   Alien,
+  Brick,
+  Beam,
+  Tail,
+  Turbine,
+  Duck,
 } = Part;
 function part(pic: number, lift = 0, weight = 0) {
   return { pic, lift, weight };
@@ -103,6 +113,11 @@ export const parts = [
   part(56),
   part(61),
   part(58, 0, 2),
+  part(68),
+  part(69),
+  part(70),
+  part(71, 4),
+  part(79, 0, 1),
 ];
 function trip(
   name: string,
@@ -114,115 +129,173 @@ function trip(
   return { name, goal, target, tray, bring };
 }
 export const trips = [
-  trip("Balloon chair", 48, 6, [Balloon, Bear, Pip, Heart, Flag], []),
+  trip("Balloon chair", 48, 6, [Balloon, Bear, Pip, Brick, Duck], []),
   trip(
     "Hot-air balloon",
     8,
     7,
-    [Envelope, Heat, Pip, Bear, Flag, Heart],
-    [Envelope, Heat, Pip],
+    [Envelope, Heat, Pip, Bear, Beam, Heart],
+    [Pip],
   ),
   trip(
     "Bunny rescue",
     49,
     8,
-    [Rotor, Skids, Hook, Pop, Heart, Flag],
-    [Rotor, Skids, Hook],
+    [Rotor, Skids, Hook, Pop, Beam, Tail, Turbine],
+    [Hook],
   ),
   trip(
     "Across the sea",
     51,
     9,
-    [Prop, Wing, Wheels, Pip, Flag, Bear],
-    [Wing, Wing, Prop, Wheels],
+    [Prop, Wing, Wheels, Pip, Brick, Tail, Turbine],
+    [],
   ),
   trip(
     "Toy delivery",
     52,
     8,
-    [Prop, Wing, Cargo, Gift, Bear, Wheels, Heart],
-    [Wing, Cargo, Gift, Bear],
+    [Prop, Wing, Cargo, Gift, Bear, Wheels, Tail],
+    [Gift, Bear],
   ),
   trip(
     "Elephant airlift",
     59,
     10,
-    [Blimp, Fan, Elephant, Hook, Flag, Pop],
-    [Blimp, Fan, Hook, Elephant],
+    [Blimp, Fan, Elephant, Hook, Heat, Beam, Pop],
+    [Elephant],
   ),
   trip(
     "Rainbow race",
     9,
     14,
-    [Jet, Sweep, Pop, Wheels, Heart, Flag],
-    [Sweep, Sweep, Jet, Pop],
+    [Jet, Sweep, Pop, Wheels, Fuel, Brick, Tail],
+    [Pop],
   ),
   trip(
     "Moon rocket",
     10,
     17,
     [Engine, Fuel, Booster, Fin, Pip, Flag, Pop],
-    [Engine, Fuel, Fin, Pip, Flag],
+    [Pip, Flag],
   ),
   trip(
     "Alien rescue",
     54,
     16,
-    [Ring, Cell, Hook, Pop, Heart, Alien],
-    [Ring, Cell, Cell, Hook, Pop],
+    [Ring, Cell, Hook, Pop, Beam, Alien],
+    [Hook, Pop],
   ),
   trip(
     "Satellite launch",
     55,
     20,
     [Booster, Fuel, Engine, Satellite, Fin, Pip, Cargo],
-    [Booster, Booster, Fuel, Engine, Satellite],
+    [Satellite],
   ),
   trip(
     "Saturn explorer",
     12,
     22,
     [Engine, Solar, Legs, Fuel, Pip, Pop, Flag],
-    [Solar, Solar, Legs, Pip, Pop],
+    [Legs, Pip, Pop],
   ),
   trip(
     "Galaxy portal",
     57,
     27,
     [Crystal, Cell, Sweep, Alien, Satellite, Heart, Flag],
-    [Crystal, Cell, Sweep, Alien, Satellite],
+    [Alien, Satellite],
   ),
 ];
 export const sandbox = trips.length;
 export type Piece = { kind: Part; col: number; row: number };
-export const rows = 4;
-export function heightAt(ship: Piece[], col: number) {
-  return ship.filter((p) => p.col === col).length;
+export type Cell = Pick<Piece, "col" | "row">;
+export const origin = { col: 0, row: 0 };
+const distance = (a: Cell, b: Cell) =>
+  Math.abs(a.col - b.col) + Math.abs(a.row - b.row);
+export function sockets(ship: Piece[]) {
+  const occupied = [origin, ...ship];
+  const cells: Cell[] = [];
+  for (let row = -2; row <= 2; row++)
+    for (let col = -3; col <= 3; col++) {
+      const cell = { row, col };
+      if (Math.min(...occupied.map((p) => distance(p, cell))) === 1)
+        cells.push(cell);
+    }
+  return cells;
 }
-// The toy stacks are magnetic. The centre stack carries the cockpit.
-export function add(ship: Piece[], kind: number, col?: number) {
-  const order = [2, 3].includes(kind) ? [-1, 1, -2, 2, 0] : [0, -1, 1, -2, 2];
-  const free = order.filter((c) => heightAt(ship, c) < rows);
-  if (!free.length) return;
-  const lean = ship.reduce((sum, p) => sum + p.col, 0);
-  if (free[0] !== 0 && lean !== 0)
-    free.sort((a, b) => Math.abs(a + lean) - Math.abs(b + lean));
-  const dest =
-    col === undefined
-      ? free[0]!
-      : free.sort((a, b) => Math.abs(a - col) - Math.abs(b - col))[0]!;
-  ship.push({ kind, col: dest, row: heightAt(ship, dest) });
+const overhead = [Balloon, Envelope, Blimp, Rotor, Heat];
+const underneath = [
+  Skids,
+  Wheels,
+  Hook,
+  Legs,
+  Engine,
+  Fuel,
+  Booster,
+  Ring,
+  Jet,
+  Crystal,
+];
+function torque(ship: Piece[]) {
+  return ship.reduce(
+    (sum, p) => sum + p.col * (1 + parts[p.kind]!.weight * 0.25),
+    0,
+  );
+}
+// Taps favour useful positions. A drag can put any brick on any open stud.
+export function snap(ship: Piece[], kind: Part, col?: number, row?: number) {
+  const lean = torque(ship);
+  const side = lean > 0 ? -1 : 1;
+  let target: Cell;
+  if (col !== undefined) target = { col, row: row ?? 0 };
+  else if (Math.abs(lean) > 4) target = { col: 2 * side, row: 0 };
+  else if (
+    overhead.includes(kind) &&
+    ship.some((p) => p.row === -1 && p.col === 0)
+  )
+    target = { col: side, row: -1 };
+  else if (overhead.includes(kind)) target = { col: 0, row: -1 };
+  else if ([Booster, Fin, Wing, Sweep, Solar].includes(kind))
+    target = { col: lean === 0 ? -1 : side, row: 0 };
+  else if (underneath.includes(kind)) target = { col: 0, row: 1 };
+  else target = { col: kind === Tail ? -1 : side, row: 0 };
+  const score = (c: Cell) =>
+    (col === undefined && underneath.includes(kind) && c.row < 0 ? 48 : 0) +
+    distance(target, c) * 10 +
+    (col === undefined ? Math.abs(lean + c.col) * 1.3 : 0) +
+    distance(origin, c);
+  return sockets(ship).sort((a, b) => score(a) - score(b))[0];
+}
+export function add(ship: Piece[], kind: Part, col?: number, row?: number) {
+  if (ship.length >= 20) return;
+  const cell = snap(ship, kind, col, row);
+  if (!cell) return;
+  // Slide a tapped balloon up to make room for the first burner.
+  const lift = ship.find(
+    (p) => [Blimp, Envelope].includes(p.kind) && p.row === -1 && p.col === 0,
+  );
+  if (
+    kind === Heat &&
+    col === undefined &&
+    lift &&
+    !ship.some((p) => p.row === -2 && p.col === 0)
+  ) {
+    lift.row = -2;
+    ship.push({ kind, row: -1, col: 0 });
+  } else ship.push({ kind, ...cell });
 }
 export function remove(ship: Piece[], piece: Piece) {
-  ship.splice(ship.indexOf(piece), 1);
-  for (const p of ship) if (p.col === piece.col && p.row > piece.row) p.row--;
+  const i = ship.indexOf(piece);
+  if (i >= 0) ship.splice(i, 1);
 }
 export function tripStats(ship: Piece[], level: number) {
   const mission = trips[level],
     missing = mission?.bring.slice() ?? [];
+  const count = (k: Part) => ship.filter((p) => p.kind === k).length;
   let lift = 0,
     weight = 0;
-  const count = (k: Part) => ship.filter((p) => p.kind === k).length;
   for (const { kind } of ship) {
     const p = parts[kind]!;
     lift += p.lift;
@@ -230,19 +303,90 @@ export function tripStats(ship: Piece[], level: number) {
     const i = missing.indexOf(kind);
     if (i >= 0) missing.splice(i, 1);
   }
-  if (!count(Envelope)) lift -= count(Heat) * 2;
-  if (count(Engine) || count(Booster)) lift += count(Fuel) * 4;
+  const gas = count(Envelope) + count(Blimp);
+  const burners = count(Heat);
+  const fuel = count(Fuel);
+  const motors = count(Engine) + count(Booster) + count(Jet);
+  const cold = gas > 0 && burners < Math.ceil((gas * 2 + weight) / 3);
+  const dry = motors > 0 && fuel < Math.ceil((motors + weight / 3) / 3);
+  if (!gas) lift -= burners * 2;
+  if (motors) lift += fuel * 4;
   const power = Math.max(0, lift - weight);
   const target = mission?.target ?? 20;
-  const arrived = !!mission && !missing.length && power >= target;
-  const hint =
-    missing[0] ??
-    (level === 1
-      ? Heat
-      : level === 9
-        ? Engine
-        : level === 10 && count(Engine) > 1
-          ? Fuel
-          : mission?.tray[0]);
-  return { power, weight, target, missing, arrived, hint };
+  const lean = torque(ship);
+  const crooked = Math.abs(lean) > Math.max(4, ship.length * 1.25);
+  const prop = count(Prop) + count(Turbine);
+  // Only passengers and deliveries use a packing list. Propulsion is interchangeable.
+  function next() {
+    if (cold) return Heat;
+    if (dry) return Fuel;
+    if (!mission) return undefined;
+    switch (level) {
+      case 0:
+        if (power < target) return Balloon;
+        break;
+      case 1:
+        if (!gas) return Envelope;
+        break;
+      case 2:
+        if (!count(Rotor)) return Rotor;
+        break;
+      case 3:
+      case 4:
+        if (!prop) return Prop;
+        if (!count(Wing)) return Wing;
+        break;
+      case 5:
+        if (!gas) return Blimp;
+        if (!count(Fan)) return Fan;
+        break;
+      case 6:
+        if (!motors) return Jet;
+        if (!count(Sweep)) return Sweep;
+        break;
+      case 7:
+      case 9:
+      case 10:
+        if (!motors) return Engine;
+        break;
+      case 8:
+        if (!count(Ring)) return Ring;
+        if (!count(Cell)) return Cell;
+        break;
+      case 11:
+        if (!count(Crystal)) return Crystal;
+        break;
+    }
+    if (missing.length) return missing[0];
+    if (power < target) {
+      if (level === 7) return count(Booster) < 2 ? Booster : Fuel;
+      if (level === 10) return count(Solar) < 2 ? Solar : Engine;
+      if (level === 1 || level === 5) return Heat;
+      return mission.tray[0];
+    }
+  }
+  const hint = next();
+  const mishap = cold
+    ? "cold"
+    : dry
+      ? "dry"
+      : crooked
+        ? "spin"
+        : !power
+          ? "spring"
+          : hint !== undefined && power >= target
+            ? "loop"
+            : power < target && mission
+              ? "heavy"
+              : undefined;
+  return {
+    power,
+    weight,
+    target,
+    missing,
+    lean,
+    mishap,
+    arrived: !!mission && !mishap,
+    hint: mishap === "spin" ? undefined : hint,
+  };
 }

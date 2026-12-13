@@ -56,3 +56,25 @@ test("Tapping two boosters puts them on opposite sides", () => {
     [-1, 1],
   );
 });
+test("dragging can change balance without changing the inventory", () => {
+  const ship = [];
+  for (const col of [1, 2, 3]) add(ship, P.Balloon, col, 0);
+  assert.equal(tripStats(ship, 0).mishap, "spin");
+  remove(ship, ship[2]);
+  add(ship, P.Balloon, -1, 0);
+  assert.equal(tripStats(ship, 0).arrived, true);
+  assert.equal(new Set(ship.map((p) => p.col)).size, 3);
+});
+test("an elephant chills a lightly heated airship", () => {
+  const ship = [];
+  for (const k of [P.Blimp, P.Heat, P.Fan, P.Elephant]) add(ship, k);
+  assert.equal(tripStats(ship, 5).mishap, "cold");
+});
+test("another engine can run the tank dry even with enough lift", () => {
+  const ship = [];
+  for (const k of [P.Engine, P.Fuel, P.Engine, P.Engine, P.Engine])
+    add(ship, k);
+  assert.equal(tripStats(ship, 7).mishap, "dry");
+  add(ship, P.Fuel);
+  assert.notEqual(tripStats(ship, 7).mishap, "dry");
+});
