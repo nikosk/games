@@ -290,88 +290,60 @@ export function remove(ship: Piece[], piece: Piece) {
   const i = ship.indexOf(piece);
   if (i >= 0) ship.splice(i, 1);
 }
+// The bench bar is the whole rule: a full bar with every passenger aboard always arrives.
 export function tripStats(ship: Piece[], level: number) {
   const mission = trips[level],
     missing = mission?.bring.slice() ?? [];
   const count = (k: Part) => ship.filter((p) => p.kind === k).length;
-  let lift = 0,
-    weight = 0;
-  for (const { kind } of ship) {
-    const p = parts[kind]!;
-    lift += p.lift;
-    weight += p.weight;
-    const i = missing.indexOf(kind);
-    if (i >= 0) missing.splice(i, 1);
-  }
   const gas = count(Envelope) + count(Blimp);
   const burners = count(Heat);
   const fuel = count(Fuel);
   const motors = count(Engine) + count(Booster) + count(Jet);
-  const cold = gas > 0 && burners < Math.ceil((gas * 2 + weight) / 3);
-  const dry = motors > 0 && fuel < Math.ceil((motors + weight / 3) / 3);
+  // One burner warms two bags and one can of fuel feeds two motors.
+  const warmth = gas ? Math.min(1, burners / Math.ceil(gas / 2)) : 1;
+  const tank = motors ? Math.min(1, fuel / Math.ceil(motors / 2)) : 1;
+  let lift = 0,
+    weight = 0;
+  for (const { kind } of ship) {
+    const p = parts[kind]!;
+    const scale =
+      kind === Envelope || kind === Blimp
+        ? warmth
+        : kind === Engine || kind === Booster || kind === Jet
+          ? tank
+          : 1;
+    lift += p.lift * scale;
+    weight += p.weight;
+    const i = missing.indexOf(kind);
+    if (i >= 0) missing.splice(i, 1);
+  }
   if (!gas) lift -= burners * 2;
-  if (motors) lift += fuel * 4;
+  if (motors) lift += Math.min(fuel, motors) * 3;
+  lift = Math.round(lift);
   const power = Math.max(0, lift - weight);
   const target = mission?.target ?? 20;
-  const prop = count(Prop) + count(Turbine);
-  // Only passengers and deliveries use a packing list. Propulsion is interchangeable.
-  function next() {
-    if (!mission) return undefined;
-    switch (level) {
-      case 0:
-        break;
-      case 1:
-        if (!gas) return Envelope;
-        break;
-      case 2:
-        if (!count(Rotor)) return Rotor;
-        break;
-      case 3:
-      case 4:
-        if (!prop) return Prop;
-        if (!count(Wing)) return Wing;
-        break;
-      case 5:
-        if (!gas) return Blimp;
-        if (!count(Fan)) return Fan;
-        break;
-      case 6:
-        if (!motors) return Jet;
-        if (!count(Sweep)) return Sweep;
-        break;
-      case 7:
-      case 9:
-      case 10:
-        if (!motors) return Engine;
-        break;
-      case 8:
-        if (!count(Ring)) return Ring;
-        if (!count(Cell)) return Cell;
-        break;
-      case 11:
-        if (!count(Crystal)) return Crystal;
-        break;
-    }
-    if (missing.length) return missing[0];
-  }
-  const required = next();
+  const cold = warmth < 1;
+  const dry = tank < 1;
   const extra =
     level === 7
       ? count(Booster) < 2
         ? Booster
-        : Fuel
+        : Engine
       : level === 10
         ? count(Solar) < 2
           ? Solar
           : Engine
-        : level === 1 || level === 5
-          ? Heat
-          : mission?.tray[0];
-  const hint = cold
-    ? Heat
-    : dry
-      ? Fuel
-      : (required ?? (power < target ? extra : undefined));
+        : mission?.tray[0];
+  const ready = !!mission && !missing.length && power >= target;
+  const hint = !mission || ready
+    ? undefined
+    : missing.length
+      ? missing[0]
+      : cold
+        ? Heat
+        : dry
+          ? Fuel
+          : extra;
   return {
     power,
     weight,
@@ -383,8 +355,8 @@ export function tripStats(ship: Piece[], level: number) {
     burners,
     motors,
     fuel,
-    required,
     extra,
     hint,
+    ready,
   };
 }

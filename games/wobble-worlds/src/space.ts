@@ -667,6 +667,11 @@ export function playSpace(
     }
     vehicle(600, 331, 1 + 0.04 * Math.max(0, 1 - (clock - changed) * 5));
     button("Clear", 154, 505, 184);
+    if (stats.ready || free) {
+      ctx.globalAlpha = 0.35 + 0.25 * Math.sin(clock * 5);
+      box(1050, 509, 262, 112, "#fff6a0", 56);
+      ctx.globalAlpha = 1;
+    }
     button("Launch!", 1050, 505, 226, true);
     box(982, 44, 157, 64);
     text("Trips ▾", 982, 44, 28);
@@ -676,7 +681,9 @@ export function playSpace(
       icon(trip.goal, 1050, 203, 134);
       box(1050, 296, 184, 22, "#14223d");
       const fill = 180 * clamp(stats.power / stats.target);
-      if (fill) box(960 + fill / 2, 296, fill, 18, "#8df059");
+      if (fill)
+        box(960 + fill / 2, 296, fill, 18, stats.ready ? "#ffd43c" : "#8df059");
+      if (stats.ready) icon(60, 1138, 296, 46 + Math.sin(clock * 6) * 5);
       trip.bring.forEach((k, i) => {
         const a =
           1050 +
@@ -722,7 +729,7 @@ export function playSpace(
       c = Math.cos(angle),
       s = Math.sin(angle);
     const left = origin.x * zoom;
-    const x = 600 + clamp(left, -258, 212);
+    let x = 600 + clamp(left, -258, 212);
     const top = Math.min(
       0,
       ...ship
@@ -730,7 +737,7 @@ export function playSpace(
         .map((p) => pitch * (p.col * s + p.row * c)),
       ...pose.balloons.map((b) => b.position.y - origin.y - b.radius + 45),
     );
-    const y = Math.max(
+    let y = Math.max(
       59 - top * zoom,
       clamp(517 + (origin.y - ground) * zoom, 238, 460),
     );
@@ -769,6 +776,10 @@ export function playSpace(
     }
     const destX = 967;
     const destY = clamp(y + (altitude - height) * zoom, 141, 320);
+    // After a winning climb the machine glides over and settles beside its destination.
+    const glide = success ? 1 - (1 - clamp(end / 1.4)) ** 3 : 0;
+    x += (destX - 175 - x) * glide;
+    y += (destY - 10 - y) * glide - Math.sin(glide * Math.PI) * 40;
     if (trip) {
       if (base === 2 || base === 8)
         icon(base === 2 ? 50 : 54, destX, destY + 98, 216);
@@ -875,24 +886,21 @@ export function playSpace(
       lastImpact = pose.impact;
       tone(115, 480);
     }
-    const tipped = Math.abs(pose.tip) > Math.PI / 3;
     if (!success && pose.time > 1.15) {
       const dry = stats.motors && pose.fuel <= 0;
-      if (dry || stats.cold || tipped || pose.impact) {
+      if (dry || stats.cold || pose.impact) {
         text(
           dry
             ? "Pffft!"
             : stats.cold
               ? "Fffffff…"
-              : tipped
-                ? "Whoooa!"
-                : "Boing!",
+              : "Boing!",
           600,
           69,
           45,
           "#ffec85",
         );
-        if (tipped || pose.impact)
+        if (pose.impact)
           for (let i = 0; i < 3; i++)
             icon(
               i === 1 ? 79 : 60,
@@ -902,7 +910,7 @@ export function playSpace(
             );
       }
     }
-    if ((!success && t < 3.15) || (success && end < 0.55)) return;
+    if ((!success && t < 3.15) || (success && end < 1.3)) return;
     if (!finish || (success && !celebrated)) {
       finish = true;
       if (success) {
@@ -929,8 +937,7 @@ export function playSpace(
     } else if (!free) {
       box(972, 428, 154, 92);
       const hint = stats.hint ?? stats.extra;
-      if (tipped) text(pose.tip < 0 ? "←" : "→", 972, 428, 64, "#ffdb54");
-      else if (hint !== undefined) {
+      if (hint !== undefined) {
         text("+", 933, 428, 42);
         icon(parts[hint]!.pic, 1000, 428, 74);
       }

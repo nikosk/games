@@ -73,17 +73,25 @@ export function launch(ship: Piece[], level: number) {
     });
   // The target stays fixed in world coordinates throughout a launch.
   const height = 300 + stats.target * 22;
-  const tank = stats.motors
-    ? 0.48 + (stats.fuel * 6.4) / stats.motors
-    : Infinity;
+  // A ready machine never runs dry or cools; a short one sputters out near its best height.
+  const free = level === sandbox;
+  const tank =
+    stats.motors && !stats.ready && !(free && !stats.dry) ? 1.4 : Infinity;
+  // Flights follow the bench bar: ready builds climb all the way, others top out and drop back.
+  const ceiling =
+    stats.ready || free
+      ? Infinity
+      : height * 0.62 * Math.min(1, stats.power / stats.target);
   let time = 0,
     steps = 0,
     wonAt: number | undefined,
     tip = 0,
-    impact = 0;
+    impact = 0,
+    gain = 1;
   const start = body.position.y;
   const altitude = () => start - body.position.y;
-  const heat = () => (stats.cold ? Math.max(0.06, 1 - time * 0.58) : 1);
+  const heat = () =>
+    stats.cold && !stats.ready ? Math.max(0.06, 1 - time * 0.58) : 1;
   const chute = () => time >= tank && body.velocity.y > 0;
   function tick(pull?: Point) {
     time = ++steps * dt;
@@ -99,7 +107,7 @@ export function launch(ship: Piece[], level: number) {
           : (parts[k]!.lift + (2 * stats.burners) / stats.gas) * heat();
       Body.applyForce(ball, ball.position, {
         x: 0,
-        y: -0.000325 - buoyancy * 0.00064 * density,
+        y: -0.000325 - buoyancy * 0.00064 * density * gain,
       });
       const a = point(anchor),
         delta = Vector.sub(ball.position, a),
@@ -126,7 +134,8 @@ export function launch(ship: Piece[], level: number) {
         (parts[k]!.lift +
           (motor(k) ? Math.min(4, (4 * stats.fuel) / stats.motors) : 0)) *
         0.00067 *
-        density;
+        density *
+        gain;
       const powered =
         motor(k) ||
         [P.Rotor, P.Prop, P.Fan, P.Turbine, P.Ring, P.Crystal].includes(k);
@@ -141,6 +150,8 @@ export function launch(ship: Piece[], level: number) {
     body.force.x -= cross * c * body.mass * 0.00012;
     body.force.y -= cross * s * body.mass * 0.00012;
     body.torque -= body.angularVelocity * body.inertia * 0.00089;
+    // A clay keel: machines lean and wobble but swing back before they flip.
+    body.torque -= Math.sin(body.angle) * body.inertia * 0.00004;
     if (chute()) body.force.y -= body.mass * 0.00009 * body.velocity.y;
     if (pull)
       Body.applyForce(
@@ -148,16 +159,19 @@ export function launch(ship: Piece[], level: number) {
         point({ x: 0, y: 0 }),
         Vector.mult(pull, body.mass * 0.000004),
       );
+    // Nudge the lift so the climb matches the bar while the physics keeps its wobble.
+    const rising = -body.velocity.y,
+      want = altitude() < ceiling - 40 ? (stats.ready ? 5.5 : 3.5) : -2;
+    if (!free) gain = Math.max(0, Math.min(4, gain + (want - rising) * 0.02));
     const vy = body.velocity.y;
     Engine.update(engine, dt * 1000);
     if (vy > 1 && body.velocity.y < vy * 0.3) impact = time;
     if (Math.abs(body.angle) > Math.abs(tip)) tip = body.angle;
     if (
       wonAt === undefined &&
-      level !== sandbox &&
-      altitude() >= height &&
-      stats.required === undefined &&
-      Math.cos(body.angle) > 0.5
+      !free &&
+      stats.ready &&
+      altitude() >= height
     )
       wonAt = time;
   }

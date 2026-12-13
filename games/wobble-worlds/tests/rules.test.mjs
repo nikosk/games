@@ -57,26 +57,35 @@ test("Tapping two boosters puts them on opposite sides", () => {
     [-1, 1],
   );
 });
-test("dragging can change balance without changing the inventory", () => {
+test("dragging changes the lean but not whether a full bar arrives", () => {
   const ship = [];
   for (const col of [1, 2, 3]) add(ship, P.Balloon, col, 0);
-  assert.equal(launch(ship, 0).advance(3).wonAt, undefined);
+  const side = launch(ship, 0);
+  let lean = 0;
+  for (let t = 0.1; t < 1.5; t += 0.1) lean = Math.max(lean, Math.abs(side.advance(t).angle));
+  assert.ok(lean > 0.15 && lean < 0.9);
+  assert.ok(side.advance(4).wonAt);
   remove(ship, ship[2]);
   add(ship, P.Balloon, -1, 0);
-  assert.ok(launch(ship, 0).advance(3).wonAt);
+  assert.ok(launch(ship, 0).advance(4).wonAt);
   assert.equal(new Set(ship.map((p) => p.col)).size, 3);
 });
-test("an elephant chills a lightly heated airship", () => {
+test("one burner warms two bags, and the bar shows it", () => {
   const ship = [];
-  for (const k of [P.Blimp, P.Heat, P.Fan, P.Elephant]) add(ship, k);
-  assert.ok(launch(ship, 5).advance(2).heat < 0.1);
+  for (const k of [P.Blimp, P.Blimp, P.Blimp, P.Heat, P.Elephant]) add(ship, k);
+  const chilly = tripStats(ship, 5);
+  assert.ok(chilly.cold && chilly.hint === P.Heat);
+  add(ship, P.Heat);
+  const warm = tripStats(ship, 5);
+  assert.ok(!warm.cold && warm.power > chilly.power);
 });
-test("another engine can run the tank dry even with enough lift", () => {
+test("motors without enough fuel sputter out; a fuelled rocket keeps burning", () => {
   const ship = [];
-  for (const k of [P.Engine, P.Fuel, P.Engine, P.Engine, P.Engine])
-    add(ship, k);
+  for (const k of [P.Pip, P.Flag, P.Engine, P.Fuel, P.Engine, P.Engine, P.Engine]) add(ship, k);
+  assert.ok(tripStats(ship, 7).dry);
   assert.equal(launch(ship, 7).advance(2.2).fuel, 0);
   add(ship, P.Fuel);
+  assert.ok(tripStats(ship, 7).ready);
   assert.ok(launch(ship, 7).advance(2.2).fuel > 0);
 });
 
@@ -88,17 +97,18 @@ test("a balanced chair rises vertically, mirrored balloons tilt and drift in opp
   const right = launch(balloons([0, 1, 2]), 0).advance(1.6);
   const left = launch(balloons([0, -1, -2]), 0).advance(1.6);
   assert.ok(centre.altitude > 300 && Math.abs(centre.origin.x) < 2);
-  assert.ok(right.angle < -0.3 && right.origin.x < -20);
+  assert.ok(right.angle < -0.05 && right.origin.x < -5);
   assert.ok(Math.abs(right.angle + left.angle) < 0.01);
   assert.ok(Math.abs(right.origin.x + left.origin.x) < 2);
 });
-test("pulling during ascent changes the outcome with identical parts", () => {
+test("the bar decides the trip: a short build never arrives, even when pulled", () => {
   const ship = balloons([-1, 0]);
-  const a = launch(ship, 0),
-    b = launch(ship, 0);
-  assert.deepEqual(a.advance(0.5), b.advance(0.5));
-  assert.equal(a.advance(3).wonAt, undefined);
-  assert.ok(b.advance(3, { x: 0, y: -160 }).wonAt);
+  assert.equal(tripStats(ship, 0).ready, false);
+  assert.equal(launch(ship, 0).advance(5, { x: 0, y: -160 }).wonAt, undefined);
+  const pulled = launch(ship, 0).advance(1.5, { x: 175, y: 0 });
+  assert.ok(pulled.origin.x > launch(ship, 0).advance(1.5).origin.x + 20);
+  ship.push({ kind: P.Balloon, col: 1, row: -1 });
+  assert.ok(tripStats(ship, 0).ready && launch(ship, 0).advance(5).wonAt);
 });
 test("tethers lag behind a sudden pull and then swing", () => {
   const w = launch(balloons([0, -1, 1]), 0);
