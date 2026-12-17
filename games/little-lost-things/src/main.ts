@@ -102,7 +102,7 @@ function open(i: number) {
     const item = document.createElement('li');
     item.className = 'thumb';
     item.dataset.thing = name;
-    item.style.setProperty('--clue-color', ['#f6d3b0', '#d2dfa7', '#bfdfe2', '#f3c4bd', '#e4d7ed'][n]!);
+    item.style.setProperty('--clue-color', ['#f6d3b0', '#d2dfa7', '#bfdfe2', '#f3c4bd', '#e4d7ed'][n % 5]!);
     const crop = [x - pad, y - pad, w + 2 * pad, h + 2 * pad];
     item.innerHTML = `<span class="sr-only">${label(name)}</span>
       <svg viewBox="${crop.join(' ')}" aria-hidden="true">
@@ -111,6 +111,8 @@ function open(i: number) {
       </svg>`;
     return item;
   }));
+  strip.scrollTo(0, 0);
+  updateStripEdges();
   camera.reset();
   for (const target of scene.targets) {
     if (left.includes(target)) continue;
@@ -120,6 +122,16 @@ function open(i: number) {
   updateTally();
   stage.focus({ preventScroll: true });
 }
+
+// Fade the ends of the bar where more items are waiting.
+function updateStripEdges() {
+  const before = strip.scrollTop + strip.scrollLeft;
+  const hidden = strip.scrollHeight - strip.clientHeight + strip.scrollWidth - strip.clientWidth;
+  strip.classList.toggle('more-before', before > 2);
+  strip.classList.toggle('more-after', hidden - before > 2);
+}
+strip.addEventListener('scroll', updateStripEdges, { passive: true });
+new ResizeObserver(updateStripEdges).observe(strip);
 
 function updateTally() {
   const total = scenes[index]!.targets.length;
@@ -160,7 +172,12 @@ function collect(target: Target) {
   left = left.filter((other) => other !== target);
   (done[scene.id] ??= []).push(name);
   try { localStorage.setItem(saveKey, JSON.stringify(done)); } catch { /* private mode */ }
-  pop(markFound(name));
+  const item = markFound(name);
+  item.scrollIntoView({
+    block: 'center', inline: 'center',
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+  });
+  pop(item);
   updateTally();
 
   for (let i = 0; i < 12; i++) {
