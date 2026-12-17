@@ -8,14 +8,7 @@ const book = $('#book'), page = $('#page'), stage = $('#stage'), strip = $('#str
 const picture = $<SVGSVGElement>('#picture'), art = $('#art'), preview = $('#preview'), effects = $('#effects');
 const next = $<HTMLButtonElement>('#next');
 const ns = 'http://www.w3.org/2000/svg';
-const saveKey = 'little-lost-things-illustrated';
 const camera = createCamera(stage, picture, guess);
-
-let done: Record<string, string[]> = {};
-try {
-  const saved = localStorage.getItem(saveKey) ?? localStorage.getItem('little-lost-things');
-  done = JSON.parse(saved ?? '{}') ?? {};
-} catch { /* start fresh */ }
 
 let index = 0;
 let left: Target[] = [];
@@ -66,9 +59,7 @@ function showBook(restoreFocus = false) {
     card.className = 'card';
     card.style.setProperty('--color', scene.color);
     card.innerHTML = `<img src="${scene.preview}" width="480" height="320" alt="" draggable="false">
-      <span class="card-title">${scene.title}</span>
-      <span class="dots" aria-hidden="true">${scene.targets.map(([name]) =>
-        `<i class="${done[scene.id]?.includes(name) ? 'on' : ''}"></i>`).join('')}</span>`;
+      <span class="card-title">${scene.title}</span>`;
     card.onclick = () => open(i);
     return card;
   });
@@ -80,12 +71,8 @@ function open(i: number) {
   clearTimeout(partyTimer);
   index = i;
   const scene = scenes[i]!;
-  // A finished picture starts over, and an unfinished one keeps its progress.
-  left = scene.targets.filter(([name]) => !done[scene.id]?.includes(name));
-  if (!left.length) {
-    delete done[scene.id];
-    left = [...scene.targets];
-  }
+  // Every visit starts from zero.
+  left = [...scene.targets];
 
   book.hidden = true;
   page.hidden = false;
@@ -114,11 +101,6 @@ function open(i: number) {
   strip.scrollTo(0, 0);
   updateStripEdges();
   camera.reset();
-  for (const target of scene.targets) {
-    if (left.includes(target)) continue;
-    ring(target, false);
-    markFound(target[0]);
-  }
   updateTally();
   stage.focus({ preventScroll: true });
 }
@@ -150,11 +132,11 @@ function pop(el: HTMLElement) {
   el.animate([{ scale: '.85' }, { scale: '1.12', offset: .45 }, { scale: '1' }], 360);
 }
 
-function ring(target: Target, animate = true) {
+function ring(target: Target) {
   const [, , , w, h] = target;
   const { x, y } = midpoint(target);
   add('ellipse', {
-    class: animate ? 'ring drawing' : 'ring', pathLength: 1,
+    class: 'ring drawing', pathLength: 1,
     cx: x, cy: y, rx: w * .67 + 8, ry: h * .67 + 8,
   });
 }
@@ -170,8 +152,6 @@ function collect(target: Target) {
   const scene = scenes[index]!, [name] = target, { x, y } = midpoint(target);
   ring(target);
   left = left.filter((other) => other !== target);
-  (done[scene.id] ??= []).push(name);
-  try { localStorage.setItem(saveKey, JSON.stringify(done)); } catch { /* private mode */ }
   const item = markFound(name);
   item.scrollIntoView({
     block: 'center', inline: 'center',

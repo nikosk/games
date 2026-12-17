@@ -45,9 +45,6 @@ h1 { margin: 0; font: bold clamp(35px, 8vmin, 68px)/1.06 Georgia, serif; color: 
 }
 .card img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 9px; background: var(--color); }
 .card-title { margin: 6px 0; font: bold clamp(14px, 2.7vmin, 21px) Georgia, serif; }
-.dots { display: flex; justify-content: center; gap: 5px; margin-top: auto; }
-.dots i { width: 7px; height: 7px; border-radius: 50%; background: #e8d9bf; }
-.dots i.on { background: #57825e; }
 .card:active { transform: translateY(2px); }
 .classic { color: #734937; font-size: 13px; text-underline-offset: 3px; }
 
