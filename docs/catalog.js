@@ -1,4 +1,5 @@
 export const games = [
+  { id: 'fruit-drop', title: 'Fruit Drop', category: 'Puzzles', icon: '🍎', color: '#ed9151', description: 'Swap fruity neighbors, match three, and fill the picnic basket.' },
   { id: 'rocket-lab', title: 'Rocket Lab', category: 'Build & Play', icon: '🚀', color: '#8b6fd6', description: 'Build a rocket from parts and fly it to the Moon or Mars.' },
   { id: 'wobble-worlds', title: 'Wobble Worlds', category: 'Puzzles', icon: '🐉', color: '#78dfcf', description: 'Topple castles, flick frogs, chase monsters and build flying machines.' },
   { id: 'crocodile-hat-lake', title: 'Crocodile Hat Lake', category: 'Adventures', icon: '🐊', color: '#91d6bb', description: 'Swim around a huge lake, collect floating hats, and go home for a nap.' },
