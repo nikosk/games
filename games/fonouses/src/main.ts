@@ -18,7 +18,7 @@ const samples: LetterSample[] = [
     name: 'Η Άλφα',
     image: alphaImage,
     alt: 'Μεγάλο Αα με ένα μικρό κατσικάκι από κάτω',
-    spoken: 'Άλφα. α, α, α.',
+    spoken: 'Άλφα. ααα.',
   },
   {
     id: 'omega',
@@ -26,7 +26,7 @@ const samples: LetterSample[] = [
     name: 'Η Ωμέγα',
     image: omegaImage,
     alt: 'Μεγάλο Ωω με μια μικρή χελώνα από κάτω',
-    spoken: 'Ωμέγα. ο, ο, ο.',
+    spoken: 'Ωμέγα. οοο.',
   },
 ];
 
