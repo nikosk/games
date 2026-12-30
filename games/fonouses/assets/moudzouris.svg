@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="260" viewBox="0 0 360 260" role="img" aria-labelledby="title desc">
+  <title id="title">Ο Μουτζούρης</title>
+  <desc id="desc">A small friendly blue-grey smudge creature with large eyes, mischievous eyebrows, and a curly tail.</desc>
+  <ellipse cx="182" cy="230" rx="112" ry="15" fill="#29465B" opacity="0.14"/>
+  <g stroke="#29465B" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M270 188C318 200 338 174 320 154C306 138 282 150 290 166C296 178 312 172 308 162" fill="none" stroke="#7E8FA6" stroke-width="18"/>
+    <path d="M74 199C48 175 58 140 82 132C70 100 96 74 126 82C142 48 184 44 208 68C240 52 276 76 270 110C300 126 296 166 272 182C260 214 218 226 180 216C142 236 96 226 74 199Z" fill="#7E8FA6"/>
+    <path d="M92 130C110 112 128 116 140 128M220 128C234 114 252 112 268 126" fill="none"/>
+    <ellipse cx="126" cy="151" rx="27" ry="31" fill="#FFF8E7"/>
+    <ellipse cx="234" cy="151" rx="27" ry="31" fill="#FFF8E7"/>
+    <circle cx="134" cy="157" r="9" fill="#29465B" stroke="none"/>
+    <circle cx="226" cy="157" r="9" fill="#29465B" stroke="none"/>
+    <circle cx="137" cy="153" r="3" fill="white" stroke="none"/>
+    <circle cx="229" cy="153" r="3" fill="white" stroke="none"/>
+    <path d="M150 190C168 205 194 205 212 188" fill="none"/>
+    <path d="M177 174L170 182L181 184" fill="none" stroke-width="5"/>
+  </g>
+  <g fill="#AEB9C9">
+    <circle cx="72" cy="82" r="12"/>
+    <circle cx="288" cy="82" r="9"/>
+    <circle cx="302" cy="102" r="6"/>
+  </g>
+  <path d="M52 102L56 114L68 118L56 122L52 134L48 122L36 118L48 114Z" fill="#F6C85F"/>
+</svg>
