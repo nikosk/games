@@ -81,7 +81,6 @@ export class FruitDropScene extends Phaser.Scene {
   private selectionRing: Phaser.GameObjects.Graphics | undefined;
   private hintRings: Phaser.GameObjects.Graphics[] = [];
   private hintTimer: Phaser.Time.TimerEvent | undefined;
-  private idleTimer: Phaser.Time.TimerEvent | undefined;
   private goalViews: GoalView[] = [];
   private soundLabel: Phaser.GameObjects.Text | undefined;
   private press: Press | undefined;
@@ -125,7 +124,6 @@ export class FruitDropScene extends Phaser.Scene {
   }
 
   private clearRoot(): void {
-    this.clearIdleHint();
     this.clearHint();
     this.tweens.killAll();
     this.root?.destroy(true);
@@ -261,7 +259,6 @@ export class FruitDropScene extends Phaser.Scene {
     this.drawBottomControls();
     this.updateGoalViews();
     this.drawSelection();
-    this.scheduleIdleHint();
   }
 
   private drawBackground(): void {
@@ -554,13 +551,11 @@ export class FruitDropScene extends Phaser.Scene {
       this.fx.tap();
     }
     this.drawSelection();
-    this.scheduleIdleHint();
   }
 
   private async attemptSwap(first: number, second: number): Promise<void> {
     if (this.busy || this.mode !== 'playing' || !areNeighbors(first, second)) return;
     this.busy = true;
-    this.clearIdleHint();
     this.clearHint();
     this.selected = undefined;
     this.drawSelection();
@@ -776,7 +771,6 @@ export class FruitDropScene extends Phaser.Scene {
       this.buildPlaying(false);
       return;
     }
-    this.scheduleIdleHint();
   }
 
   private showHint(): void {
@@ -786,7 +780,6 @@ export class FruitDropScene extends Phaser.Scene {
       void this.refreshBoard();
       return;
     }
-    this.clearIdleHint();
     this.clearHint();
     this.selected = undefined;
     this.drawSelection();
@@ -804,13 +797,11 @@ export class FruitDropScene extends Phaser.Scene {
     }
     this.fx.hint();
     this.hintTimer = this.time.delayedCall(2800, () => this.clearHint());
-    this.scheduleIdleHint();
   }
 
   private async refreshBoard(): Promise<void> {
     if (this.busy || this.mode !== 'playing') return;
     this.busy = true;
-    this.clearIdleHint();
     await this.replaceBoard();
     this.finishTurn();
   }
@@ -837,17 +828,6 @@ export class FruitDropScene extends Phaser.Scene {
     this.hintRings = [];
   }
 
-  private scheduleIdleHint(): void {
-    this.clearIdleHint();
-    if (this.mode !== 'playing' || this.busy) return;
-    this.idleTimer = this.time.delayedCall(9000, () => this.showHint());
-  }
-
-  private clearIdleHint(): void {
-    this.idleTimer?.remove();
-    this.idleTimer = undefined;
-  }
-
   private completeLevel(): void {
     const completed = [...new Set([...this.save.completed, this.levelIndex])].sort((a, b) => a - b);
     this.save = { ...this.save, completed };
@@ -855,7 +835,6 @@ export class FruitDropScene extends Phaser.Scene {
     this.mode = 'complete';
     this.busy = false;
     this.layoutPending = false;
-    this.clearIdleHint();
     this.clearHint();
     this.fx.win();
     this.buildComplete(true);
@@ -1001,7 +980,6 @@ export class FruitDropScene extends Phaser.Scene {
     this.input.off('pointerdown', this.handlePointerDown, this);
     this.input.off('pointerup', this.handlePointerUp, this);
     this.input.keyboard?.off('keydown', this.handleKeyDown, this);
-    this.clearIdleHint();
     this.clearHint();
     this.fx.dispose();
   }
