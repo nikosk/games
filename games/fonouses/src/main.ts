@@ -1,7 +1,7 @@
 import './style.css';
-import alphaImage from '../assets/alpha.svg';
-import omegaImage from '../assets/omega.svg';
-import moudzourisImage from '../assets/moudzouris.svg';
+import alphaImage from '../assets/alpha.jpg';
+import omegaImage from '../assets/omega.jpg';
+import moudzourisImage from '../assets/moudzouris.jpg';
 import {
   attack,
   chooseCreature,
@@ -34,7 +34,7 @@ const samples: LetterSample[] = [
     pair: 'Αα',
     name: 'Η Άλφα',
     image: alphaImage,
-    alt: 'Μεγάλο Αα με ένα μικρό κατσικάκι από κάτω',
+    alt: 'Ένα μικρό λευκό κατσικάκι',
     spoken: 'Άλφα. ααα.',
   },
   {
@@ -42,7 +42,7 @@ const samples: LetterSample[] = [
     pair: 'Ωω',
     name: 'Η Ωμέγα',
     image: omegaImage,
-    alt: 'Μεγάλο Ωω με μια μικρή χελώνα από κάτω',
+    alt: 'Μια μικρή πράσινη χελώνα',
     spoken: 'Ωμέγα. οοο.',
   },
 ];
@@ -129,12 +129,13 @@ function showLetters(): void {
     <section class="samples" aria-label="Γράμματα και χαρακτήρες">
       ${samples.map((sample) => `
         <button class="letter-card" type="button" data-letter="${sample.id}" aria-label="${sample.name}. Άκου το γράμμα και τη φωνή.">
-          <img src="${sample.image}" alt="${sample.alt}" width="640" height="720" draggable="false" />
+          <span class="letter-pair" aria-hidden="true">${sample.pair}</span>
+          <img src="${sample.image}" alt="${sample.alt}" width="768" height="768" draggable="false" />
           <span class="sound-label" aria-hidden="true"><span class="speaker">🔊</span> Άκου · ${sample.pair}</span>
         </button>
       `).join('')}
     </section>
-    <button class="battle-start" type="button"><img src="${moudzourisImage}" alt="" width="360" height="260" draggable="false" /> Μάχη με τον Μουτζούρη</button>
+    <button class="battle-start" type="button"><img src="${moudzourisImage}" alt="" width="768" height="768" draggable="false" /> Μάχη με τον Μουτζούρη</button>
     <p class="feedback" role="status" aria-live="polite">Τα γράμματα πρώτα.</p>
   `;
 
@@ -202,16 +203,16 @@ function renderBattle(announce = true): void {
     : `<div class="sign ${state.phase === 'attack' ? 'hit' : ''}">${signContent}</div>`;
   const player = selected && (state.phase === 'aim' || state.phase === 'attack')
     ? state.phase === 'aim'
-      ? `<button class="attack-creature" type="button" aria-label="Σύρε ${selected.pair} στην πινακίδα"><img src="${selected.image}" alt="" width="640" height="720" draggable="false" /><span>${selected.pair}</span></button>`
-      : `<div class="attack-creature attacking"><img src="${selected.image}" alt="" width="640" height="720" draggable="false" /><span>${selected.pair}</span></div>`
-    : `<div class="player-pair ${state.phase === 'enemy' ? 'dodging' : ''}">${samples.map((sample) => `<img src="${sample.image}" alt="${sample.pair}" width="640" height="720" draggable="false" />`).join('')}</div>`;
+      ? `<button class="attack-creature" type="button" aria-label="Σύρε ${selected.pair} στην πινακίδα"><img src="${selected.image}" alt="" width="768" height="768" draggable="false" /><span>${selected.pair}</span></button>`
+      : `<div class="attack-creature attacking"><img src="${selected.image}" alt="" width="768" height="768" draggable="false" /><span>${selected.pair}</span></div>`
+    : `<div class="player-pair ${state.phase === 'enemy' ? 'dodging' : ''}">${samples.map((sample) => `<div class="player-creature"><img src="${sample.image}" alt="${sample.pair}" width="768" height="768" draggable="false" /><span aria-hidden="true">${sample.pair}</span></div>`).join('')}</div>`;
   const specialButton = specialReady(state)
     ? `<button class="special-button" type="button" aria-pressed="${state.specialArmed}">ϟ Φωνο-καταιγίδα!</button>`
     : '';
   const instruction = state.phase === 'choose'
     ? `<section class="answers" aria-label="Διάλεξε τη Φωνούλα">${samples.map((sample) => `
         <button class="answer-card" type="button" data-letter="${sample.id}" aria-label="${sample.pair}, ${sample.name}">
-          <img src="${sample.image}" alt="" width="640" height="720" draggable="false" />
+          <img src="${sample.image}" alt="" width="768" height="768" draggable="false" />
           <span class="answer-pair" aria-hidden="true">${sample.pair}</span>
         </button>
       `).join('')}</section>`
@@ -235,15 +236,11 @@ function renderBattle(announce = true): void {
       <button class="back-button" type="button">Γράμματα</button>
     </header>
     <div class="duel-arena phase-${state.phase} ${state.specialArmed ? 'special-armed' : ''} ${state.lastAttackSpecial && state.phase === 'attack' ? 'special-attack' : ''}">
-      <div class="arena-sun" aria-hidden="true"></div>
-      <div class="cloud cloud-one" aria-hidden="true"></div>
-      <div class="cloud cloud-two" aria-hidden="true"></div>
-      <div class="arena-ground" aria-hidden="true"></div>
       <div class="turn-banner">${turnText}</div>
       <button class="prompt-button arena-prompt" type="button" aria-label="Άκου πάλι"><span aria-hidden="true">🔊</span> Άκου</button>
       ${specialButton}
       <div class="enemy-zone">
-        <img class="moudzouris ${state.phase === 'enemy' ? 'throwing' : state.phase === 'attack' ? 'hit' : ''}" src="${moudzourisImage}" alt="Ο Μουτζούρης" width="360" height="260" draggable="false" />
+        <img class="moudzouris ${state.phase === 'enemy' ? 'throwing' : state.phase === 'attack' ? 'hit' : ''}" src="${moudzourisImage}" alt="Ο Μουτζούρης" width="768" height="768" draggable="false" />
         ${sign}
       </div>
       <div class="player-zone">${player}</div>
@@ -378,7 +375,7 @@ function renderCompletion(): void {
     </header>
     <section class="completion">
       ${particleMarkup(true)}
-      <img class="moudzouris" src="${moudzourisImage}" alt="Ο Μουτζούρης χαμογελάει" width="360" height="260" draggable="false" />
+      <img class="moudzouris" src="${moudzourisImage}" alt="Ο Μουτζούρης χαμογελάει" width="768" height="768" draggable="false" />
       <h2>Μπράβο!</h2>
       <p>Ο Μουτζούρης έμεινε χωρίς μουντζούρες!</p>
       <div class="completion-actions">
