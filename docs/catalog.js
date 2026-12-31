@@ -17,7 +17,7 @@ export const games = [
   { id: 'bunnys-picnic', title: 'Bunny’s Picnic', category: 'Adventures', icon: '🐰', color: '#d99787', description: 'Help woodland friends get ready for a picnic.' },
   { id: 'bunny-3d', title: 'Pip & the Lost Colors', category: 'Adventures', icon: '🌈', color: '#86a2d8', description: 'Bring the colors back to the meadow.', path: 'bunny-3d/adventure.html' },
   { id: 'bee-express', title: 'Bee Express', category: 'Jump & Run', icon: '🐝', color: '#f5cc65', description: 'Weave through giant grass, land on flowers, and shake to fly again.' },
-  { id: 'fonouses', title: 'Φωνούλες', category: 'Build & Play', icon: '🔡', color: '#e9b949', description: 'Hear Greek letter sounds and clean Μουτζούρης’s smudged signs.' },
+  { id: 'fonouses', title: 'Φωνούλες', category: 'Build & Play', icon: '🔡', color: '#e9b949', description: 'Swipe letter creatures into battle and clean Μουτζούρης’s smudged signs.' },
 ];
 
 /** @param {{ id: string, path?: string }} game */
