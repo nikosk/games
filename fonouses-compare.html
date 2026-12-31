@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Φωνούλες Art Test</title>
+  <style>
+    :root { color: #29465b; background: #f2e8d5; font: 16px/1.5 system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { max-width: 1500px; margin: auto; padding: 20px; }
+    h1, h2 { line-height: 1.15; }
+    h2 { margin-top: 42px; text-transform: capitalize; }
+    a { color: #245f91; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+    .button { display: inline-block; padding: 12px 18px; border-radius: 999px; color: white; background: #29465b; text-decoration: none; font-weight: 700; }
+    .notice { padding: 14px 18px; border-radius: 16px; background: #fff8e7; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .card { min-width: 0; padding: 12px; border-radius: 18px; background: #fff8e7; }
+    .card h3 { margin: 0 0 10px; font-size: 1rem; }
+    .card img { display: block; width: 100%; height: auto; aspect-ratio: 1/1; object-fit: contain; background-color: white; background-image: linear-gradient(45deg, #ddd 25%, transparent 25%), linear-gradient(-45deg, #ddd 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ddd 75%), linear-gradient(-45deg, transparent 75%, #ddd 75%); background-size: 24px 24px; background-position: 0 0, 0 12px, 12px -12px, -12px 0; }
+    .card img.arena, .card.battle img { height: auto; aspect-ratio: 16/9; background-image: none; }
+    .card p { margin: 8px 0 0; font-size: .86rem; }
+    table { width: 100%; border-collapse: collapse; background: #fff8e7; }
+    th, td { padding: 12px; border-bottom: 1px solid #d8cbaf; text-align: left; vertical-align: top; }
+    details { margin: 10px 0 14px; }
+    details p { max-width: 1000px; white-space: pre-wrap; }
+    .checker { width: 100%; border-radius: 18px; }
+    footer { margin: 36px 0 10px; padding-top: 18px; border-top: 2px solid #d8cbaf; }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } table { font-size: .9rem; } }
+  </style>
+</head>
+<body>
+  <h1>Φωνούλες Art Test</h1>
+  <p>Nano Banana 3, Muse Image 2, and MAI Image 2.7 on the actual letter creatures and arena. Twelve generations, <strong>$0.338455</strong> total.</p>
+  <div class="actions">
+    <a class="button" href="/games/fonouses/">Open the current game</a>
+    <a class="button" href="#battles">Mock battles</a>
+    <a class="button" href="/games/fonouses/compare/data/results.json">Raw costs and settings</a>
+  </div>
+  <p class="notice"><strong>First-round pick: Nano Banana 3.</strong> These are web-optimized WebP copies, not retouched assets. Mock battles are layout composites, not game screenshots. Pose consistency has not been tested yet.</p>
+  <table>
+    <thead><tr><th>Model</th><th>Cost for 4</th><th>Transparent characters</th><th>Result</th></tr></thead>
+    <tbody><tr><th>Nano Banana 3</th><td>$0.157677</td><td>3/3</td><td>Best coherent set and raw fit for the game; faint alpha-edge cleanup needed.</td></tr>
+<tr><th>Muse Image 2</th><td>$0.040000</td><td>0/3</td><td>Cheapest and very polished, but opaque backgrounds require removal.</td></tr>
+<tr><th>MAI Image 2.7</th><td>$0.140778</td><td>3/3</td><td>Clean alpha bounds and open arena; more drawing artifacts and retouching.</td></tr></tbody>
+  </table>
+  <section id="alpha">
+      <h2>alpha</h2>
+      <details><summary>Prompt</summary><p>Cute small white goat kid with floppy ears and friendly dark eyes, full body visible, toddler-friendly soft gouache children&#x27;s picture-book illustration, gentle rounded shapes, clear full-body silhouette, warm golden Mediterranean light, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no letters, no words, no logo, no watermark.</p></details>
+      <div class="grid"><article class="card">
+      <h3>Nano Banana 3</h3>
+      <a href="/games/fonouses/compare/images/nano-banana-3/alpha.webp"><img class="character" src="/games/fonouses/compare/images/nano-banana-3/alpha.webp" alt="alpha by Nano Banana 3" loading="lazy"></a>
+      <p><strong>$0.039246</strong> · 1024×1024 original · alpha</p>
+    </article>
+<article class="card">
+      <h3>Muse Image 2</h3>
+      <a href="/games/fonouses/compare/images/muse-image-2/alpha.webp"><img class="character" src="/games/fonouses/compare/images/muse-image-2/alpha.webp" alt="alpha by Muse Image 2" loading="lazy"></a>
+      <p><strong>$0.010000</strong> · 1024×1024 original · no alpha</p>
+    </article>
+<article class="card">
+      <h3>MAI Image 2.7</h3>
+      <a href="/games/fonouses/compare/images/mai-image-2.7/alpha.webp"><img class="character" src="/games/fonouses/compare/images/mai-image-2.7/alpha.webp" alt="alpha by MAI Image 2.7" loading="lazy"></a>
+      <p><strong>$0.035216</strong> · 1024×1024 original · alpha</p>
+    </article></div>
+    </section><section id="omega">
+      <h2>omega</h2>
+      <details><summary>Prompt</summary><p>Cute small green sea turtle with friendly eyes, full body visible, warm Mediterranean colors, toddler-friendly soft gouache children&#x27;s picture-book illustration, gentle rounded shapes, clear full-body silhouette, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no letters, no words, no logo, no watermark.</p></details>
+      <div class="grid"><article class="card">
+      <h3>Nano Banana 3</h3>
+      <a href="/games/fonouses/compare/images/nano-banana-3/omega.webp"><img class="character" src="/games/fonouses/compare/images/nano-banana-3/omega.webp" alt="omega by Nano Banana 3" loading="lazy"></a>
+      <p><strong>$0.037956</strong> · 1024×1024 original · alpha</p>
+    </article>
+<article class="card">
+      <h3>Muse Image 2</h3>
+      <a href="/games/fonouses/compare/images/muse-image-2/omega.webp"><img class="character" src="/games/fonouses/compare/images/muse-image-2/omega.webp" alt="omega by Muse Image 2" loading="lazy"></a>
+      <p><strong>$0.010000</strong> · 1024×1024 original · no alpha</p>
+    </article>
+<article class="card">
+      <h3>MAI Image 2.7</h3>
+      <a href="/games/fonouses/compare/images/mai-image-2.7/omega.webp"><img class="character" src="/games/fonouses/compare/images/mai-image-2.7/omega.webp" alt="omega by MAI Image 2.7" loading="lazy"></a>
+      <p><strong>$0.035191</strong> · 1024×1024 original · alpha</p>
+    </article></div>
+    </section><section id="moudzouris">
+      <h2>moudzouris</h2>
+      <details><summary>Prompt</summary><p>Cute round blue-gray soot sprite monster, full body visible, huge expressive eyes, tiny friendly mischievous smile, curly tail, warm colors, playful rather than scary, toddler-friendly soft gouache children&#x27;s picture-book illustration, gentle rounded shapes, clear full-body silhouette, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no child, no letters, no words, no logo, no watermark.</p></details>
+      <div class="grid"><article class="card">
+      <h3>Nano Banana 3</h3>
+      <a href="/games/fonouses/compare/images/nano-banana-3/moudzouris.webp"><img class="character" src="/games/fonouses/compare/images/nano-banana-3/moudzouris.webp" alt="moudzouris by Nano Banana 3" loading="lazy"></a>
+      <p><strong>$0.041598</strong> · 1024×1024 original · alpha</p>
+    </article>
+<article class="card">
+      <h3>Muse Image 2</h3>
+      <a href="/games/fonouses/compare/images/muse-image-2/moudzouris.webp"><img class="character" src="/games/fonouses/compare/images/muse-image-2/moudzouris.webp" alt="moudzouris by Muse Image 2" loading="lazy"></a>
+      <p><strong>$0.010000</strong> · 1024×1024 original · no alpha</p>
+    </article>
+<article class="card">
+      <h3>MAI Image 2.7</h3>
+      <a href="/games/fonouses/compare/images/mai-image-2.7/moudzouris.webp"><img class="character" src="/games/fonouses/compare/images/mai-image-2.7/moudzouris.webp" alt="moudzouris by MAI Image 2.7" loading="lazy"></a>
+      <p><strong>$0.035291</strong> · 1024×1024 original · alpha</p>
+    </article></div>
+    </section><section id="arena">
+      <h2>arena</h2>
+      <details><summary>Prompt</summary><p>Colorful Greek island meadow game background, rolling olive green hills, blue Aegean sea, whitewashed houses, cypress trees, sunny sky, toddler-friendly soft gouache children&#x27;s picture-book illustration, wide open central spaces for game characters, clear uncluttered play area. No people, no animals, no letters, no words, no logo, no watermark.</p></details>
+      <div class="grid"><article class="card">
+      <h3>Nano Banana 3</h3>
+      <a href="/games/fonouses/compare/images/nano-banana-3/arena.webp"><img class="arena" src="/games/fonouses/compare/images/nano-banana-3/arena.webp" alt="arena by Nano Banana 3" loading="lazy"></a>
+      <p><strong>$0.038877</strong> · 1344×756 original · no alpha</p>
+    </article>
+<article class="card">
+      <h3>Muse Image 2</h3>
+      <a href="/games/fonouses/compare/images/muse-image-2/arena.webp"><img class="arena" src="/games/fonouses/compare/images/muse-image-2/arena.webp" alt="arena by Muse Image 2" loading="lazy"></a>
+      <p><strong>$0.010000</strong> · 1024×576 original · no alpha</p>
+    </article>
+<article class="card">
+      <h3>MAI Image 2.7</h3>
+      <a href="/games/fonouses/compare/images/mai-image-2.7/arena.webp"><img class="arena" src="/games/fonouses/compare/images/mai-image-2.7/arena.webp" alt="arena by MAI Image 2.7" loading="lazy"></a>
+      <p><strong>$0.035080</strong> · 1360×768 original · no alpha</p>
+    </article></div>
+    </section>
+  <section id="battles">
+    <h2>Mock battle composites</h2>
+    <p>The current white image cards are removed so transparency and style matching are visible.</p>
+    <div class="grid"><article class="card battle">
+  <h3>Nano Banana 3</h3>
+  <a href="/games/fonouses/compare/mock-battle-nano-banana-3.webp"><img src="/games/fonouses/compare/mock-battle-nano-banana-3.webp" alt="Mock battle composite using Nano Banana 3 assets" loading="lazy"></a>
+</article>
+<article class="card battle">
+  <h3>Muse Image 2</h3>
+  <a href="/games/fonouses/compare/mock-battle-muse-image-2.webp"><img src="/games/fonouses/compare/mock-battle-muse-image-2.webp" alt="Mock battle composite using Muse Image 2 assets" loading="lazy"></a>
+</article>
+<article class="card battle">
+  <h3>MAI Image 2.7</h3>
+  <a href="/games/fonouses/compare/mock-battle-mai-image-2.7.webp"><img src="/games/fonouses/compare/mock-battle-mai-image-2.7.webp" alt="Mock battle composite using MAI Image 2.7 assets" loading="lazy"></a>
+</article></div>
+    <details><summary>Character alpha checkerboard</summary><img class="checker" src="/games/fonouses/compare/characters-checkerboard.webp" alt="All nine character generations on a checkerboard" loading="lazy"></details>
+  </section>
+  <footer>
+    <p>Generated through OpenRouter on 31 December 2026. Actual per-request costs and model settings are in the <a href="/games/fonouses/compare/data/results.json">raw results</a>; alpha measurements are in the <a href="/games/fonouses/compare/data/analysis.json">analysis</a>.</p>
+    <p><a href="/games/">Back to all games</a></p>
+  </footer>
+</body>
+</html>

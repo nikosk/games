@@ -1,0 +1,507 @@
+{
+  "totalCostUsd": 0.338455,
+  "results": [
+    {
+      "asset": "alpha",
+      "model": "nano-banana-3",
+      "modelSlug": "google/gemini-nano-banana-3",
+      "kind": "character",
+      "request": {
+        "model": "google/gemini-nano-banana-3",
+        "prompt": "Cute small white goat kid with floppy ears and friendly dark eyes, full body visible, toddler-friendly soft gouache children's picture-book illustration, gentle rounded shapes, clear full-body silhouette, warm golden Mediterranean light, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no letters, no words, no logo, no watermark.",
+        "aspect_ratio": "1:1",
+        "resolution": "1K",
+        "n": 1,
+        "background": "transparent",
+        "response_format": "b64_json"
+      },
+      "file": "images/nano-banana-3/alpha.png",
+      "mediaType": "image/png",
+      "bytes": 1879705,
+      "source": "b64_json",
+      "costUsd": 0.039246,
+      "usage": {
+        "prompt_tokens": 79,
+        "completion_tokens": 1857,
+        "total_tokens": 1936,
+        "cost": 0.039246,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.039246,
+          "upstream_inference_prompt_cost": 0.0001185,
+          "upstream_inference_completions_cost": 0.0391275
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 737,
+          "image_tokens": 1120
+        }
+      },
+      "returnedImages": 1,
+      "createdAt": "2026-12-31T19:59:16.731Z"
+    },
+    {
+      "asset": "alpha",
+      "model": "muse-image-2",
+      "modelSlug": "meta/muse-image-2",
+      "kind": "character",
+      "request": {
+        "model": "meta/muse-image-2",
+        "prompt": "Cute small white goat kid with floppy ears and friendly dark eyes, full body visible, toddler-friendly soft gouache children's picture-book illustration, gentle rounded shapes, clear full-body silhouette, warm golden Mediterranean light, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no letters, no words, no logo, no watermark.",
+        "aspect_ratio": "1:1",
+        "resolution": "1K",
+        "output_format": "png",
+        "n": 1,
+        "response_format": "b64_json"
+      },
+      "file": "images/muse-image-2/alpha.png",
+      "mediaType": "image/png",
+      "bytes": 882777,
+      "source": "b64_json",
+      "costUsd": 0.01,
+      "usage": {
+        "prompt_tokens": 98,
+        "completion_tokens": 5238,
+        "total_tokens": 5336,
+        "cost": 0.01,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.01,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0.01
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 5238
+        }
+      },
+      "returnedImages": 1,
+      "createdAt": "2026-12-31T19:59:24.483Z"
+    },
+    {
+      "asset": "alpha",
+      "model": "mai-image-2.7",
+      "modelSlug": "microsoft/mai-image-2.7",
+      "kind": "character",
+      "request": {
+        "model": "microsoft/mai-image-2.7",
+        "prompt": "Cute small white goat kid with floppy ears and friendly dark eyes, full body visible, toddler-friendly soft gouache children's picture-book illustration, gentle rounded shapes, clear full-body silhouette, warm golden Mediterranean light, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no letters, no words, no logo, no watermark.",
+        "aspect_ratio": "1:1",
+        "n": 1,
+        "background": "transparent",
+        "response_format": "b64_json"
+      },
+      "file": "images/mai-image-2.7/alpha.png",
+      "mediaType": "image/png",
+      "bytes": 1376024,
+      "source": "b64_json",
+      "costUsd": 0.035216,
+      "usage": {
+        "prompt_tokens": 80,
+        "completion_tokens": 1024,
+        "total_tokens": 1104,
+        "cost": 0.035216,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.035216,
+          "upstream_inference_prompt_cost": 0.0004,
+          "upstream_inference_completions_cost": 0.034816
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 1024
+        }
+      },
+      "returnedImages": 1,
+      "createdAt": "2026-12-31T19:59:53.021Z"
+    },
+    {
+      "asset": "omega",
+      "model": "nano-banana-3",
+      "modelSlug": "google/gemini-nano-banana-3",
+      "kind": "character",
+      "request": {
+        "model": "google/gemini-nano-banana-3",
+        "prompt": "Cute small green sea turtle with friendly eyes, full body visible, warm Mediterranean colors, toddler-friendly soft gouache children's picture-book illustration, gentle rounded shapes, clear full-body silhouette, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no letters, no words, no logo, no watermark.",
+        "aspect_ratio": "1:1",
+        "resolution": "1K",
+        "n": 1,
+        "background": "transparent",
+        "response_format": "b64_json"
+      },
+      "file": "images/nano-banana-3/omega.png",
+      "mediaType": "image/png",
+      "bytes": 1938773,
+      "source": "b64_json",
+      "costUsd": 0.037956,
+      "usage": {
+        "prompt_tokens": 74,
+        "completion_tokens": 1686,
+        "total_tokens": 1760,
+        "cost": 0.037956,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.037956,
+          "upstream_inference_prompt_cost": 0.000111,
+          "upstream_inference_completions_cost": 0.037845
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 566,
+          "image_tokens": 1120
+        }
+      },
+      "returnedImages": 1,
+      "createdAt": "2026-12-31T20:00:01.353Z"
+    },
+    {
+      "asset": "omega",
+      "model": "muse-image-2",
+      "modelSlug": "meta/muse-image-2",
+      "kind": "character",
+      "request": {
+        "model": "meta/muse-image-2",
+        "prompt": "Cute small green sea turtle with friendly eyes, full body visible, warm Mediterranean colors, toddler-friendly soft gouache children's picture-book illustration, gentle rounded shapes, clear full-body silhouette, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no letters, no words, no logo, no watermark.",
+        "aspect_ratio": "1:1",
+        "resolution": "1K",
+        "output_format": "png",
+        "n": 1,
+        "response_format": "b64_json"
+      },
+      "file": "images/muse-image-2/omega.png",
+      "mediaType": "image/png",
+      "bytes": 1027819,
+      "source": "b64_json",
+      "costUsd": 0.01,
+      "usage": {
+        "prompt_tokens": 92,
+        "completion_tokens": 5137,
+        "total_tokens": 5229,
+        "cost": 0.01,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.01,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0.01
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 5137
+        }
+      },
+      "returnedImages": 1,
+      "createdAt": "2026-12-31T20:00:06.354Z"
+    },
+    {
+      "asset": "omega",
+      "model": "mai-image-2.7",
+      "modelSlug": "microsoft/mai-image-2.7",
+      "kind": "character",
+      "request": {
+        "model": "microsoft/mai-image-2.7",
+        "prompt": "Cute small green sea turtle with friendly eyes, full body visible, warm Mediterranean colors, toddler-friendly soft gouache children's picture-book illustration, gentle rounded shapes, clear full-body silhouette, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no letters, no words, no logo, no watermark.",
+        "aspect_ratio": "1:1",
+        "n": 1,
+        "background": "transparent",
+        "response_format": "b64_json"
+      },
+      "file": "images/mai-image-2.7/omega.png",
+      "mediaType": "image/png",
+      "bytes": 1477612,
+      "source": "b64_json",
+      "costUsd": 0.035191,
+      "usage": {
+        "prompt_tokens": 75,
+        "completion_tokens": 1024,
+        "total_tokens": 1099,
+        "cost": 0.035191,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.035191,
+          "upstream_inference_prompt_cost": 0.000375,
+          "upstream_inference_completions_cost": 0.034816
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 1024
+        }
+      },
+      "returnedImages": 1,
+      "createdAt": "2026-12-31T20:00:33.400Z"
+    },
+    {
+      "asset": "moudzouris",
+      "model": "nano-banana-3",
+      "modelSlug": "google/gemini-nano-banana-3",
+      "kind": "character",
+      "request": {
+        "model": "google/gemini-nano-banana-3",
+        "prompt": "Cute round blue-gray soot sprite monster, full body visible, huge expressive eyes, tiny friendly mischievous smile, curly tail, warm colors, playful rather than scary, toddler-friendly soft gouache children's picture-book illustration, gentle rounded shapes, clear full-body silhouette, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no child, no letters, no words, no logo, no watermark.",
+        "aspect_ratio": "1:1",
+        "resolution": "1K",
+        "n": 1,
+        "background": "transparent",
+        "response_format": "b64_json"
+      },
+      "file": "images/nano-banana-3/moudzouris.png",
+      "mediaType": "image/png",
+      "bytes": 2031347,
+      "source": "b64_json",
+      "costUsd": 0.041598,
+      "usage": {
+        "prompt_tokens": 92,
+        "completion_tokens": 2168,
+        "total_tokens": 2260,
+        "cost": 0.041598,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.041598,
+          "upstream_inference_prompt_cost": 0.000138,
+          "upstream_inference_completions_cost": 0.04146
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1048,
+          "image_tokens": 1120
+        }
+      },
+      "returnedImages": 1,
+      "createdAt": "2026-12-31T20:00:45.458Z"
+    },
+    {
+      "asset": "moudzouris",
+      "model": "muse-image-2",
+      "modelSlug": "meta/muse-image-2",
+      "kind": "character",
+      "request": {
+        "model": "meta/muse-image-2",
+        "prompt": "Cute round blue-gray soot sprite monster, full body visible, huge expressive eyes, tiny friendly mischievous smile, curly tail, warm colors, playful rather than scary, toddler-friendly soft gouache children's picture-book illustration, gentle rounded shapes, clear full-body silhouette, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no child, no letters, no words, no logo, no watermark.",
+        "aspect_ratio": "1:1",
+        "resolution": "1K",
+        "output_format": "png",
+        "n": 1,
+        "response_format": "b64_json"
+      },
+      "file": "images/muse-image-2/moudzouris.png",
+      "mediaType": "image/png",
+      "bytes": 812159,
+      "source": "b64_json",
+      "costUsd": 0.01,
+      "usage": {
+        "prompt_tokens": 113,
+        "completion_tokens": 5539,
+        "total_tokens": 5652,
+        "cost": 0.01,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.01,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0.01
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 5539
+        }
+      },
+      "returnedImages": 1,
+      "createdAt": "2026-12-31T20:00:52.562Z"
+    },
+    {
+      "asset": "moudzouris",
+      "model": "mai-image-2.7",
+      "modelSlug": "microsoft/mai-image-2.7",
+      "kind": "character",
+      "request": {
+        "model": "microsoft/mai-image-2.7",
+        "prompt": "Cute round blue-gray soot sprite monster, full body visible, huge expressive eyes, tiny friendly mischievous smile, curly tail, warm colors, playful rather than scary, toddler-friendly soft gouache children's picture-book illustration, gentle rounded shapes, clear full-body silhouette, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no child, no letters, no words, no logo, no watermark.",
+        "aspect_ratio": "1:1",
+        "n": 1,
+        "background": "transparent",
+        "response_format": "b64_json"
+      },
+      "file": "images/mai-image-2.7/moudzouris.png",
+      "mediaType": "image/png",
+      "bytes": 1428407,
+      "source": "b64_json",
+      "costUsd": 0.035291,
+      "usage": {
+        "prompt_tokens": 95,
+        "completion_tokens": 1024,
+        "total_tokens": 1119,
+        "cost": 0.035291,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.035291,
+          "upstream_inference_prompt_cost": 0.000475,
+          "upstream_inference_completions_cost": 0.034816
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 1024
+        }
+      },
+      "returnedImages": 1,
+      "createdAt": "2026-12-31T20:01:18.719Z"
+    },
+    {
+      "asset": "arena",
+      "model": "nano-banana-3",
+      "modelSlug": "google/gemini-nano-banana-3",
+      "kind": "arena",
+      "request": {
+        "model": "google/gemini-nano-banana-3",
+        "prompt": "Colorful Greek island meadow game background, rolling olive green hills, blue Aegean sea, whitewashed houses, cypress trees, sunny sky, toddler-friendly soft gouache children's picture-book illustration, wide open central spaces for game characters, clear uncluttered play area. No people, no animals, no letters, no words, no logo, no watermark.",
+        "aspect_ratio": "16:9",
+        "resolution": "1K",
+        "n": 1,
+        "background": "opaque",
+        "response_format": "b64_json"
+      },
+      "file": "images/nano-banana-3/arena.jpg",
+      "mediaType": "image/jpeg",
+      "bytes": 774302,
+      "source": "b64_json",
+      "costUsd": 0.038877,
+      "usage": {
+        "prompt_tokens": 73,
+        "completion_tokens": 1809,
+        "total_tokens": 1882,
+        "cost": 0.038877,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.038877,
+          "upstream_inference_prompt_cost": 0.0001095,
+          "upstream_inference_completions_cost": 0.0387675
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 689,
+          "image_tokens": 1120
+        }
+      },
+      "returnedImages": 1,
+      "createdAt": "2026-12-31T20:01:25.604Z"
+    },
+    {
+      "asset": "arena",
+      "model": "muse-image-2",
+      "modelSlug": "meta/muse-image-2",
+      "kind": "arena",
+      "request": {
+        "model": "meta/muse-image-2",
+        "prompt": "Colorful Greek island meadow game background, rolling olive green hills, blue Aegean sea, whitewashed houses, cypress trees, sunny sky, toddler-friendly soft gouache children's picture-book illustration, wide open central spaces for game characters, clear uncluttered play area. No people, no animals, no letters, no words, no logo, no watermark.",
+        "aspect_ratio": "16:9",
+        "resolution": "1K",
+        "output_format": "png",
+        "n": 1,
+        "response_format": "b64_json"
+      },
+      "file": "images/muse-image-2/arena.png",
+      "mediaType": "image/png",
+      "bytes": 1203204,
+      "source": "b64_json",
+      "costUsd": 0.01,
+      "usage": {
+        "prompt_tokens": 87,
+        "completion_tokens": 3773,
+        "total_tokens": 3860,
+        "cost": 0.01,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.01,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0.01
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 3773
+        }
+      },
+      "returnedImages": 1,
+      "createdAt": "2026-12-31T20:01:31.985Z"
+    },
+    {
+      "asset": "arena",
+      "model": "mai-image-2.7",
+      "modelSlug": "microsoft/mai-image-2.7",
+      "kind": "arena",
+      "request": {
+        "model": "microsoft/mai-image-2.7",
+        "prompt": "Colorful Greek island meadow game background, rolling olive green hills, blue Aegean sea, whitewashed houses, cypress trees, sunny sky, toddler-friendly soft gouache children's picture-book illustration, wide open central spaces for game characters, clear uncluttered play area. No people, no animals, no letters, no words, no logo, no watermark.",
+        "aspect_ratio": "16:9",
+        "n": 1,
+        "background": "opaque",
+        "response_format": "b64_json"
+      },
+      "file": "images/mai-image-2.7/arena.png",
+      "mediaType": "image/png",
+      "bytes": 1983324,
+      "source": "b64_json",
+      "costUsd": 0.03508,
+      "usage": {
+        "prompt_tokens": 80,
+        "completion_tokens": 1020,
+        "total_tokens": 1100,
+        "cost": 0.03508,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.03508,
+          "upstream_inference_prompt_cost": 0.0004,
+          "upstream_inference_completions_cost": 0.03468
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 1020
+        }
+      },
+      "returnedImages": 1,
+      "createdAt": "2026-12-31T20:01:59.311Z"
+    }
+  ],
+  "costCapUsd": 2,
+  "updatedAt": "2026-12-31T20:01:59.311Z"
+}

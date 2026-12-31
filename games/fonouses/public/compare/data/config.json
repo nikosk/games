@@ -1,0 +1,69 @@
+{
+  "costCapUsd": 2,
+  "models": [
+    {
+      "id": "nano-banana-3",
+      "slug": "google/gemini-nano-banana-3",
+      "settings": {
+        "resolution": "1K",
+        "n": 1
+      },
+      "characterSettings": {
+        "background": "transparent"
+      },
+      "arenaSettings": {
+        "background": "opaque"
+      }
+    },
+    {
+      "id": "muse-image-2",
+      "slug": "meta/muse-image-2",
+      "settings": {
+        "resolution": "1K",
+        "output_format": "png",
+        "n": 1
+      },
+      "characterSettings": {},
+      "arenaSettings": {}
+    },
+    {
+      "id": "mai-image-2.7",
+      "slug": "microsoft/mai-image-2.7",
+      "settings": {
+        "n": 1
+      },
+      "characterSettings": {
+        "background": "transparent"
+      },
+      "arenaSettings": {
+        "background": "opaque"
+      }
+    }
+  ],
+  "assets": [
+    {
+      "id": "alpha",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "prompt": "Cute small white goat kid with floppy ears and friendly dark eyes, full body visible, toddler-friendly soft gouache children's picture-book illustration, gentle rounded shapes, clear full-body silhouette, warm golden Mediterranean light, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no letters, no words, no logo, no watermark."
+    },
+    {
+      "id": "omega",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "prompt": "Cute small green sea turtle with friendly eyes, full body visible, warm Mediterranean colors, toddler-friendly soft gouache children's picture-book illustration, gentle rounded shapes, clear full-body silhouette, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no letters, no words, no logo, no watermark."
+    },
+    {
+      "id": "moudzouris",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "prompt": "Cute round blue-gray soot sprite monster, full body visible, huge expressive eyes, tiny friendly mischievous smile, curly tail, warm colors, playful rather than scary, toddler-friendly soft gouache children's picture-book illustration, gentle rounded shapes, clear full-body silhouette, centered with generous margin on a fully transparent background with clean alpha edges. No people, no humans, no child, no letters, no words, no logo, no watermark."
+    },
+    {
+      "id": "arena",
+      "kind": "arena",
+      "aspectRatio": "16:9",
+      "prompt": "Colorful Greek island meadow game background, rolling olive green hills, blue Aegean sea, whitewashed houses, cypress trees, sunny sky, toddler-friendly soft gouache children's picture-book illustration, wide open central spaces for game characters, clear uncluttered play area. No people, no animals, no letters, no words, no logo, no watermark."
+    }
+  ]
+}

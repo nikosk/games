@@ -1,0 +1,505 @@
+{
+  "totalCostUsd": 0.338455,
+  "models": {
+    "nano-banana-3": {
+      "images": 4,
+      "costUsd": 0.15767699999999998,
+      "bytes": 6624127,
+      "transparentCharacters": 3
+    },
+    "muse-image-2": {
+      "images": 4,
+      "costUsd": 0.04,
+      "bytes": 3925959,
+      "transparentCharacters": 0
+    },
+    "mai-image-2.7": {
+      "images": 4,
+      "costUsd": 0.14077800000000001,
+      "bytes": 6265367,
+      "transparentCharacters": 3
+    }
+  },
+  "images": [
+    {
+      "asset": "alpha",
+      "model": "nano-banana-3",
+      "file": "images/nano-banana-3/alpha.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGBA",
+      "mediaType": "image/png",
+      "costUsd": 0.039246,
+      "bytes": 1879705,
+      "hasAlpha": true,
+      "transparentPercent": 66.758,
+      "partialAlphaPercent": 2.54,
+      "opaquePercent": 30.702,
+      "cornerAlpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentBBoxAlpha1": [
+        0,
+        0,
+        955,
+        1024
+      ],
+      "contentBBoxAlpha32": [
+        94,
+        100,
+        882,
+        947
+      ],
+      "contentBBoxAlpha128": [
+        96,
+        100,
+        881,
+        946
+      ],
+      "outer2PercentBorderNonzeroAlphaPercent": 1.091
+    },
+    {
+      "asset": "alpha",
+      "model": "muse-image-2",
+      "file": "images/muse-image-2/alpha.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "mediaType": "image/png",
+      "costUsd": 0.01,
+      "bytes": 882777,
+      "hasAlpha": false,
+      "transparentPercent": 0.0,
+      "partialAlphaPercent": 0.0,
+      "opaquePercent": 100.0,
+      "cornerAlpha": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "contentBBoxAlpha1": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "contentBBoxAlpha32": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "contentBBoxAlpha128": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "outer2PercentBorderNonzeroAlphaPercent": 100.0
+    },
+    {
+      "asset": "alpha",
+      "model": "mai-image-2.7",
+      "file": "images/mai-image-2.7/alpha.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGBA",
+      "mediaType": "image/png",
+      "costUsd": 0.035216,
+      "bytes": 1376024,
+      "hasAlpha": true,
+      "transparentPercent": 73.522,
+      "partialAlphaPercent": 0.417,
+      "opaquePercent": 26.061,
+      "cornerAlpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentBBoxAlpha1": [
+        188,
+        121,
+        825,
+        892
+      ],
+      "contentBBoxAlpha32": [
+        188,
+        122,
+        825,
+        892
+      ],
+      "contentBBoxAlpha128": [
+        188,
+        122,
+        824,
+        892
+      ],
+      "outer2PercentBorderNonzeroAlphaPercent": 0.0
+    },
+    {
+      "asset": "omega",
+      "model": "nano-banana-3",
+      "file": "images/nano-banana-3/omega.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGBA",
+      "mediaType": "image/png",
+      "costUsd": 0.037956,
+      "bytes": 1938773,
+      "hasAlpha": true,
+      "transparentPercent": 72.056,
+      "partialAlphaPercent": 0.882,
+      "opaquePercent": 27.062,
+      "cornerAlpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentBBoxAlpha1": [
+        11,
+        0,
+        1014,
+        1024
+      ],
+      "contentBBoxAlpha32": [
+        104,
+        250,
+        929,
+        845
+      ],
+      "contentBBoxAlpha128": [
+        105,
+        251,
+        929,
+        845
+      ],
+      "outer2PercentBorderNonzeroAlphaPercent": 0.07
+    },
+    {
+      "asset": "omega",
+      "model": "muse-image-2",
+      "file": "images/muse-image-2/omega.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "mediaType": "image/png",
+      "costUsd": 0.01,
+      "bytes": 1027819,
+      "hasAlpha": false,
+      "transparentPercent": 0.0,
+      "partialAlphaPercent": 0.0,
+      "opaquePercent": 100.0,
+      "cornerAlpha": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "contentBBoxAlpha1": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "contentBBoxAlpha32": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "contentBBoxAlpha128": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "outer2PercentBorderNonzeroAlphaPercent": 100.0
+    },
+    {
+      "asset": "omega",
+      "model": "mai-image-2.7",
+      "file": "images/mai-image-2.7/omega.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGBA",
+      "mediaType": "image/png",
+      "costUsd": 0.035191,
+      "bytes": 1477612,
+      "hasAlpha": true,
+      "transparentPercent": 77.088,
+      "partialAlphaPercent": 0.552,
+      "opaquePercent": 22.36,
+      "cornerAlpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentBBoxAlpha1": [
+        120,
+        133,
+        926,
+        834
+      ],
+      "contentBBoxAlpha32": [
+        120,
+        133,
+        926,
+        834
+      ],
+      "contentBBoxAlpha128": [
+        120,
+        133,
+        926,
+        834
+      ],
+      "outer2PercentBorderNonzeroAlphaPercent": 0.0
+    },
+    {
+      "asset": "moudzouris",
+      "model": "nano-banana-3",
+      "file": "images/nano-banana-3/moudzouris.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGBA",
+      "mediaType": "image/png",
+      "costUsd": 0.041598,
+      "bytes": 2031347,
+      "hasAlpha": true,
+      "transparentPercent": 65.118,
+      "partialAlphaPercent": 2.068,
+      "opaquePercent": 32.814,
+      "cornerAlpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentBBoxAlpha1": [
+        0,
+        0,
+        1023,
+        1023
+      ],
+      "contentBBoxAlpha32": [
+        125,
+        153,
+        930,
+        887
+      ],
+      "contentBBoxAlpha128": [
+        125,
+        155,
+        929,
+        887
+      ],
+      "outer2PercentBorderNonzeroAlphaPercent": 0.754
+    },
+    {
+      "asset": "moudzouris",
+      "model": "muse-image-2",
+      "file": "images/muse-image-2/moudzouris.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "mediaType": "image/png",
+      "costUsd": 0.01,
+      "bytes": 812159,
+      "hasAlpha": false,
+      "transparentPercent": 0.0,
+      "partialAlphaPercent": 0.0,
+      "opaquePercent": 100.0,
+      "cornerAlpha": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "contentBBoxAlpha1": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "contentBBoxAlpha32": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "contentBBoxAlpha128": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "outer2PercentBorderNonzeroAlphaPercent": 100.0
+    },
+    {
+      "asset": "moudzouris",
+      "model": "mai-image-2.7",
+      "file": "images/mai-image-2.7/moudzouris.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGBA",
+      "mediaType": "image/png",
+      "costUsd": 0.035291,
+      "bytes": 1428407,
+      "hasAlpha": true,
+      "transparentPercent": 71.787,
+      "partialAlphaPercent": 0.662,
+      "opaquePercent": 27.551,
+      "cornerAlpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentBBoxAlpha1": [
+        134,
+        195,
+        944,
+        803
+      ],
+      "contentBBoxAlpha32": [
+        134,
+        195,
+        944,
+        803
+      ],
+      "contentBBoxAlpha128": [
+        134,
+        195,
+        944,
+        803
+      ],
+      "outer2PercentBorderNonzeroAlphaPercent": 0.0
+    },
+    {
+      "asset": "arena",
+      "model": "nano-banana-3",
+      "file": "images/nano-banana-3/arena.jpg",
+      "width": 1344,
+      "height": 756,
+      "mode": "RGB",
+      "mediaType": "image/jpeg",
+      "costUsd": 0.038877,
+      "bytes": 774302,
+      "hasAlpha": false,
+      "transparentPercent": 0.0,
+      "partialAlphaPercent": 0.0,
+      "opaquePercent": 100.0,
+      "cornerAlpha": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "contentBBoxAlpha1": [
+        0,
+        0,
+        1344,
+        756
+      ],
+      "contentBBoxAlpha32": [
+        0,
+        0,
+        1344,
+        756
+      ],
+      "contentBBoxAlpha128": [
+        0,
+        0,
+        1344,
+        756
+      ],
+      "outer2PercentBorderNonzeroAlphaPercent": 100.0
+    },
+    {
+      "asset": "arena",
+      "model": "muse-image-2",
+      "file": "images/muse-image-2/arena.png",
+      "width": 1024,
+      "height": 576,
+      "mode": "RGB",
+      "mediaType": "image/png",
+      "costUsd": 0.01,
+      "bytes": 1203204,
+      "hasAlpha": false,
+      "transparentPercent": 0.0,
+      "partialAlphaPercent": 0.0,
+      "opaquePercent": 100.0,
+      "cornerAlpha": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "contentBBoxAlpha1": [
+        0,
+        0,
+        1024,
+        576
+      ],
+      "contentBBoxAlpha32": [
+        0,
+        0,
+        1024,
+        576
+      ],
+      "contentBBoxAlpha128": [
+        0,
+        0,
+        1024,
+        576
+      ],
+      "outer2PercentBorderNonzeroAlphaPercent": 100.0
+    },
+    {
+      "asset": "arena",
+      "model": "mai-image-2.7",
+      "file": "images/mai-image-2.7/arena.png",
+      "width": 1360,
+      "height": 768,
+      "mode": "RGB",
+      "mediaType": "image/png",
+      "costUsd": 0.03508,
+      "bytes": 1983324,
+      "hasAlpha": false,
+      "transparentPercent": 0.0,
+      "partialAlphaPercent": 0.0,
+      "opaquePercent": 100.0,
+      "cornerAlpha": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "contentBBoxAlpha1": [
+        0,
+        0,
+        1360,
+        768
+      ],
+      "contentBBoxAlpha32": [
+        0,
+        0,
+        1360,
+        768
+      ],
+      "contentBBoxAlpha128": [
+        0,
+        0,
+        1360,
+        768
+      ],
+      "outer2PercentBorderNonzeroAlphaPercent": 100.0
+    }
+  ]
+}
