@@ -18,6 +18,7 @@ export const games = [
   { id: 'bunny-3d', title: 'Pip & the Lost Colors', category: 'Adventures', icon: '🌈', color: '#86a2d8', description: 'Bring the colors back to the meadow.', path: 'bunny-3d/adventure.html' },
   { id: 'bee-express', title: 'Bee Express', category: 'Jump & Run', icon: '🐝', color: '#f5cc65', description: 'Weave through giant grass, land on flowers, and shake to fly again.' },
   { id: 'fonouses', title: 'Φωνούλες', category: 'Build & Play', icon: '🔡', color: '#e9b949', description: 'Swipe letter creatures into battle and clean Μουτζούρης’s smudged signs.' },
+  { id: 'fonouses-letters', title: 'Φωνούλες Letters Lab', category: 'Build & Play', icon: '🔤', color: '#3e7cb1', description: 'Hear Αα and Ωω, choose the matching sound, and swipe the letters into battle.' },
   { id: 'fonouses-compare', title: 'Φωνούλες Art Test', category: 'Build & Play', icon: '🎨', color: '#e9b949', description: 'Compare three AI asset sets for the letter creatures and battle arena.', path: 'fonouses-compare.html' },
 ];
 
