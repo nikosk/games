@@ -1,0 +1,87 @@
+{
+  "costCapUsd": 2,
+  "model": {
+    "id": "nano-banana-3",
+    "slug": "google/gemini-nano-banana-3",
+    "settings": {
+      "resolution": "1K",
+      "n": 1
+    }
+  },
+  "style": "Toddler-friendly soft gouache children's picture-book game art, warm golden Mediterranean light, gentle rounded shapes, rich but soft colors, clean readable silhouettes, centered with generous margin.",
+  "assets": [
+    {
+      "id": "background",
+      "kind": "background",
+      "aspectRatio": "16:9",
+      "prompt": "Wide game arena on a sunny Greek island meadow, rolling olive-green hills, blue Aegean sea, whitewashed houses with blue domes, cypress trees, flowers, a clear uncluttered central play area and open space on the left and right for characters.",
+      "constraints": "Background only. No people, no animals, no characters, no letters, no words, no logos, no watermark."
+    },
+    {
+      "id": "alpha-idle",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "prompt": "A cute game character whose entire body is the single lowercase Greek letter alpha, α (not Latin a), a thick golden-yellow rounded letterform with two friendly dark eyes and a small smile integrated into the letter, tiny arms and legs, standing upright and waving gently. Full body visible.",
+      "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "omega-idle",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "prompt": "A cute game character whose entire body is the single lowercase Greek letter omega, ω (not Latin w), a thick sky-blue rounded letterform with two friendly dark eyes and a small smile integrated into the letter, tiny arms and legs, standing upright and waving gently. Full body visible.",
+      "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "enemy-idle",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "prompt": "A cute round blue-gray ink-smudge monster, a soft irregular blob rather than an animal, huge friendly eyes, a tiny mischievous smile, two small arms, and a few rounded ink drips. Full body visible.",
+      "constraints": "No letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "spark",
+      "kind": "effect",
+      "aspectRatio": "1:1",
+      "prompt": "A single golden magic sparkle burst for a children's game, five rounded stars and small glowing dots arranged in a compact radial burst, warm yellow and cream colors, centered.",
+      "constraints": "No characters, no animals, no letters, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "ink",
+      "kind": "effect",
+      "aspectRatio": "1:1",
+      "prompt": "A single blue-gray ink droplet projectile with a rounded head and three small satellite droplets, playful rather than scary, centered in a diagonal upward pose.",
+      "constraints": "No characters, no animals, no letters, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "impact",
+      "kind": "effect",
+      "aspectRatio": "1:1",
+      "prompt": "A single compact star-shaped impact burst for a children's game, cream and golden-yellow rounded rays with a few blue sparkles, centered.",
+      "constraints": "No characters, no animals, no letters, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "alpha-attack",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "reference": "alpha-idle",
+      "prompt": "Using the reference image, preserve the exact same lowercase Greek letter alpha α body, golden-yellow color, facial features, proportions, and style. Change only the pose to a dynamic forward attack lunge, leaning right with one arm extended and a determined friendly smile. Full body visible.",
+      "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "omega-attack",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "reference": "omega-idle",
+      "prompt": "Using the reference image, preserve the exact same lowercase Greek letter omega ω body, sky-blue color, facial features, proportions, and style. Change only the pose to a dynamic forward attack lunge, leaning right with one arm extended and a determined friendly smile. Full body visible.",
+      "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "enemy-attack",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "reference": "enemy-idle",
+      "prompt": "Using the reference image, preserve the exact same blue-gray ink-smudge monster, colors, face, proportions, and style. Change only the pose to throwing a small ink droplet forward with one arm raised. Full body visible.",
+      "constraints": "No letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    }
+  ]
+}

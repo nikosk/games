@@ -1,5 +1,11 @@
 import type { LetterId } from '../../fonouses/src/battle';
 
+export const gramatouliaName = 'Γραμματούλια';
+
+export function gramatouliaPrompt(prompt: string): string {
+  return prompt.replace('Ποια Φωνούλα', 'Ποιο γραμματούλι');
+}
+
 export interface LetterHero {
   id: LetterId;
   upper: string;
@@ -8,6 +14,8 @@ export interface LetterHero {
   name: string;
   sound: string;
   spoken: string;
+  idleImage: string;
+  attackImage: string;
 }
 
 export const letterHeroes: LetterHero[] = [
@@ -19,6 +27,8 @@ export const letterHeroes: LetterHero[] = [
     name: 'Άλφα',
     sound: 'ααα',
     spoken: 'Άλφα. ααα.',
+    idleImage: 'alpha-idle.webp',
+    attackImage: 'alpha-attack.webp',
   },
   {
     id: 'omega',
@@ -28,6 +38,8 @@ export const letterHeroes: LetterHero[] = [
     name: 'Ωμέγα',
     sound: 'οοο',
     spoken: 'Ωμέγα. οοο.',
+    idleImage: 'omega-idle.webp',
+    attackImage: 'omega-attack.webp',
   },
 ];
 

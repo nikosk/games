@@ -12,11 +12,17 @@ import {
   type BattleState,
   type LetterId,
 } from '../../fonouses/src/battle';
-import { heroById, letterHeroes, type LetterHero } from './letters';
+import { gramatouliaName, gramatouliaPrompt, heroById, letterHeroes, type LetterHero } from './letters';
 
 const app = document.querySelector<HTMLElement>('#app')!;
-const enemyImage = `${import.meta.env.BASE_URL}moudzouris.webp`;
-const arenaImage = `${import.meta.env.BASE_URL}arena.webp`;
+const nanoAsset = (file: string): string => `${import.meta.env.BASE_URL}nano/${file}`;
+const arenaImage = nanoAsset('background.webp');
+const enemyIdleImage = nanoAsset('enemy-idle.webp');
+const enemyAttackImage = nanoAsset('enemy-attack.webp');
+const inkImage = nanoAsset('ink.webp');
+const sparkImage = nanoAsset('spark.webp');
+const impactImage = nanoAsset('impact.webp');
+app.style.setProperty('--nano-background', `url("${arenaImage}")`);
 let battle: BattleState | undefined;
 let timers: number[] = [];
 
@@ -54,12 +60,11 @@ function setFeedback(text: string): void {
   if (element) element.textContent = text;
 }
 
-function heroMarkup(hero: LetterHero): string {
-  return `<span class="letter-figure ${hero.id}" aria-hidden="true">
-    <span class="letter-upper">${hero.upper}<span class="letter-face"><span class="eye eye-left"></span><span class="eye eye-right"></span><span class="smile"></span></span></span>
-    <span class="letter-lower">${hero.lower}</span>
-    <span class="limb arm-left"></span><span class="limb arm-right"></span>
-    <span class="limb leg-left"></span><span class="limb leg-right"></span>
+function heroMarkup(hero: LetterHero, pose: 'idle' | 'attack' = 'idle'): string {
+  const image = pose === 'attack' ? hero.attackImage : hero.idleImage;
+  return `<span class="gramatoulion ${hero.id}" aria-hidden="true">
+    <img class="gramatoulion-sprite" src="${nanoAsset(image)}" alt="" width="768" height="768" draggable="false" />
+    <span class="gramatoulion-pair">${hero.pair}</span>
   </span>`;
 }
 
@@ -68,11 +73,11 @@ function showLetters(): void {
   battle = undefined;
   app.innerHTML = `
     <header class="home-header">
-      <h1>Φωνούλες</h1>
+      <h1>${gramatouliaName}</h1>
       <p>Τα γράμματα είναι οι ήρωες!</p>
     </header>
     <section class="letter-picker" aria-label="Διάλεξε ένα γράμμα">
-      <p class="instruction">Πάτησε ένα γράμμα για να ακούσεις τη φωνή του.</p>
+      <p class="instruction">Πάτησε ένα γραμματούλι για να ακούσεις τη φωνή του.</p>
       <div class="hero-grid">
         ${letterHeroes.map((hero) => `
           <button class="hero-card ${hero.id}" type="button" data-letter="${hero.id}" aria-label="${hero.name}. Άκου ${hero.sound}.">
@@ -109,11 +114,12 @@ function startBattle(): void {
 
 function battlePrompt(state: BattleState): string {
   const round = currentRound(state);
-  if (state.phase === 'choose') return round?.prompt ?? 'Πάμε!';
-  if (state.phase === 'aim' && state.selected) return `Σύρε το ${heroById(state.selected).pair} στην πινακίδα!`;
+  const roundPrompt = round ? gramatouliaPrompt(round.prompt) : 'Πάμε!';
+  if (state.phase === 'choose') return roundPrompt;
+  if (state.phase === 'aim' && state.selected) return `Σύρε το γραμματούλι ${heroById(state.selected).pair} στην πινακίδα!`;
   if (state.phase === 'attack') return 'Μπράβο! Το γράμμα καθαρίζει τη μουντζούρα!';
   if (state.phase === 'enemy') return 'Ο Μουτζούρης απαντά!';
-  return round?.prompt ?? 'Πάμε!';
+  return roundPrompt;
 }
 
 function renderBattle(announce = true): void {
@@ -135,15 +141,15 @@ function renderBattle(announce = true): void {
   const signLetter = state.phase === 'attack' && selected ? selected.pair : '?';
   const signContent = `
     <span class="sign-letter" aria-hidden="true">${signLetter}</span>
-    <span class="smudge ${state.phase === 'attack' ? 'cleared' : ''}" aria-hidden="true"></span>
+    <img class="smudge ${state.phase === 'attack' ? 'cleared' : ''}" src="${inkImage}" alt="" width="512" height="512" draggable="false" />
   `;
   const sign = state.phase === 'aim'
     ? `<button class="sign attack-target" type="button" aria-label="Πινακίδα στόχος. Πάτησε για επίθεση.">${signContent}</button>`
     : `<div class="sign ${state.phase === 'attack' ? 'hit' : ''}">${signContent}</div>`;
   const player = selected && (state.phase === 'aim' || state.phase === 'attack')
     ? state.phase === 'aim'
-      ? `<button class="attack-hero" type="button" aria-label="Σύρε ${selected.pair} στην πινακίδα">${heroMarkup(selected)}</button>`
-      : `<div class="attack-hero attacking">${heroMarkup(selected)}</div>`
+      ? `<button class="attack-hero" type="button" aria-label="Σύρε το γραμματούλι ${selected.pair} στην πινακίδα">${heroMarkup(selected)}</button>`
+      : `<div class="attack-hero attacking">${heroMarkup(selected, 'attack')}</div>`
     : `<div class="hero-pair ${state.phase === 'enemy' ? 'dodging' : ''}">${letterHeroes.map((hero) => `<div class="player-hero">${heroMarkup(hero)}</div>`).join('')}</div>`;
   const controls = state.phase === 'choose'
     ? `<section class="answers" aria-label="Διάλεξε το γράμμα">${letterHeroes.map((hero) => `
@@ -154,10 +160,11 @@ function renderBattle(announce = true): void {
       `).join('')}</section>`
     : `<div class="action-panel"><strong>${prompt}</strong><span>${state.phase === 'aim' ? 'Ή πάτησε την πινακίδα.' : state.phase === 'attack' ? 'Η φωνή του γράμματος καθαρίζει το σημάδι.' : 'Ετοιμάσου για το επόμενο γράμμα.'}</span></div>`;
 
+  const enemyImage = state.phase === 'enemy' ? enemyAttackImage : enemyIdleImage;
   app.innerHTML = `
     <header class="battle-header">
       <button class="back-button" type="button">← Γράμματα</button>
-      <h1>Μάχη των γραμμάτων</h1>
+      <h1>Μάχη των Γραμματούλιων</h1>
       <div class="smudge-meter" role="img" aria-label="${state.smudges} από ${smudgeGoal} μουντζούρες">
         ${Array.from({ length: smudgeGoal }, (_, index) => `<span class="${index < state.smudges ? '' : 'removed'}" aria-hidden="true">●</span>`).join('')}
       </div>
@@ -171,8 +178,8 @@ function renderBattle(announce = true): void {
           ${sign}
         </div>
         <div class="player-zone">${player}</div>
-        ${state.phase === 'attack' ? '<div class="attack-trail" aria-hidden="true"></div>' : ''}
-        ${state.phase === 'enemy' ? '<div class="ink-projectile" aria-hidden="true"></div>' : ''}
+        ${state.phase === 'attack' ? `<img class="effect-sprite impact-effect" src="${impactImage}" alt="" width="512" height="512" draggable="false" /><img class="effect-sprite spark-effect" src="${sparkImage}" alt="" width="512" height="512" draggable="false" />` : ''}
+        ${state.phase === 'enemy' ? `<img class="effect-sprite ink-effect" src="${inkImage}" alt="" width="512" height="512" draggable="false" />` : ''}
       </div>
       <div class="battle-controls">${controls}</div>
     </section>
@@ -197,7 +204,7 @@ function handleAnswer(id: LetterId): void {
   battle = next;
   renderBattle(false);
   if (correct) {
-    say(`Σύρε το ${heroById(id).pair} στην πινακίδα!`);
+    say(`Σύρε το γραμματούλι ${heroById(id).pair} στην πινακίδα!`);
     return;
   }
 
@@ -286,21 +293,22 @@ function setupAttackDrag(): void {
 function renderCompletion(): void {
   stop();
   app.innerHTML = `
-    <header class="home-header"><h1>Μπράβο!</h1><p>Τα γράμματα νίκησαν!</p></header>
+    <header class="home-header"><h1>Μπράβο!</h1><p>Τα Γραμματούλια νίκησαν!</p></header>
     <section class="completion">
-      <div class="completion-heroes">${letterHeroes.map(heroMarkup).join('')}</div>
+      <img class="completion-spark" src="${sparkImage}" alt="" width="512" height="512" draggable="false" />
+      <div class="completion-heroes">${letterHeroes.map((hero) => heroMarkup(hero)).join('')}</div>
       <h2>Η φωνή καθάρισε τα σημάδια!</h2>
-      <p>Άλφα και Ωμέγα έπαιξαν μαζί.</p>
+      <p>Τα Γραμματούλια έπαιξαν μαζί.</p>
       <div class="completion-actions">
         <button class="start-button again-button" type="button">Ρεβάνς</button>
         <button class="back-button letters-button" type="button">Γράμματα</button>
       </div>
     </section>
-    <p class="feedback" role="status" aria-live="polite">Μπράβο! Τα γράμματα νίκησαν!</p>
+    <p class="feedback" role="status" aria-live="polite">Μπράβο! Τα Γραμματούλια νίκησαν!</p>
   `;
   app.querySelector<HTMLButtonElement>('.again-button')!.addEventListener('click', startBattle);
   app.querySelector<HTMLButtonElement>('.letters-button')!.addEventListener('click', showLetters);
-  say('Μπράβο! Τα γράμματα νίκησαν!');
+  say('Μπράβο! Τα Γραμματούλια νίκησαν!');
 }
 
 window.addEventListener('pagehide', stop, { once: true });

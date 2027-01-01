@@ -1,6 +1,8 @@
-# Φωνούλες Letters Lab
+# Γραμματούλια · Letters Lab
 
-Letter-first prototype for the Φωνούλες game. Αα and Ωω are the player characters, rendered as live HTML text with CSS faces and limbs; there are no animal player images. It is published as a separate shelf entry at <https://nikosk.github.io/games/fonouses-letters/>.
+Nano Banana art pass for the letter-first Φωνούλες game. The letter creatures are called **Γραμματούλια (Gramatoulia)**. Αα and Ωω remain live HTML text beside the generated lowercase α and ω character sprites so the learning targets stay accurate.
+
+Game URL: <https://nikosk.github.io/games/fonouses-letters/>. The previous live-text-hero build is preserved at `/games/fonouses-letters/classic/`.
 
 Run from this directory with Node.js 22:
 
@@ -10,4 +12,6 @@ npm run dev -- --host 127.0.0.1 --port 4174 --strictPort
 
 Open `http://127.0.0.1:4174/games/fonouses-letters/`. Tap a letter to hear it, then start the battle. Choose the letter matching the sound and drag it to the sign, or tap the sign.
 
-This is a separate shelf entry; the existing Φωνούλες game and art comparison remain unchanged. It reuses the battle rules from `../fonouses/src/battle.ts` and the existing Nano Banana supporting images. No new image generations were needed for this prototype.
+## Art
+
+All ten images in `public/nano/` were generated with `google/gemini-nano-banana-3` through OpenRouter: the background, idle and reference-based attack poses for both Gramatoulia, idle and attack poses for the ink enemy, and three effect sprites. Recorded generation cost: **$0.454212**. See `asset-pipeline/README.md` for prompts, reproduction, and cost controls. UI lettering and the Αα/Ωω learning labels remain live text.

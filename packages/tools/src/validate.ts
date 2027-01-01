@@ -16,6 +16,7 @@ const fixedExpectedEntries = [
   'icon-192.png',
   'icon-512.png',
   'little-lost-things/classic/index.html',
+  'fonouses-letters/classic/index.html',
 ] as const;
 
 const errors: string[] = [];
