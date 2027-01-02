@@ -1,4 +1,4 @@
-export type LetterId = 'alpha' | 'omega';
+export type LetterId = 'alpha' | 'beta' | 'gamma' | 'delta' | 'epsilon' | 'omega';
 export type BattlePhase = 'choose' | 'aim' | 'attack' | 'enemy' | 'complete';
 
 export interface BattleRound {
@@ -42,8 +42,8 @@ export function createBattle(): BattleState {
   };
 }
 
-export function currentRound(state: BattleState): BattleRound | undefined {
-  return battleRounds[state.round];
+export function currentRound(state: BattleState, rounds: BattleRound[] = battleRounds): BattleRound | undefined {
+  return rounds[state.round];
 }
 
 export function shouldShowHint(mistakes: number): boolean {
@@ -58,8 +58,8 @@ export function isBattleComplete(state: BattleState): boolean {
   return state.phase === 'complete';
 }
 
-export function chooseCreature(state: BattleState, id: LetterId): BattleState {
-  const round = currentRound(state);
+export function chooseCreature(state: BattleState, id: LetterId, rounds: BattleRound[] = battleRounds): BattleState {
+  const round = currentRound(state, rounds);
   if (state.phase !== 'choose' || !round) return state;
   if (id !== round.target) return { ...state, mistakes: state.mistakes + 1 };
   return { ...state, phase: 'aim', selected: id };
@@ -90,11 +90,11 @@ export function finishAttack(state: BattleState): BattleState {
   return { ...state, phase: state.smudges === 0 ? 'complete' : 'enemy' };
 }
 
-export function finishEnemyTurn(state: BattleState): BattleState {
+export function finishEnemyTurn(state: BattleState, rounds: BattleRound[] = battleRounds): BattleState {
   if (state.phase !== 'enemy') return state;
   return {
     ...state,
-    round: (state.round + 1) % battleRounds.length,
+    round: (state.round + 1) % rounds.length,
     phase: 'choose',
     selected: null,
     mistakes: 0,

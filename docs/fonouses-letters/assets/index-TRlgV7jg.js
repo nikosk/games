@@ -1,0 +1,70 @@
+(function(){const a=document.createElement("link").relList;if(a&&a.supports&&a.supports("modulepreload"))return;for(const r of document.querySelectorAll('link[rel="modulepreload"]'))s(r);new MutationObserver(r=>{for(const n of r)if(n.type==="childList")for(const o of n.addedNodes)o.tagName==="LINK"&&o.rel==="modulepreload"&&s(o)}).observe(document,{childList:!0,subtree:!0});function t(r){const n={};return r.integrity&&(n.integrity=r.integrity),r.referrerPolicy&&(n.referrerPolicy=r.referrerPolicy),r.crossOrigin==="use-credentials"?n.credentials="include":r.crossOrigin==="anonymous"?n.credentials="omit":n.credentials="same-origin",n}function s(r){if(r.ep)return;r.ep=!0;const n=t(r);fetch(r.href,n)}})();const V=3,B=[{target:"alpha",sound:"ααα",prompt:"Ποια Φωνούλα κάνει ααα;"},{target:"omega",sound:"οοο",prompt:"Ποια Φωνούλα κάνει οοο;"},{target:"alpha",sound:"ααα",prompt:"Ποια Φωνούλα κάνει ααα;"}];function K(){return{round:0,smudges:V,combo:0,mistakes:0,phase:"choose",selected:null,specialArmed:!1,specialUsed:!1,lastAttackSpecial:!1}}function I(e,a=B){return a[e.round]}function H(e){return e>=2}function j(e){return e.phase==="complete"}function _(e,a,t=B){const s=I(e,t);return e.phase!=="choose"||!s?e:a!==s.target?{...e,mistakes:e.mistakes+1}:{...e,phase:"aim",selected:a}}function J(e){if(e.phase!=="aim")return e;const a=e.specialArmed,t=Math.max(0,e.smudges-(a?2:1));return{...e,smudges:t,combo:a?0:e.combo+1,specialArmed:!1,specialUsed:e.specialUsed||a,lastAttackSpecial:a,phase:"attack"}}function Q(e){return e.phase!=="attack"?e:{...e,phase:e.smudges===0?"complete":"enemy"}}function Z(e,a=B){return e.phase!=="enemy"?e:{...e,round:(e.round+1)%a.length,phase:"choose",selected:null,mistakes:0,specialArmed:!1,lastAttackSpecial:!1}}const ee="Γραμματούλια";function te(e){return e.replace("Ποια Φωνούλα","Ποιο γραμματούλι")}const m=[{id:"alpha",upper:"Α",lower:"α",pair:"Αα",name:"Άλφα",sound:"ααα",spoken:"Άλφα. ααα.",idleImage:"alpha-idle.webp",attackImage:"alpha-attack.webp"},{id:"beta",upper:"Β",lower:"β",pair:"Ββ",name:"Βήτα",sound:"βββ",spoken:"Βήτα. βββ.",idleImage:"beta-idle.webp",attackImage:"beta-attack.webp"},{id:"gamma",upper:"Γ",lower:"γ",pair:"Γγ",name:"Γάμμα",sound:"γγγ",spoken:"Γάμμα. γγγ.",idleImage:"gamma-idle.webp",attackImage:"gamma-attack.webp"},{id:"delta",upper:"Δ",lower:"δ",pair:"Δδ",name:"Δέλτα",sound:"δδδ",spoken:"Δέλτα. δδδ.",idleImage:"delta-idle.webp",attackImage:"delta-attack.webp"},{id:"epsilon",upper:"Ε",lower:"ε",pair:"Εε",name:"Έψιλον",sound:"εεε",spoken:"Έψιλον. εεε.",idleImage:"epsilon-idle.webp",attackImage:"epsilon-attack.webp"},{id:"omega",upper:"Ω",lower:"ω",pair:"Ωω",name:"Ωμέγα",sound:"οοο",spoken:"Ωμέγα. οοο.",idleImage:"omega-idle.webp",attackImage:"omega-attack.webp"}],b=m.map(e=>({target:e.id,sound:e.sound,prompt:`Ποια Φωνούλα κάνει ${e.sound};`}));function ae(){return{...K(),smudges:b.length}}function v(e){const a=m.find(t=>t.id===e);if(!a)throw new Error(`Unknown letter hero: ${e}`);return a}const O=b.length,i=document.querySelector("#app"),h=e=>`/games/fonouses-letters/nano/${e}`,D=h("background.webp"),se=h("enemy-idle.webp"),re=h("enemy-attack.webp"),U=h("ink.webp"),N=h("spark.webp"),ne=h("impact.webp");i.style.setProperty("--nano-background",`url("${D}")`);let c,u="alpha",l,g=!0,A=[];function L(){A.forEach(e=>window.clearTimeout(e)),A=[],window.speechSynthesis?.cancel()}function M(e,a){const t=window.setTimeout(()=>{A=A.filter(s=>s!==t),e()},a);A.push(t)}function C(){const e=i.querySelector("[data-music-toggle]");if(!e)return;const a=g?"Σίγαση μουσικής":"Ενεργοποίηση μουσικής";e.textContent=g?"🎵":"🔇",e.setAttribute("aria-label",a),e.setAttribute("title",a),e.setAttribute("aria-pressed",String(g))}function q(){l&&(l.pause(),l.readyState>0&&(l.currentTime=0))}function Y(){if(!g)return;l||(l=document.createElement("audio"),l.src="/games/fonouses-letters/audio/battle-tune.wav",l.loop=!0,l.volume=.38,l.preload="auto",l.hidden=!0,l.dataset.battleMusic="",document.body.append(l)),l.play().catch(a=>{a instanceof DOMException&&a.name==="AbortError"||(g=!1,C())})}function ie(){g=!g,g?Y():l?.pause(),C()}function k(e){const a=window.speechSynthesis;if(a?.cancel(),!a||typeof SpeechSynthesisUtterance>"u")return!1;const t=new SpeechSynthesisUtterance(e);t.lang="el-GR",t.rate=.72,t.pitch=1.05;const s=a.getVoices().find(r=>r.lang.toLowerCase().startsWith("el"));return s&&(t.voice=s),a.speak(t),!0}function x(e){const a=i.querySelector(".feedback");a&&(a.textContent=e,a.classList.add("visible"))}function E(e,a="idle"){const t=a==="attack"?e.attackImage:e.idleImage;return`<span class="gramatoulion ${e.id}" aria-hidden="true">
+    <img class="gramatoulion-sprite" src="${h(t)}" alt="" width="768" height="768" draggable="false" />
+    <span class="gramatoulion-pair">${e.pair}</span>
+  </span>`}function P(){L(),q(),i.classList.remove("battle-active"),c=void 0,i.innerHTML=`
+    <header class="home-header">
+      <h1>${ee}</h1>
+      <p>Τα γράμματα είναι οι ήρωες!</p>
+    </header>
+    <section class="letter-picker" aria-label="Διάλεξε ένα γράμμα">
+      <p class="instruction">Πάτησε ένα γραμματούλι για να ακούσεις τη φωνή του.</p>
+      <div class="hero-grid">
+        ${m.map(e=>`
+          <button class="hero-card ${e.id}" type="button" data-letter="${e.id}" aria-label="${e.name}. Άκου ${e.sound}.">
+            ${E(e)}
+            <span class="hero-name">${e.name}</span>
+            <span class="hero-sound">🔊 ${e.pair} · ${e.sound}</span>
+          </button>
+        `).join("")}
+      </div>
+      <button class="start-button" type="button">Μάχη με τον Μουτζούρη</button>
+    </section>
+    <p class="feedback" role="status" aria-live="polite">Διάλεξε ένα γράμμα.</p>
+  `,i.querySelectorAll(".hero-card").forEach(e=>{e.addEventListener("click",()=>{const a=v(e.dataset.letter);L(),i.querySelectorAll(".hero-card").forEach(t=>t.classList.remove("is-speaking")),e.classList.add("is-speaking"),x(`${a.name}: ${a.sound}`),k(a.spoken)||x("Η φωνή δεν είναι διαθέσιμη σε αυτόν τον browser."),M(()=>e.classList.remove("is-speaking"),1800)})}),i.querySelector(".start-button").addEventListener("click",z)}function z(){L(),q(),u="alpha",c=ae(),w(),Y()}function oe(e){const a=I(e,b),t=a?te(a.prompt):"Πάμε!";return e.phase==="choose"?t:e.phase==="aim"&&e.selected?`Σύρε το γραμματούλι ${v(e.selected).pair} στην πινακίδα!`:e.phase==="attack"?"Μπράβο! Το γράμμα καθαρίζει τη μουντζούρα!":e.phase==="enemy"?"Ο Μουτζούρης απαντά!":t}function w(e=!0){if(L(),!c)return;if(j(c)){X();return}if(!I(c,b)){X();return}i.classList.add("battle-active");const t=c,s=t.selected?v(t.selected):null,r=v(u),n=oe(t),d=`
+    <span class="sign-letter" aria-hidden="true">${t.phase==="attack"&&s?s.pair:"?"}</span>
+    <img class="smudge ${t.phase==="attack"?"cleared":""}" src="${U}" alt="" width="512" height="512" draggable="false" />
+  `,f=t.phase==="choose"?`<button class="sign attack-target" data-submit-letter type="button" aria-label="Διάλεξε ${r.pair}">${d}</button>`:`<div class="sign ${t.phase==="attack"?"hit":""}">${d}</div>`,S=t.phase==="attack"&&s?`<div class="attack-hero attacking">${E(s,"attack")}</div>`:t.phase==="enemy"&&s?`<div class="hero-pair dodging"><div class="player-hero">${E(s)}</div></div>`:"",T=t.phase==="choose"?`<section class="letter-selector" aria-label="Διάλεξε το γράμμα. Σύρε αριστερά ή δεξιά">
+        <div class="carousel-window" data-carousel-window>
+          <div class="carousel-track no-transition" data-carousel-track>
+            ${m.map(p=>{const y=p.id===u;return`<button class="carousel-slide ${p.id}${y?" selected":""}" type="button"
+                data-carousel-slide="${p.id}" ${y?"data-selector-letter":""}
+                aria-pressed="${y}" aria-label="${p.pair}, ${p.name}. ${y?"Πάτησε για να διαλέξεις.":"Πάτησε για να το φέρεις στο κέντρο."}">
+                <span class="gramatoulion ${p.id}" aria-hidden="true"><img class="gramatoulion-sprite" src="${h(p.idleImage)}" alt="" width="768" height="768" draggable="false" /></span>
+                <span class="selector-copy"><strong>${p.pair}</strong><span>${p.sound}</span></span>
+              </button>`}).join("")}
+          </div>
+        </div>
+      </section>`:"",W=t.phase==="enemy"?re:se;i.innerHTML=`
+    <section class="battle-screen">
+      <div class="arena phase-${t.phase}" style="background-image: url('${D}')">
+        <button class="back-button battle-back" type="button" aria-label="Πίσω στα γράμματα">←</button>
+        <div class="smudge-meter" role="img" aria-label="${t.smudges} από ${O} μουντζούρες">
+          ${Array.from({length:O},(p,y)=>`<span class="${y<t.smudges?"":"removed"}" aria-hidden="true">●</span>`).join("")}
+        </div>
+        <button class="music-button" data-music-toggle type="button" aria-label="Σίγαση μουσικής">🎵</button>
+        ${t.phase==="choose"?`<button class="prompt-banner" data-listen type="button" aria-label="Άκου πάλι">${n}</button>`:""}
+        <div class="enemy-zone">
+          <img class="enemy-image ${t.phase==="enemy"?"throwing":t.phase==="attack"?"hit":""}" src="${W}" alt="Ο Μουτζούρης" width="768" height="768" draggable="false" />
+          ${f}
+        </div>
+        ${S?`<div class="player-zone">${S}</div>`:""}
+        ${t.phase==="attack"?`<img class="effect-sprite impact-effect" src="${ne}" alt="" width="512" height="512" draggable="false" /><img class="effect-sprite spark-effect" src="${N}" alt="" width="512" height="512" draggable="false" />`:""}
+        ${t.phase==="enemy"?`<img class="effect-sprite ink-effect" src="${U}" alt="" width="512" height="512" draggable="false" />`:""}
+      </div>
+      ${T?`<div class="battle-controls">${T}</div>`:""}
+    </section>
+    <p class="feedback" role="status" aria-live="polite">${n}</p>
+  `,i.querySelector(".battle-back").addEventListener("click",P),i.querySelector("[data-music-toggle]").addEventListener("click",ie),C(),t.phase==="choose"&&(i.querySelector("[data-listen]").addEventListener("click",()=>k(n)),i.querySelector("[data-submit-letter]").addEventListener("click",G),ce()),e&&k(n)}function $(e=0){const a=i.querySelector("[data-carousel-window]"),t=i.querySelector("[data-carousel-track]");if(!a||!t)return;const s=a.clientWidth,r=Math.min(s*.42,260),n=Math.max(0,m.findIndex(o=>o.id===u));t.style.setProperty("--slide-width",`${r}px`),t.style.transform=`translateX(${s/2-r/2-n*r+e}px)`}function F(e){if(!c||c.phase!=="choose"||e===u)return;const a=v(e);u=e,i.querySelectorAll("[data-carousel-slide]").forEach(t=>{const s=t.dataset.carouselSlide===e,r=v(t.dataset.carouselSlide);t.classList.toggle("selected",s),t.classList.remove("wrong","hint"),t.setAttribute("aria-pressed",String(s)),t.setAttribute("aria-label",`${r.pair}, ${r.name}. ${s?"Πάτησε για να διαλέξεις.":"Πάτησε για να το φέρεις στο κέντρο."}`),s?t.setAttribute("data-selector-letter",""):t.removeAttribute("data-selector-letter")}),i.querySelector("[data-submit-letter]")?.setAttribute("aria-label",`Διάλεξε ${a.pair}`),$()}function R(e){if(!c||c.phase!=="choose")return;const t=(m.findIndex(r=>r.id===u)+e+m.length)%m.length,s=m[t];s&&(F(s.id),i.querySelector(".carousel-slide.selected")?.focus({preventScroll:!0}))}function G(){if(!c||c.phase!=="choose")return;const e=I(c,b);if(!e)return;const a=u,t=_(c,a,b);if(t.phase==="aim"){c=J(t),w(!1),k("Μπράβο! Το γράμμα καθαρίζει τη μουντζούρα!"),M(()=>{if(c){if(c=Q(c),j(c)){w();return}w(!1),k("Ο Μουτζούρης απαντά!"),M(()=>{c&&(c=Z(c,b),w())},1100)}},900);return}c=t,H(t.mistakes)&&(u=e.target),w(!1);const s=`Πάμε πάλι. ${e.sound}.`;x(s),u===a&&i.querySelector(".carousel-slide.selected")?.classList.add("wrong"),i.querySelector(".enemy-image")?.classList.add("giggle"),H(t.mistakes)&&i.querySelector(".carousel-slide.selected")?.classList.add("hint"),k(s)}function ce(){const e=i.querySelector("[data-carousel-window]"),a=i.querySelector("[data-carousel-track]");if(!e||!a)return;$(),requestAnimationFrame(()=>a.classList.remove("no-transition"));let t=0,s=0,r=!1,n=!1;e.addEventListener("pointerdown",o=>{!c||c.phase!=="choose"||o.pointerType==="mouse"&&o.button!==0||(r=!0,n=!1,t=o.clientX,s=o.clientY)}),e.addEventListener("pointermove",o=>{if(!r)return;const d=o.clientX-t,f=o.clientY-s;Math.abs(d)>10&&Math.abs(d)>Math.abs(f)&&(n||(n=!0,e.setPointerCapture(o.pointerId),a.classList.add("dragging")),$(d),o.preventDefault())}),e.addEventListener("pointerup",o=>{if(!r)return;r=!1,a.classList.remove("dragging");const d=o.clientX-t,f=o.clientY-s;n&&Math.abs(d)>45&&Math.abs(d)>Math.abs(f)?R(d<0?1:-1):$(),n&&window.setTimeout(()=>{n=!1},0)}),e.addEventListener("pointercancel",()=>{r=!1,n=!1,a.classList.remove("dragging"),$()}),e.addEventListener("keydown",o=>{o.key!=="ArrowLeft"&&o.key!=="ArrowRight"||(o.preventDefault(),R(o.key==="ArrowLeft"?-1:1))}),e.addEventListener("click",o=>{if(n){o.preventDefault(),n=!1;return}const d=o.target;if(!(d instanceof Element))return;const f=d.closest("[data-carousel-slide]");if(!f||!e.contains(f))return;const S=f.dataset.carouselSlide;S===u?G():F(S)})}function X(){L(),q(),i.classList.remove("battle-active"),i.innerHTML=`
+    <header class="home-header"><h1>Μπράβο!</h1><p>Τα Γραμματούλια νίκησαν!</p></header>
+    <section class="completion">
+      <img class="completion-spark" src="${N}" alt="" width="512" height="512" draggable="false" />
+      <div class="completion-heroes">${m.map(e=>E(e)).join("")}</div>
+      <h2>Η φωνή καθάρισε τα σημάδια!</h2>
+      <p>Τα Γραμματούλια έπαιξαν μαζί.</p>
+      <div class="completion-actions">
+        <button class="start-button again-button" type="button">Ρεβάνς</button>
+        <button class="back-button letters-button" type="button">Γράμματα</button>
+      </div>
+    </section>
+    <p class="feedback" role="status" aria-live="polite">Μπράβο! Τα Γραμματούλια νίκησαν!</p>
+  `,i.querySelector(".again-button").addEventListener("click",z),i.querySelector(".letters-button").addEventListener("click",P),k("Μπράβο! Τα Γραμματούλια νίκησαν!")}window.addEventListener("resize",()=>$());window.addEventListener("pagehide",()=>{L(),q(),l?.remove(),l=void 0},{once:!0});P();

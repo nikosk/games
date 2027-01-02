@@ -25,6 +25,34 @@
       "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
     },
     {
+      "id": "beta-idle",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "prompt": "A cute game character whose entire body is the single lowercase Greek letter beta, β (not Latin B), a thick coral-red rounded letterform with two friendly dark eyes and a small smile integrated into the letter, tiny arms and legs, standing upright and waving gently. Full body visible.",
+      "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "gamma-idle",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "prompt": "A cute game character whose entire body is the single lowercase Greek letter gamma, γ (not Latin y), a thick leaf-green rounded letterform with two friendly dark eyes and a small smile integrated into the letter, tiny arms and legs, standing upright and waving gently. Full body visible.",
+      "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "delta-idle",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "prompt": "A cute game character whose entire body is the single lowercase Greek letter delta, δ (not Latin d), a thick soft-violet rounded letterform with two friendly dark eyes and a small smile integrated into the letter, tiny arms and legs, standing upright and waving gently. Full body visible.",
+      "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "epsilon-idle",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "prompt": "A cute game character whose entire body is the single lowercase Greek letter epsilon, ε (not Latin e), a thick warm-orange rounded letterform with two friendly dark eyes and a small smile integrated into the letter, tiny arms and legs, standing upright and waving gently. Full body visible.",
+      "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
       "id": "omega-idle",
       "kind": "character",
       "aspectRatio": "1:1",
@@ -65,6 +93,38 @@
       "aspectRatio": "1:1",
       "reference": "alpha-idle",
       "prompt": "Using the reference image, preserve the exact same lowercase Greek letter alpha α body, golden-yellow color, facial features, proportions, and style. Change only the pose to a dynamic forward attack lunge, leaning right with one arm extended and a determined friendly smile. Full body visible.",
+      "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "beta-attack",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "reference": "beta-idle",
+      "prompt": "Using the reference image, preserve the exact same lowercase Greek letter beta, β body, coral-red color, facial features, proportions, and style. Change only the pose to a dynamic forward attack lunge, leaning right with one arm extended and a determined friendly smile. Full body visible.",
+      "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "gamma-attack",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "reference": "gamma-idle",
+      "prompt": "Using the reference image, preserve the exact same lowercase Greek letter gamma, γ body, leaf-green color, facial features, proportions, and style. Change only the pose to a dynamic forward attack lunge, leaning right with one arm extended and a determined friendly smile. Full body visible.",
+      "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "delta-attack",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "reference": "delta-idle",
+      "prompt": "Using the reference image, preserve the exact same lowercase Greek letter delta, δ body, soft-violet color, facial features, proportions, and style. Change only the pose to a dynamic forward attack lunge, leaning right with one arm extended and a determined friendly smile. Full body visible.",
+      "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
+    },
+    {
+      "id": "epsilon-attack",
+      "kind": "character",
+      "aspectRatio": "1:1",
+      "reference": "epsilon-idle",
+      "prompt": "Using the reference image, preserve the exact same lowercase Greek letter epsilon, ε body, warm-orange color, facial features, proportions, and style. Change only the pose to a dynamic forward attack lunge, leaning right with one arm extended and a determined friendly smile. Full body visible.",
       "constraints": "Exactly one Greek letter as the body. No additional letters, no people, no animals, no words, no logos, no watermark. Fully transparent background with clean alpha edges."
     },
     {

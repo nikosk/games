@@ -1,4 +1,9 @@
-import type { LetterId } from '../../fonouses/src/battle';
+import {
+  createBattle,
+  type BattleRound,
+  type BattleState,
+  type LetterId,
+} from '../../fonouses/src/battle';
 
 export const gramatouliaName = 'Γραμματούλια';
 
@@ -31,6 +36,50 @@ export const letterHeroes: LetterHero[] = [
     attackImage: 'alpha-attack.webp',
   },
   {
+    id: 'beta',
+    upper: 'Β',
+    lower: 'β',
+    pair: 'Ββ',
+    name: 'Βήτα',
+    sound: 'βββ',
+    spoken: 'Βήτα. βββ.',
+    idleImage: 'beta-idle.webp',
+    attackImage: 'beta-attack.webp',
+  },
+  {
+    id: 'gamma',
+    upper: 'Γ',
+    lower: 'γ',
+    pair: 'Γγ',
+    name: 'Γάμμα',
+    sound: 'γγγ',
+    spoken: 'Γάμμα. γγγ.',
+    idleImage: 'gamma-idle.webp',
+    attackImage: 'gamma-attack.webp',
+  },
+  {
+    id: 'delta',
+    upper: 'Δ',
+    lower: 'δ',
+    pair: 'Δδ',
+    name: 'Δέλτα',
+    sound: 'δδδ',
+    spoken: 'Δέλτα. δδδ.',
+    idleImage: 'delta-idle.webp',
+    attackImage: 'delta-attack.webp',
+  },
+  {
+    id: 'epsilon',
+    upper: 'Ε',
+    lower: 'ε',
+    pair: 'Εε',
+    name: 'Έψιλον',
+    sound: 'εεε',
+    spoken: 'Έψιλον. εεε.',
+    idleImage: 'epsilon-idle.webp',
+    attackImage: 'epsilon-attack.webp',
+  },
+  {
     id: 'omega',
     upper: 'Ω',
     lower: 'ω',
@@ -42,6 +91,16 @@ export const letterHeroes: LetterHero[] = [
     attackImage: 'omega-attack.webp',
   },
 ];
+
+export const letterBattleRounds: BattleRound[] = letterHeroes.map((hero) => ({
+  target: hero.id,
+  sound: hero.sound,
+  prompt: `Ποια Φωνούλα κάνει ${hero.sound};`,
+}));
+
+export function createLetterBattle(): BattleState {
+  return { ...createBattle(), smudges: letterBattleRounds.length };
+}
 
 export function heroById(id: LetterId): LetterHero {
   const hero = letterHeroes.find((item) => item.id === id);

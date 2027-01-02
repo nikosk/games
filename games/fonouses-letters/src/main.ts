@@ -2,17 +2,25 @@ import './style.css';
 import {
   attack,
   chooseCreature,
-  createBattle,
   currentRound,
   finishAttack,
   finishEnemyTurn,
   isBattleComplete,
   shouldShowHint,
-  smudgeGoal,
   type BattleState,
   type LetterId,
 } from '../../fonouses/src/battle';
-import { gramatouliaName, gramatouliaPrompt, heroById, letterHeroes, type LetterHero } from './letters';
+import {
+  createLetterBattle,
+  gramatouliaName,
+  gramatouliaPrompt,
+  heroById,
+  letterBattleRounds,
+  letterHeroes,
+  type LetterHero,
+} from './letters';
+
+const smudgeGoal = letterBattleRounds.length;
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const nanoAsset = (file: string): string => `${import.meta.env.BASE_URL}nano/${file}`;
@@ -161,13 +169,13 @@ function startBattle(): void {
   stop();
   stopBattleMusic();
   selectorLetter = 'alpha';
-  battle = createBattle();
+  battle = createLetterBattle();
   renderBattle();
   startBattleMusic();
 }
 
 function battlePrompt(state: BattleState): string {
-  const round = currentRound(state);
+  const round = currentRound(state, letterBattleRounds);
   const roundPrompt = round ? gramatouliaPrompt(round.prompt) : 'Πάμε!';
   if (state.phase === 'choose') return roundPrompt;
   if (state.phase === 'aim' && state.selected) return `Σύρε το γραμματούλι ${heroById(state.selected).pair} στην πινακίδα!`;
@@ -183,7 +191,7 @@ function renderBattle(announce = true): void {
     renderCompletion();
     return;
   }
-  const round = currentRound(battle);
+  const round = currentRound(battle, letterBattleRounds);
   if (!round) {
     renderCompletion();
     return;
@@ -204,15 +212,24 @@ function renderBattle(announce = true): void {
     : `<div class="sign ${state.phase === 'attack' ? 'hit' : ''}">${signContent}</div>`;
   const player = state.phase === 'attack' && selected
     ? `<div class="attack-hero attacking">${heroMarkup(selected, 'attack')}</div>`
-    : state.phase === 'enemy'
-      ? `<div class="hero-pair dodging">${letterHeroes.map((hero) => `<div class="player-hero">${heroMarkup(hero)}</div>`).join('')}</div>`
+    : state.phase === 'enemy' && selected
+      ? `<div class="hero-pair dodging"><div class="player-hero">${heroMarkup(selected)}</div></div>`
       : '';
   const controls = state.phase === 'choose'
     ? `<section class="letter-selector" aria-label="Διάλεξε το γράμμα. Σύρε αριστερά ή δεξιά">
-        <button class="selector-letter ${selector.id}" data-selector-letter type="button" aria-label="${selector.pair}, ${selector.name}. Σύρε για αλλαγή. Πάτησε για να διαλέξεις.">
-          <span class="gramatoulion ${selector.id}" aria-hidden="true"><img class="gramatoulion-sprite" src="${nanoAsset(selector.idleImage)}" alt="" width="768" height="768" draggable="false" /></span>
-          <span class="selector-copy"><strong>${selector.pair}</strong><span>${selector.sound}</span></span>
-        </button>
+        <div class="carousel-window" data-carousel-window>
+          <div class="carousel-track no-transition" data-carousel-track>
+            ${letterHeroes.map((hero) => {
+              const isSelected = hero.id === selectorLetter;
+              return `<button class="carousel-slide ${hero.id}${isSelected ? ' selected' : ''}" type="button"
+                data-carousel-slide="${hero.id}" ${isSelected ? 'data-selector-letter' : ''}
+                aria-pressed="${isSelected}" aria-label="${hero.pair}, ${hero.name}. ${isSelected ? 'Πάτησε για να διαλέξεις.' : 'Πάτησε για να το φέρεις στο κέντρο.'}">
+                <span class="gramatoulion ${hero.id}" aria-hidden="true"><img class="gramatoulion-sprite" src="${nanoAsset(hero.idleImage)}" alt="" width="768" height="768" draggable="false" /></span>
+                <span class="selector-copy"><strong>${hero.pair}</strong><span>${hero.sound}</span></span>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
       </section>`
     : '';
 
@@ -245,9 +262,38 @@ function renderBattle(announce = true): void {
   if (state.phase === 'choose') {
     app.querySelector<HTMLButtonElement>('[data-listen]')!.addEventListener('click', () => say(prompt));
     app.querySelector<HTMLButtonElement>('[data-submit-letter]')!.addEventListener('click', submitSelector);
-    setupSelectorSwipe();
+    setupCarousel();
   }
   if (announce) say(prompt);
+}
+
+function positionCarousel(dragX = 0): void {
+  const viewport = app.querySelector<HTMLElement>('[data-carousel-window]');
+  const track = app.querySelector<HTMLElement>('[data-carousel-track]');
+  if (!viewport || !track) return;
+  const width = viewport.clientWidth;
+  const slideWidth = Math.min(width * 0.42, 260);
+  const index = Math.max(0, letterHeroes.findIndex((hero) => hero.id === selectorLetter));
+  track.style.setProperty('--slide-width', `${slideWidth}px`);
+  track.style.transform = `translateX(${width / 2 - slideWidth / 2 - index * slideWidth + dragX}px)`;
+}
+
+function selectSelector(id: LetterId): void {
+  if (!battle || battle.phase !== 'choose' || id === selectorLetter) return;
+  const nextHero = heroById(id);
+  selectorLetter = id;
+  app.querySelectorAll<HTMLButtonElement>('[data-carousel-slide]').forEach((button) => {
+    const selected = button.dataset.carouselSlide === id;
+    const hero = heroById(button.dataset.carouselSlide as LetterId);
+    button.classList.toggle('selected', selected);
+    button.classList.remove('wrong', 'hint');
+    button.setAttribute('aria-pressed', String(selected));
+    button.setAttribute('aria-label', `${hero.pair}, ${hero.name}. ${selected ? 'Πάτησε για να διαλέξεις.' : 'Πάτησε για να το φέρεις στο κέντρο.'}`);
+    if (selected) button.setAttribute('data-selector-letter', '');
+    else button.removeAttribute('data-selector-letter');
+  });
+  app.querySelector('[data-submit-letter]')?.setAttribute('aria-label', `Διάλεξε ${nextHero.pair}`);
+  positionCarousel();
 }
 
 function cycleSelector(direction: number): void {
@@ -256,16 +302,16 @@ function cycleSelector(direction: number): void {
   const next = (current + direction + letterHeroes.length) % letterHeroes.length;
   const nextHero = letterHeroes[next];
   if (!nextHero) return;
-  selectorLetter = nextHero.id;
-  renderBattle(false);
+  selectSelector(nextHero.id);
+  app.querySelector<HTMLButtonElement>('.carousel-slide.selected')?.focus({ preventScroll: true });
 }
 
 function submitSelector(): void {
   if (!battle || battle.phase !== 'choose') return;
-  const round = currentRound(battle);
+  const round = currentRound(battle, letterBattleRounds);
   if (!round) return;
   const id = selectorLetter;
-  const next = chooseCreature(battle, id);
+  const next = chooseCreature(battle, id, letterBattleRounds);
 
   if (next.phase === 'aim') {
     battle = attack(next);
@@ -282,8 +328,7 @@ function submitSelector(): void {
       say('Ο Μουτζούρης απαντά!');
       later(() => {
         if (!battle) return;
-        battle = finishEnemyTurn(battle);
-        selectorLetter = 'alpha';
+        battle = finishEnemyTurn(battle, letterBattleRounds);
         renderBattle();
       }, 1100);
     }, 900);
@@ -295,64 +340,81 @@ function submitSelector(): void {
   renderBattle(false);
   const message = `Πάμε πάλι. ${round.sound}.`;
   setFeedback(message);
-  if (selectorLetter === id) app.querySelector('.selector-letter')?.classList.add('wrong');
+  if (selectorLetter === id) app.querySelector('.carousel-slide.selected')?.classList.add('wrong');
   app.querySelector('.enemy-image')?.classList.add('giggle');
-  if (shouldShowHint(next.mistakes)) app.querySelector('.selector-letter')?.classList.add('hint');
+  if (shouldShowHint(next.mistakes)) app.querySelector('.carousel-slide.selected')?.classList.add('hint');
   say(message);
 }
 
-function setupSelectorSwipe(): void {
-  const token = app.querySelector<HTMLButtonElement>('[data-selector-letter]');
-  if (!token) return;
+function setupCarousel(): void {
+  const viewport = app.querySelector<HTMLElement>('[data-carousel-window]');
+  const track = app.querySelector<HTMLElement>('[data-carousel-track]');
+  if (!viewport || !track) return;
+  positionCarousel();
+  requestAnimationFrame(() => track.classList.remove('no-transition'));
   let startX = 0;
   let startY = 0;
   let tracking = false;
   let swiped = false;
 
-  token.addEventListener('pointerdown', (event) => {
-    if (!battle || battle.phase !== 'choose') return;
+  viewport.addEventListener('pointerdown', (event) => {
+    if (!battle || battle.phase !== 'choose' || (event.pointerType === 'mouse' && event.button !== 0)) return;
     tracking = true;
     swiped = false;
     startX = event.clientX;
     startY = event.clientY;
-    token.setPointerCapture(event.pointerId);
   });
-  token.addEventListener('pointermove', (event) => {
+  viewport.addEventListener('pointermove', (event) => {
     if (!tracking) return;
     const x = event.clientX - startX;
     const y = event.clientY - startY;
     if (Math.abs(x) > 10 && Math.abs(x) > Math.abs(y)) {
-      swiped = true;
-      token.style.transform = `translateX(${x * 0.18}px)`;
+      if (!swiped) {
+        swiped = true;
+        viewport.setPointerCapture(event.pointerId);
+        track.classList.add('dragging');
+      }
+      positionCarousel(x);
       event.preventDefault();
     }
   });
-  token.addEventListener('pointerup', (event) => {
+  viewport.addEventListener('pointerup', (event) => {
     if (!tracking) return;
     tracking = false;
-    token.style.transform = '';
+    track.classList.remove('dragging');
     const x = event.clientX - startX;
     const y = event.clientY - startY;
     if (swiped && Math.abs(x) > 45 && Math.abs(x) > Math.abs(y)) {
       cycleSelector(x < 0 ? 1 : -1);
+    } else {
+      positionCarousel();
     }
+    if (swiped) window.setTimeout(() => { swiped = false; }, 0);
   });
-  token.addEventListener('pointercancel', () => {
+  viewport.addEventListener('pointercancel', () => {
     tracking = false;
     swiped = false;
-    token.style.transform = '';
+    track.classList.remove('dragging');
+    positionCarousel();
   });
-  token.addEventListener('keydown', (event) => {
+  viewport.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
     cycleSelector(event.key === 'ArrowLeft' ? -1 : 1);
   });
-  token.addEventListener('click', (event) => {
+  viewport.addEventListener('click', (event) => {
     if (swiped) {
       event.preventDefault();
+      swiped = false;
       return;
     }
-    submitSelector();
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest<HTMLButtonElement>('[data-carousel-slide]');
+    if (!button || !viewport.contains(button)) return;
+    const id = button.dataset.carouselSlide as LetterId;
+    if (id === selectorLetter) submitSelector();
+    else selectSelector(id);
   });
 }
 
@@ -379,6 +441,7 @@ function renderCompletion(): void {
   say('Μπράβο! Τα Γραμματούλια νίκησαν!');
 }
 
+window.addEventListener('resize', () => positionCarousel());
 window.addEventListener('pagehide', () => {
   stop();
   stopBattleMusic();
