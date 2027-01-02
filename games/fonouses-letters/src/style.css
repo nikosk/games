@@ -299,23 +299,9 @@ button.sign { cursor: pointer; touch-action: manipulation; }
 .player-hero:first-child { transform: rotate(-3deg); }
 .player-hero:last-child { transform: rotate(3deg); }
 .hero-pair.dodging { animation: dodge 700ms ease; }
-.attack-hero {
-  position: relative;
-  z-index: 5;
-  padding: 14px 18px;
-  border: 4px solid #fff8e7;
-  border-radius: 26px;
-  background: rgb(255 248 231 / 84%);
-  box-shadow: 0 7px 0 #29465b33;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  pointer-events: auto;
-  transition: transform 180ms ease;
-}
+.attack-hero { position: relative; z-index: 5; pointer-events: none; }
 .attack-hero .gramatoulion { --sprite-size: clamp(5rem, 10vw, 8rem); }
-.attack-hero.dragging { z-index: 10; cursor: grabbing; transition: none; box-shadow: 0 12px 0 #29465b22; }
-.attack-hero.attacking { pointer-events: none; animation: attack-dash 850ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+.attack-hero.attacking { animation: attack-dash 850ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
 .effect-sprite {
   position: absolute;
   display: block;
@@ -345,31 +331,70 @@ button.sign { cursor: pointer; touch-action: manipulation; }
   animation: ink-throw 1s ease-in forwards;
 }
 
-.battle-controls { flex: none; height: clamp(150px, 23vh, 205px); min-height: 0; }
-.answers { height: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.answer-card {
+.battle-controls { flex: none; height: clamp(160px, 24vh, 210px); min-height: 0; }
+.letter-selector {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 300px) 64px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 14px;
+}
+.selector-arrow {
+  width: 60px;
+  height: 60px;
+  padding: 0 0 4px;
+  border: 2px solid #d8cbaf;
+  border-radius: 50%;
+  color: #29465b;
+  background: rgb(255 248 231 / 88%);
+  box-shadow: 0 3px 0 #d8cbaf;
+  font-size: 2.5rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.selector-arrow.previous { grid-column: 1; grid-row: 1; }
+.selector-arrow.next { grid-column: 3; grid-row: 1; }
+.selector-letter {
   --hero-color: #d99a2b;
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
-  padding: 10px 20px;
+  height: 100%;
+  padding: 8px 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 22px;
+  gap: 14px;
   border: 4px solid rgb(255 255 255 / 70%);
   border-radius: 26px;
   color: #29465b;
-  background: rgb(255 248 231 / 86%);
+  background: rgb(255 248 231 / 88%);
   box-shadow: 0 6px 0 #d8cbaf;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-y;
+  user-select: none;
   transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
 }
-.answer-card.omega { --hero-color: #3e7cb1; }
-.answer-card .gramatoulion { --sprite-size: clamp(4rem, 8vw, 6.5rem); }
-.answer-card:hover { background: #fff8e7; transform: translateY(-2px); }
-.answer-sound { min-width: 2.2em; font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 850; text-align: center; }
-.answer-card.hint { border-color: #f6c85f; animation: hint-pulse 800ms ease-in-out infinite; }
-.answer-card.wrong { animation: gentle-shake 350ms ease; }
+.selector-letter.omega { --hero-color: #3e7cb1; }
+.selector-letter .gramatoulion { --sprite-size: clamp(4.5rem, 12vh, 7rem); }
+.selector-copy { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.selector-copy strong { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1; }
+.selector-copy span { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 850; }
+.selector-help {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+  color: #29465b;
+  font-size: clamp(0.9rem, 1.8vw, 1.1rem);
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 1px 0 #fff8e7, 0 0 8px #fff8e7;
+}
+.selector-letter.hint { border-color: #f6c85f; animation: hint-pulse 800ms ease-in-out infinite; }
+.selector-letter.wrong { animation: gentle-shake 350ms ease; }
 .action-panel {
   height: 100%;
   padding: 18px;
@@ -386,6 +411,81 @@ button.sign { cursor: pointer; touch-action: manipulation; }
 }
 .action-panel strong { font-size: clamp(1.35rem, 3vw, 2.1rem); }
 .action-panel span { color: #dce8f2; font-size: clamp(1rem, 2vw, 1.25rem); }
+
+#app.battle-active {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  min-height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+}
+#app.battle-active .battle-header {
+  position: absolute;
+  z-index: 20;
+  top: 0;
+  right: 0;
+  left: 0;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+#app.battle-active .battle-header button,
+#app.battle-active .smudge-meter { pointer-events: auto; }
+#app.battle-active .battle-header h1 { text-shadow: 0 2px 0 #fff8e7, 0 0 12px #fff8e7; }
+#app.battle-active .battle-screen { position: absolute; inset: 0; display: block; }
+#app.battle-active .arena {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+#app.battle-active .prompt-banner { top: 86px; }
+#app.battle-active .listen-button { top: 86px; left: 14px; }
+#app.battle-active .music-button { top: 86px; right: 14px; left: auto; }
+#app.battle-active .battle-controls {
+  position: absolute;
+  z-index: 15;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: clamp(160px, 24vh, 210px);
+  padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+#app.battle-active .battle-controls button { pointer-events: auto; }
+#app.battle-active .action-panel {
+  height: auto;
+  min-height: 100px;
+  padding: 16px;
+  border-radius: 0;
+  color: #29465b;
+  background: transparent;
+  box-shadow: none;
+  text-shadow: 0 2px 0 #fff8e7, 0 0 10px #fff8e7;
+}
+#app.battle-active .action-panel span { color: #29465b; }
+#app.battle-active .player-zone { bottom: 24%; }
+#app.battle-active > .feedback { display: none; }
+#app.battle-active > .feedback.visible {
+  position: absolute;
+  z-index: 25;
+  bottom: clamp(170px, 25vh, 220px);
+  left: 50%;
+  display: block;
+  max-width: 90%;
+  margin: 0;
+  padding: 6px 12px;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  background: rgb(255 248 231 / 90%);
+  font-size: clamp(0.95rem, 2vw, 1.15rem);
+  text-align: center;
+  pointer-events: none;
+}
 
 .completion { position: relative; isolation: isolate; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .completion-spark { position: absolute; z-index: -1; top: 5%; right: 12%; width: min(240px, 35vw); opacity: 0.75; pointer-events: none; animation: spark-float 1.4s ease-in-out infinite alternate; }
@@ -435,25 +535,29 @@ button.sign { cursor: pointer; touch-action: manipulation; }
   .battle-header .back-button { min-height: 44px; padding: 8px 10px; font-size: 0.85rem; }
   .smudge-meter { padding: 6px 8px; }
   .smudge-meter span { font-size: 1.1rem; }
-  .arena { min-height: 260px; border-radius: 22px; }
-  .prompt-banner { top: 58px; max-width: 88%; padding: 7px 10px; font-size: 0.95rem; }
-  .listen-button { top: 8px; left: 8px; min-height: 38px; padding: 6px 10px; }
-  .music-button { right: 8px; left: auto; min-width: 44px; }
+  #app.battle-active .battle-header { padding-top: max(6px, env(safe-area-inset-top)); }
+  #app.battle-active .arena { min-height: 0; border-radius: 0; }
+  #app.battle-active .prompt-banner { top: 126px; max-width: 88%; padding: 7px 10px; font-size: 0.95rem; }
+  #app.battle-active .listen-button { top: 74px; left: 8px; min-height: 38px; padding: 6px 10px; }
+  #app.battle-active .music-button { top: 74px; right: 8px; left: auto; min-width: 44px; }
   .enemy-zone { top: 25%; right: 1%; width: 46%; }
   .enemy-image { max-height: 110px; }
   .sign { min-height: 78px; border-width: 5px; }
   .sign-letter { font-size: 3rem; }
-  .player-zone { left: 1%; bottom: 8%; width: 45%; }
+  .player-zone { left: 1%; width: 45%; }
   .hero-pair { gap: 8px; }
   .player-hero .gramatoulion { --sprite-size: clamp(3.8rem, 15vw, 6rem); }
-  .attack-hero { padding: 10px; }
   .attack-hero .gramatoulion { --sprite-size: clamp(4.5rem, 17vw, 7rem); }
-  .battle-controls { height: 160px; }
-  .answers { gap: 8px; }
-  .answer-card { flex-direction: column; gap: 4px; padding: 6px; border-radius: 20px; }
-  .answer-card .gramatoulion { --sprite-size: clamp(3.8rem, 15vw, 6rem); }
-  .answer-sound { font-size: 1.25rem; }
-  .action-panel { padding: 10px; border-radius: 20px; }
+  #app.battle-active .battle-controls { height: 170px; padding-right: 8px; padding-left: 8px; }
+  .letter-selector { width: 100%; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 6px 8px; }
+  .selector-arrow { width: 48px; height: 48px; font-size: 2rem; }
+  .selector-letter { padding: 6px 10px; gap: 8px; border-radius: 20px; }
+  .selector-letter .gramatoulion { --sprite-size: clamp(4rem, 11vh, 6rem); }
+  .selector-copy strong { font-size: 1.6rem; }
+  .selector-copy span { font-size: 1.25rem; }
+  .selector-help { font-size: 0.85rem; }
+  #app.battle-active > .feedback.visible { bottom: 180px; }
+  .action-panel { padding: 10px; }
   .completion-heroes { gap: 18px; }
   .completion-heroes .gramatoulion { --sprite-size: clamp(5rem, 22vw, 8rem); }
 }
@@ -467,7 +571,13 @@ button.sign { cursor: pointer; touch-action: manipulation; }
   .start-button { margin-top: 12px; }
   .feedback { margin-top: 6px; min-height: 22px; }
   .arena { min-height: 220px; }
-  .battle-controls { height: 130px; }
+  #app.battle-active .arena { min-height: 0; }
+  #app.battle-active .battle-controls { height: 140px; }
+  #app.battle-active .prompt-banner { top: 78px; }
+  #app.battle-active .listen-button,
+  #app.battle-active .music-button { top: 76px; }
+  #app.battle-active .selector-letter .gramatoulion { --sprite-size: clamp(3.5rem, 10vh, 5rem); }
+  #app.battle-active .selector-help { display: none; }
   .enemy-zone { top: 22%; }
   .enemy-image { max-height: 95px; }
   .sign { min-height: 72px; }
@@ -477,7 +587,7 @@ button.sign { cursor: pointer; touch-action: manipulation; }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-card,
-  .answer-card,
+  .selector-letter,
   .attack-hero,
   .smudge,
   .smudge-meter span { transition: none; }
@@ -486,7 +596,7 @@ button.sign { cursor: pointer; touch-action: manipulation; }
   .completion-heroes .gramatoulion,
   .enemy-image,
   .attack-target,
-  .answer-card,
+  .selector-letter,
   .hero-pair,
   .effect-sprite,
   .completion-spark { animation: none; }

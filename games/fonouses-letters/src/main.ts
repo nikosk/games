@@ -24,6 +24,7 @@ const sparkImage = nanoAsset('spark.webp');
 const impactImage = nanoAsset('impact.webp');
 app.style.setProperty('--nano-background', `url("${arenaImage}")`);
 let battle: BattleState | undefined;
+let selectorLetter: LetterId = 'alpha';
 let battleMusic: HTMLAudioElement | undefined;
 let musicEnabled = true;
 let timers: number[] = [];
@@ -102,7 +103,10 @@ function say(text: string): boolean {
 
 function setFeedback(text: string): void {
   const element = app.querySelector<HTMLElement>('.feedback');
-  if (element) element.textContent = text;
+  if (element) {
+    element.textContent = text;
+    element.classList.add('visible');
+  }
 }
 
 function heroMarkup(hero: LetterHero, pose: 'idle' | 'attack' = 'idle'): string {
@@ -116,6 +120,7 @@ function heroMarkup(hero: LetterHero, pose: 'idle' | 'attack' = 'idle'): string 
 function showLetters(): void {
   stop();
   stopBattleMusic();
+  app.classList.remove('battle-active');
   battle = undefined;
   app.innerHTML = `
     <header class="home-header">
@@ -155,6 +160,7 @@ function showLetters(): void {
 function startBattle(): void {
   stop();
   stopBattleMusic();
+  selectorLetter = 'alpha';
   battle = createBattle();
   renderBattle();
   startBattleMusic();
@@ -183,30 +189,35 @@ function renderBattle(announce = true): void {
     return;
   }
 
+  app.classList.add('battle-active');
   const state = battle;
   const selected = state.selected ? heroById(state.selected) : null;
+  const selector = heroById(selectorLetter);
   const prompt = battlePrompt(state);
   const signLetter = state.phase === 'attack' && selected ? selected.pair : '?';
   const signContent = `
     <span class="sign-letter" aria-hidden="true">${signLetter}</span>
     <img class="smudge ${state.phase === 'attack' ? 'cleared' : ''}" src="${inkImage}" alt="" width="512" height="512" draggable="false" />
   `;
-  const sign = state.phase === 'aim'
-    ? `<button class="sign attack-target" type="button" aria-label="Πινακίδα στόχος. Πάτησε για επίθεση.">${signContent}</button>`
+  const sign = state.phase === 'choose'
+    ? `<button class="sign attack-target" data-submit-letter type="button" aria-label="Διάλεξε ${selector.pair}">${signContent}</button>`
     : `<div class="sign ${state.phase === 'attack' ? 'hit' : ''}">${signContent}</div>`;
-  const player = selected && (state.phase === 'aim' || state.phase === 'attack')
-    ? state.phase === 'aim'
-      ? `<button class="attack-hero" type="button" aria-label="Σύρε το γραμματούλι ${selected.pair} στην πινακίδα">${heroMarkup(selected)}</button>`
-      : `<div class="attack-hero attacking">${heroMarkup(selected, 'attack')}</div>`
-    : `<div class="hero-pair ${state.phase === 'enemy' ? 'dodging' : ''}">${letterHeroes.map((hero) => `<div class="player-hero">${heroMarkup(hero)}</div>`).join('')}</div>`;
+  const player = state.phase === 'attack' && selected
+    ? `<div class="attack-hero attacking">${heroMarkup(selected, 'attack')}</div>`
+    : state.phase === 'enemy'
+      ? `<div class="hero-pair dodging">${letterHeroes.map((hero) => `<div class="player-hero">${heroMarkup(hero)}</div>`).join('')}</div>`
+      : '';
   const controls = state.phase === 'choose'
-    ? `<section class="answers" aria-label="Διάλεξε το γράμμα">${letterHeroes.map((hero) => `
-        <button class="answer-card ${hero.id}" type="button" data-letter="${hero.id}" aria-label="${hero.pair}, ${hero.name}">
-          ${heroMarkup(hero)}
-          <span class="answer-sound">${hero.sound}</span>
+    ? `<section class="letter-selector" aria-label="Διάλεξε το γράμμα">
+        <button class="selector-arrow previous" data-selector-previous type="button" aria-label="Προηγούμενο γράμμα">‹</button>
+        <button class="selector-letter ${selector.id}" data-selector-letter type="button" aria-label="${selector.pair}, ${selector.name}. Πάτησε για να διαλέξεις.">
+          <span class="gramatoulion ${selector.id}" aria-hidden="true"><img class="gramatoulion-sprite" src="${nanoAsset(selector.idleImage)}" alt="" width="768" height="768" draggable="false" /></span>
+          <span class="selector-copy"><strong>${selector.pair}</strong><span>${selector.sound}</span></span>
         </button>
-      `).join('')}</section>`
-    : `<div class="action-panel"><strong>${prompt}</strong><span>${state.phase === 'aim' ? 'Ή πάτησε την πινακίδα.' : state.phase === 'attack' ? 'Η φωνή του γράμματος καθαρίζει το σημάδι.' : 'Ετοιμάσου για το επόμενο γράμμα.'}</span></div>`;
+        <button class="selector-arrow next" data-selector-next type="button" aria-label="Επόμενο γράμμα">›</button>
+        <p class="selector-help">Σύρε αριστερά ή δεξιά. Μετά πάτα το γράμμα ή την πινακίδα.</p>
+      </section>`
+    : `<div class="action-panel"><strong>${prompt}</strong><span>${state.phase === 'attack' ? 'Η φωνή του γράμματος καθαρίζει το σημάδι.' : 'Ετοιμάσου για το επόμενο γράμμα.'}</span></div>`;
 
   const enemyImage = state.phase === 'enemy' ? enemyAttackImage : enemyIdleImage;
   app.innerHTML = `
@@ -226,7 +237,7 @@ function renderBattle(announce = true): void {
           <img class="enemy-image ${state.phase === 'enemy' ? 'throwing' : state.phase === 'attack' ? 'hit' : ''}" src="${enemyImage}" alt="Ο Μουτζούρης" width="768" height="768" draggable="false" />
           ${sign}
         </div>
-        <div class="player-zone">${player}</div>
+        ${player ? `<div class="player-zone">${player}</div>` : ''}
         ${state.phase === 'attack' ? `<img class="effect-sprite impact-effect" src="${impactImage}" alt="" width="512" height="512" draggable="false" /><img class="effect-sprite spark-effect" src="${sparkImage}" alt="" width="512" height="512" draggable="false" />` : ''}
         ${state.phase === 'enemy' ? `<img class="effect-sprite ink-effect" src="${inkImage}" alt="" width="512" height="512" draggable="false" />` : ''}
       </div>
@@ -239,111 +250,120 @@ function renderBattle(announce = true): void {
   app.querySelector<HTMLButtonElement>('[data-listen]')!.addEventListener('click', () => say(prompt));
   app.querySelector<HTMLButtonElement>('[data-music-toggle]')!.addEventListener('click', toggleBattleMusic);
   updateMusicButton();
-  app.querySelectorAll<HTMLButtonElement>('.answer-card').forEach((button) => {
-    button.addEventListener('click', () => handleAnswer(button.dataset.letter as LetterId));
-  });
-  if (state.phase === 'aim') setupAttackDrag();
+  if (state.phase === 'choose') {
+    app.querySelector<HTMLButtonElement>('[data-selector-previous]')!.addEventListener('click', () => cycleSelector(-1));
+    app.querySelector<HTMLButtonElement>('[data-selector-next]')!.addEventListener('click', () => cycleSelector(1));
+    app.querySelector<HTMLButtonElement>('[data-submit-letter]')!.addEventListener('click', submitSelector);
+    setupSelectorSwipe();
+  }
   if (announce) say(prompt);
 }
 
-function handleAnswer(id: LetterId): void {
+function cycleSelector(direction: number): void {
+  if (!battle || battle.phase !== 'choose') return;
+  const current = letterHeroes.findIndex((hero) => hero.id === selectorLetter);
+  const next = (current + direction + letterHeroes.length) % letterHeroes.length;
+  const nextHero = letterHeroes[next];
+  if (!nextHero) return;
+  selectorLetter = nextHero.id;
+  renderBattle(false);
+}
+
+function submitSelector(): void {
   if (!battle || battle.phase !== 'choose') return;
   const round = currentRound(battle);
   if (!round) return;
+  const id = selectorLetter;
   const next = chooseCreature(battle, id);
-  const correct = next.phase === 'aim';
-  battle = next;
-  renderBattle(false);
-  if (correct) {
-    say(`Σύρε το γραμματούλι ${heroById(id).pair} στην πινακίδα!`);
+
+  if (next.phase === 'aim') {
+    battle = attack(next);
+    renderBattle(false);
+    say('Μπράβο! Το γράμμα καθαρίζει τη μουντζούρα!');
+    later(() => {
+      if (!battle) return;
+      battle = finishAttack(battle);
+      if (isBattleComplete(battle)) {
+        renderBattle();
+        return;
+      }
+      renderBattle(false);
+      say('Ο Μουτζούρης απαντά!');
+      later(() => {
+        if (!battle) return;
+        battle = finishEnemyTurn(battle);
+        selectorLetter = 'alpha';
+        renderBattle();
+      }, 1100);
+    }, 900);
     return;
   }
 
+  battle = next;
+  if (shouldShowHint(next.mistakes)) selectorLetter = round.target;
+  renderBattle(false);
   const message = `Πάμε πάλι. ${round.sound}.`;
   setFeedback(message);
-  app.querySelector(`.answer-card[data-letter="${id}"]`)?.classList.add('wrong');
+  if (selectorLetter === id) app.querySelector('.selector-letter')?.classList.add('wrong');
   app.querySelector('.enemy-image')?.classList.add('giggle');
-  if (shouldShowHint(next.mistakes)) {
-    app.querySelector(`.answer-card[data-letter="${round.target}"]`)?.classList.add('hint');
-  }
+  if (shouldShowHint(next.mistakes)) app.querySelector('.selector-letter')?.classList.add('hint');
   say(message);
 }
 
-function performAttack(): void {
-  if (!battle || battle.phase !== 'aim') return;
-  battle = attack(battle);
-  renderBattle(false);
-  say('Μπράβο! Το γράμμα καθαρίζει τη μουντζούρα!');
-  later(() => {
-    if (!battle) return;
-    battle = finishAttack(battle);
-    if (isBattleComplete(battle)) {
-      renderBattle();
-      return;
-    }
-    renderBattle(false);
-    say('Ο Μουτζούρης απαντά!');
-    later(() => {
-      if (!battle) return;
-      battle = finishEnemyTurn(battle);
-      renderBattle();
-    }, 1100);
-  }, 900);
-}
-
-function setupAttackDrag(): void {
-  const token = app.querySelector<HTMLButtonElement>('.attack-hero');
-  const target = app.querySelector<HTMLButtonElement>('.attack-target');
-  if (!token || !target || !battle || battle.phase !== 'aim') return;
+function setupSelectorSwipe(): void {
+  const token = app.querySelector<HTMLButtonElement>('[data-selector-letter]');
+  if (!token) return;
   let startX = 0;
   let startY = 0;
-  let dragging = false;
+  let tracking = false;
+  let swiped = false;
 
   token.addEventListener('pointerdown', (event) => {
-    if (!battle || battle.phase !== 'aim') return;
-    dragging = true;
+    if (!battle || battle.phase !== 'choose') return;
+    tracking = true;
+    swiped = false;
     startX = event.clientX;
     startY = event.clientY;
     token.setPointerCapture(event.pointerId);
-    token.classList.add('dragging');
-    event.preventDefault();
   });
   token.addEventListener('pointermove', (event) => {
-    if (!dragging) return;
+    if (!tracking) return;
     const x = event.clientX - startX;
     const y = event.clientY - startY;
-    token.style.transform = `translate(${x}px, ${y}px) scale(1.08)`;
-    event.preventDefault();
+    if (Math.abs(x) > 10 && Math.abs(x) > Math.abs(y)) {
+      swiped = true;
+      token.style.transform = `translateX(${x * 0.18}px)`;
+      event.preventDefault();
+    }
   });
   token.addEventListener('pointerup', (event) => {
-    if (!dragging) return;
-    dragging = false;
-    token.classList.remove('dragging');
+    if (!tracking) return;
+    tracking = false;
     token.style.transform = '';
-    const rect = target.getBoundingClientRect();
-    const margin = 42;
-    const hit = event.clientX >= rect.left - margin
-      && event.clientX <= rect.right + margin
-      && event.clientY >= rect.top - margin
-      && event.clientY <= rect.bottom + margin;
-    if (hit) {
-      performAttack();
-      return;
+    const x = event.clientX - startX;
+    const y = event.clientY - startY;
+    if (swiped && Math.abs(x) > 45 && Math.abs(x) > Math.abs(y)) {
+      cycleSelector(x < 0 ? 1 : -1);
     }
-    setFeedback('Πιο κοντά! Σύρε το γράμμα επάνω στην πινακίδα.');
-    say('Πιο κοντά! Σύρε το γράμμα επάνω στην πινακίδα.');
   });
   token.addEventListener('pointercancel', () => {
-    dragging = false;
-    token.classList.remove('dragging');
+    tracking = false;
+    swiped = false;
     token.style.transform = '';
   });
-  target.addEventListener('click', performAttack);
+  token.addEventListener('click', (event) => {
+    if (swiped) {
+      event.preventDefault();
+      return;
+    }
+    submitSelector();
+  });
 }
 
 function renderCompletion(): void {
   stop();
   stopBattleMusic();
+  app.classList.remove('battle-active');
   app.innerHTML = `
     <header class="home-header"><h1>Μπράβο!</h1><p>Τα Γραμματούλια νίκησαν!</p></header>
     <section class="completion">
