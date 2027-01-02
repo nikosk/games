@@ -224,6 +224,7 @@ h1 { margin-bottom: 0; font-size: clamp(2.2rem, 4vw, 3.6rem); line-height: 1; }
   text-align: center;
 }
 .listen-button { position: absolute; z-index: 6; top: 14px; left: 14px; min-height: 44px; padding: 8px 14px; font-size: 0.95rem; }
+.music-button { right: 14px; left: auto; min-width: 52px; padding: 8px 12px; }
 .enemy-zone {
   position: absolute;
   z-index: 2;
@@ -437,6 +438,7 @@ button.sign { cursor: pointer; touch-action: manipulation; }
   .arena { min-height: 260px; border-radius: 22px; }
   .prompt-banner { top: 58px; max-width: 88%; padding: 7px 10px; font-size: 0.95rem; }
   .listen-button { top: 8px; left: 8px; min-height: 38px; padding: 6px 10px; }
+  .music-button { right: 8px; left: auto; min-width: 44px; }
   .enemy-zone { top: 25%; right: 1%; width: 46%; }
   .enemy-image { max-height: 110px; }
   .sign { min-height: 78px; border-width: 5px; }

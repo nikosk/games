@@ -24,6 +24,8 @@ const sparkImage = nanoAsset('spark.webp');
 const impactImage = nanoAsset('impact.webp');
 app.style.setProperty('--nano-background', `url("${arenaImage}")`);
 let battle: BattleState | undefined;
+let battleMusic: HTMLAudioElement | undefined;
+let musicEnabled = true;
 let timers: number[] = [];
 
 function stop(): void {
@@ -38,6 +40,49 @@ function later(callback: () => void, delay: number): void {
     callback();
   }, delay);
   timers.push(timer);
+}
+
+function updateMusicButton(): void {
+  const button = app.querySelector<HTMLButtonElement>('[data-music-toggle]');
+  if (!button) return;
+  const label = musicEnabled ? 'Σίγαση μουσικής' : 'Ενεργοποίηση μουσικής';
+  button.textContent = musicEnabled ? '🎵' : '🔇';
+  button.setAttribute('aria-label', label);
+  button.setAttribute('title', label);
+  button.setAttribute('aria-pressed', String(musicEnabled));
+}
+
+function stopBattleMusic(): void {
+  if (!battleMusic) return;
+  battleMusic.pause();
+  if (battleMusic.readyState > 0) battleMusic.currentTime = 0;
+}
+
+function startBattleMusic(): void {
+  if (!musicEnabled) return;
+  if (!battleMusic) {
+    battleMusic = document.createElement('audio');
+    battleMusic.src = `${import.meta.env.BASE_URL}audio/battle-tune.wav`;
+    battleMusic.loop = true;
+    battleMusic.volume = 0.38;
+    battleMusic.preload = 'auto';
+    battleMusic.hidden = true;
+    battleMusic.dataset.battleMusic = '';
+    document.body.append(battleMusic);
+  }
+  const audio = battleMusic;
+  void audio.play().catch((error: unknown) => {
+    if (error instanceof DOMException && error.name === 'AbortError') return;
+    musicEnabled = false;
+    updateMusicButton();
+  });
+}
+
+function toggleBattleMusic(): void {
+  musicEnabled = !musicEnabled;
+  if (musicEnabled) startBattleMusic();
+  else battleMusic?.pause();
+  updateMusicButton();
 }
 
 function say(text: string): boolean {
@@ -70,6 +115,7 @@ function heroMarkup(hero: LetterHero, pose: 'idle' | 'attack' = 'idle'): string 
 
 function showLetters(): void {
   stop();
+  stopBattleMusic();
   battle = undefined;
   app.innerHTML = `
     <header class="home-header">
@@ -108,8 +154,10 @@ function showLetters(): void {
 
 function startBattle(): void {
   stop();
+  stopBattleMusic();
   battle = createBattle();
   renderBattle();
+  startBattleMusic();
 }
 
 function battlePrompt(state: BattleState): string {
@@ -172,7 +220,8 @@ function renderBattle(announce = true): void {
     <section class="battle-screen">
       <div class="arena phase-${state.phase}" style="background-image: url('${arenaImage}')">
         <div class="prompt-banner">${prompt}</div>
-        <button class="listen-button" type="button" aria-label="Άκου πάλι">🔊 Άκου</button>
+        <button class="listen-button" data-listen type="button" aria-label="Άκου πάλι">🔊 Άκου</button>
+        <button class="listen-button music-button" data-music-toggle type="button" aria-label="Σίγαση μουσικής">🎵</button>
         <div class="enemy-zone">
           <img class="enemy-image ${state.phase === 'enemy' ? 'throwing' : state.phase === 'attack' ? 'hit' : ''}" src="${enemyImage}" alt="Ο Μουτζούρης" width="768" height="768" draggable="false" />
           ${sign}
@@ -187,7 +236,9 @@ function renderBattle(announce = true): void {
   `;
 
   app.querySelector<HTMLButtonElement>('.back-button')!.addEventListener('click', showLetters);
-  app.querySelector<HTMLButtonElement>('.listen-button')!.addEventListener('click', () => say(prompt));
+  app.querySelector<HTMLButtonElement>('[data-listen]')!.addEventListener('click', () => say(prompt));
+  app.querySelector<HTMLButtonElement>('[data-music-toggle]')!.addEventListener('click', toggleBattleMusic);
+  updateMusicButton();
   app.querySelectorAll<HTMLButtonElement>('.answer-card').forEach((button) => {
     button.addEventListener('click', () => handleAnswer(button.dataset.letter as LetterId));
   });
@@ -292,6 +343,7 @@ function setupAttackDrag(): void {
 
 function renderCompletion(): void {
   stop();
+  stopBattleMusic();
   app.innerHTML = `
     <header class="home-header"><h1>Μπράβο!</h1><p>Τα Γραμματούλια νίκησαν!</p></header>
     <section class="completion">
@@ -311,5 +363,10 @@ function renderCompletion(): void {
   say('Μπράβο! Τα Γραμματούλια νίκησαν!');
 }
 
-window.addEventListener('pagehide', stop, { once: true });
+window.addEventListener('pagehide', () => {
+  stop();
+  stopBattleMusic();
+  battleMusic?.remove();
+  battleMusic = undefined;
+}, { once: true });
 showLetters();
