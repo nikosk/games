@@ -140,8 +140,7 @@ h1 { margin-bottom: 0; font-size: clamp(2.2rem, 4vw, 3.6rem); line-height: 1; }
 .gramatoulion.omega .gramatoulion-pair { color: #3e7cb1; }
 
 .start-button,
-.back-button,
-.listen-button {
+.back-button {
   min-height: 52px;
   padding: 11px 22px;
   border-radius: 999px;
@@ -158,8 +157,7 @@ h1 { margin-bottom: 0; font-size: clamp(2.2rem, 4vw, 3.6rem); line-height: 1; }
   box-shadow: 0 4px 0 #172f40;
   font-size: clamp(1.05rem, 2vw, 1.3rem);
 }
-.back-button,
-.listen-button {
+.back-button {
   border: 2px solid #d8cbaf;
   color: #29465b;
   background: #fff8e7;
@@ -173,25 +171,35 @@ h1 { margin-bottom: 0; font-size: clamp(2.2rem, 4vw, 3.6rem); line-height: 1; }
   font-size: clamp(0.95rem, 1.8vw, 1.2rem);
 }
 
-.battle-header {
-  flex: none;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 16px;
-  padding-bottom: 12px;
-}
-.battle-header h1 { font-size: clamp(1.5rem, 3vw, 2.5rem); text-align: center; }
-.battle-header .back-button { justify-self: start; }
 .smudge-meter {
+  position: absolute;
+  z-index: 20;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
   display: flex;
   gap: 5px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: rgb(255 248 231 / 80%);
+  pointer-events: none;
 }
-.smudge-meter span { color: #65716f; font-size: 1.35rem; line-height: 1; transition: opacity 250ms ease, transform 250ms ease; }
+.smudge-meter span { color: #65716f; font-size: 1.35rem; line-height: 1; text-shadow: 0 1px 0 #fff8e7, 0 0 6px #fff8e7; transition: opacity 250ms ease, transform 250ms ease; }
 .smudge-meter span.removed { opacity: 0.18; transform: scale(0.7); }
+.battle-back {
+  position: absolute;
+  z-index: 20;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 50%;
+  color: #29465b;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-shadow: 0 2px 0 #fff8e7, 0 0 8px #fff8e7;
+}
 
 .battle-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .arena {
@@ -211,20 +219,43 @@ h1 { margin-bottom: 0; font-size: clamp(2.2rem, 4vw, 3.6rem); line-height: 1; }
 .prompt-banner {
   position: absolute;
   z-index: 5;
-  top: 14px;
+  top: 22px;
   left: 50%;
-  max-width: 68%;
-  padding: 9px 16px;
+  max-width: 60%;
+  margin: 0;
+  padding: 8px;
   transform: translateX(-50%);
-  border-radius: 16px;
-  background: rgb(255 248 231 / 92%);
-  box-shadow: 0 3px 0 #29465b22;
+  border: 0;
+  border-radius: 0;
+  color: #29465b;
+  background: transparent;
+  box-shadow: none;
   font-size: clamp(1rem, 2vw, 1.25rem);
   font-weight: 850;
+  line-height: 1.2;
   text-align: center;
+  text-shadow: 0 2px 0 #fff8e7, 0 0 10px #fff8e7;
+  cursor: pointer;
+  touch-action: manipulation;
 }
-.listen-button { position: absolute; z-index: 6; top: 14px; left: 14px; min-height: 44px; padding: 8px 14px; font-size: 0.95rem; }
-.music-button { right: 14px; left: auto; min-width: 52px; padding: 8px 12px; }
+.music-button {
+  position: absolute;
+  z-index: 20;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 50%;
+  color: #29465b;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1.35rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-shadow: 0 2px 0 #fff8e7, 0 0 8px #fff8e7;
+}
 .enemy-zone {
   position: absolute;
   z-index: 2;
@@ -331,86 +362,32 @@ button.sign { cursor: pointer; touch-action: manipulation; }
   animation: ink-throw 1s ease-in forwards;
 }
 
-.battle-controls { flex: none; height: clamp(160px, 24vh, 210px); min-height: 0; }
-.letter-selector {
-  height: 100%;
-  display: grid;
-  grid-template-columns: 64px minmax(0, 300px) 64px;
-  grid-template-rows: minmax(0, 1fr) auto;
-  justify-content: center;
-  align-items: center;
-  gap: 8px 14px;
-}
-.selector-arrow {
-  width: 60px;
-  height: 60px;
-  padding: 0 0 4px;
-  border: 2px solid #d8cbaf;
-  border-radius: 50%;
-  color: #29465b;
-  background: rgb(255 248 231 / 88%);
-  box-shadow: 0 3px 0 #d8cbaf;
-  font-size: 2.5rem;
-  line-height: 1;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.selector-arrow.previous { grid-column: 1; grid-row: 1; }
-.selector-arrow.next { grid-column: 3; grid-row: 1; }
+.battle-controls { flex: none; height: clamp(130px, 20vh, 180px); min-height: 0; }
+.letter-selector { height: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .selector-letter {
   --hero-color: #d99a2b;
-  grid-column: 2;
-  grid-row: 1;
   min-width: 0;
-  height: 100%;
-  padding: 8px 16px;
+  padding: 0 16px max(8px, env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 14px;
-  border: 4px solid rgb(255 255 255 / 70%);
-  border-radius: 26px;
+  border: 0;
+  border-radius: 0;
   color: #29465b;
-  background: rgb(255 248 231 / 88%);
-  box-shadow: 0 6px 0 #d8cbaf;
+  background: transparent;
+  box-shadow: none;
   cursor: pointer;
   touch-action: pan-y;
   user-select: none;
-  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
 }
 .selector-letter.omega { --hero-color: #3e7cb1; }
-.selector-letter .gramatoulion { --sprite-size: clamp(4.5rem, 12vh, 7rem); }
-.selector-copy { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.selector-letter .gramatoulion { --sprite-size: clamp(5rem, 15vh, 8rem); animation: selector-invite 2.8s ease-in-out infinite; }
+.selector-copy { display: flex; flex-direction: column; align-items: center; gap: 4px; text-shadow: 0 2px 0 #fff8e7, 0 0 10px #fff8e7; }
 .selector-copy strong { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1; }
 .selector-copy span { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 850; }
-.selector-help {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  margin: 0;
-  color: #29465b;
-  font-size: clamp(0.9rem, 1.8vw, 1.1rem);
-  font-weight: 700;
-  text-align: center;
-  text-shadow: 0 1px 0 #fff8e7, 0 0 8px #fff8e7;
-}
-.selector-letter.hint { border-color: #f6c85f; animation: hint-pulse 800ms ease-in-out infinite; }
+.selector-letter.hint { animation: hint-pulse 800ms ease-in-out infinite; }
 .selector-letter.wrong { animation: gentle-shake 350ms ease; }
-.action-panel {
-  height: 100%;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 26px;
-  color: white;
-  background: #29465b;
-  box-shadow: 0 6px 0 #172f40;
-  text-align: center;
-}
-.action-panel strong { font-size: clamp(1.35rem, 3vw, 2.1rem); }
-.action-panel span { color: #dce8f2; font-size: clamp(1rem, 2vw, 1.25rem); }
 
 #app.battle-active {
   position: fixed;
@@ -421,18 +398,6 @@ button.sign { cursor: pointer; touch-action: manipulation; }
   overflow: hidden;
   background: none;
 }
-#app.battle-active .battle-header {
-  position: absolute;
-  z-index: 20;
-  top: 0;
-  right: 0;
-  left: 0;
-  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
-  pointer-events: none;
-}
-#app.battle-active .battle-header button,
-#app.battle-active .smudge-meter { pointer-events: auto; }
-#app.battle-active .battle-header h1 { text-shadow: 0 2px 0 #fff8e7, 0 0 12px #fff8e7; }
 #app.battle-active .battle-screen { position: absolute; inset: 0; display: block; }
 #app.battle-active .arena {
   position: absolute;
@@ -443,47 +408,37 @@ button.sign { cursor: pointer; touch-action: manipulation; }
   background-color: transparent;
   box-shadow: none;
 }
-#app.battle-active .prompt-banner { top: 86px; }
-#app.battle-active .listen-button { top: 86px; left: 14px; }
-#app.battle-active .music-button { top: 86px; right: 14px; left: auto; }
 #app.battle-active .battle-controls {
   position: absolute;
   z-index: 15;
   right: 0;
   bottom: 0;
   left: 0;
-  height: clamp(160px, 24vh, 210px);
-  padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  height: clamp(130px, 20vh, 180px);
+  padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
   pointer-events: none;
 }
 #app.battle-active .battle-controls button { pointer-events: auto; }
-#app.battle-active .action-panel {
-  height: auto;
-  min-height: 100px;
-  padding: 16px;
-  border-radius: 0;
-  color: #29465b;
-  background: transparent;
-  box-shadow: none;
-  text-shadow: 0 2px 0 #fff8e7, 0 0 10px #fff8e7;
-}
-#app.battle-active .action-panel span { color: #29465b; }
-#app.battle-active .player-zone { bottom: 24%; }
+#app.battle-active .player-zone { bottom: 12%; }
 #app.battle-active > .feedback { display: none; }
 #app.battle-active > .feedback.visible {
   position: absolute;
   z-index: 25;
-  bottom: clamp(170px, 25vh, 220px);
+  bottom: clamp(140px, 20vh, 190px);
   left: 50%;
   display: block;
   max-width: 90%;
   margin: 0;
-  padding: 6px 12px;
+  padding: 4px 8px;
   transform: translateX(-50%);
-  border-radius: 12px;
-  background: rgb(255 248 231 / 90%);
+  border: 0;
+  border-radius: 0;
+  color: #29465b;
+  background: transparent;
   font-size: clamp(0.95rem, 2vw, 1.15rem);
+  font-weight: 800;
   text-align: center;
+  text-shadow: 0 2px 0 #fff8e7, 0 0 10px #fff8e7;
   pointer-events: none;
 }
 
@@ -517,7 +472,8 @@ button.sign { cursor: pointer; touch-action: manipulation; }
 @keyframes enemy-throw { 50% { transform: translateY(-12px) rotate(8deg); } }
 @keyframes enemy-hit { 50% { transform: translateX(12px) rotate(5deg); } }
 @keyframes gentle-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-@keyframes hint-pulse { 50% { background: #fff1b8; transform: scale(1.025); } }
+@keyframes selector-invite { 0%, 100% { transform: translateX(-5px) rotate(-2deg); } 50% { transform: translateX(5px) rotate(2deg); } }
+@keyframes hint-pulse { 50% { filter: drop-shadow(0 0 12px #f6c85f); transform: scale(1.06); } }
 
 @media (max-width: 700px) {
   #app { padding: 10px; }
@@ -530,16 +486,11 @@ button.sign { cursor: pointer; touch-action: manipulation; }
   .hero-name { margin-top: 16px; }
   .hero-sound { padding: 7px 10px; font-size: 0.95rem; }
   .start-button { min-height: 48px; margin-top: 18px; padding: 9px 16px; font-size: 1rem; }
-  .battle-header { gap: 8px; padding-bottom: 8px; }
-  .battle-header h1 { font-size: 1.25rem; }
-  .battle-header .back-button { min-height: 44px; padding: 8px 10px; font-size: 0.85rem; }
-  .smudge-meter { padding: 6px 8px; }
-  .smudge-meter span { font-size: 1.1rem; }
-  #app.battle-active .battle-header { padding-top: max(6px, env(safe-area-inset-top)); }
   #app.battle-active .arena { min-height: 0; border-radius: 0; }
-  #app.battle-active .prompt-banner { top: 126px; max-width: 88%; padding: 7px 10px; font-size: 0.95rem; }
-  #app.battle-active .listen-button { top: 74px; left: 8px; min-height: 38px; padding: 6px 10px; }
-  #app.battle-active .music-button { top: 74px; right: 8px; left: auto; min-width: 44px; }
+  #app.battle-active .prompt-banner { top: 64px; max-width: 92%; padding: 4px; font-size: 1rem; }
+  #app.battle-active .battle-back { top: max(6px, env(safe-area-inset-top)); left: 8px; }
+  #app.battle-active .smudge-meter { top: max(14px, env(safe-area-inset-top)); right: 10px; }
+  #app.battle-active .music-button { right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); }
   .enemy-zone { top: 25%; right: 1%; width: 46%; }
   .enemy-image { max-height: 110px; }
   .sign { min-height: 78px; border-width: 5px; }
@@ -548,16 +499,13 @@ button.sign { cursor: pointer; touch-action: manipulation; }
   .hero-pair { gap: 8px; }
   .player-hero .gramatoulion { --sprite-size: clamp(3.8rem, 15vw, 6rem); }
   .attack-hero .gramatoulion { --sprite-size: clamp(4.5rem, 17vw, 7rem); }
-  #app.battle-active .battle-controls { height: 170px; padding-right: 8px; padding-left: 8px; }
-  .letter-selector { width: 100%; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 6px 8px; }
-  .selector-arrow { width: 48px; height: 48px; font-size: 2rem; }
-  .selector-letter { padding: 6px 10px; gap: 8px; border-radius: 20px; }
-  .selector-letter .gramatoulion { --sprite-size: clamp(4rem, 11vh, 6rem); }
-  .selector-copy strong { font-size: 1.6rem; }
-  .selector-copy span { font-size: 1.25rem; }
-  .selector-help { font-size: 0.85rem; }
-  #app.battle-active > .feedback.visible { bottom: 180px; }
-  .action-panel { padding: 10px; }
+  #app.battle-active .battle-controls { height: 150px; padding-right: 8px; padding-left: 8px; }
+  .letter-selector { width: 100%; }
+  .selector-letter { padding: 0 8px max(6px, env(safe-area-inset-bottom)); gap: 10px; }
+  .selector-letter .gramatoulion { --sprite-size: clamp(5rem, 15vh, 7rem); }
+  .selector-copy strong { font-size: 1.8rem; }
+  .selector-copy span { font-size: 1.4rem; }
+  #app.battle-active > .feedback.visible { bottom: 160px; }
   .completion-heroes { gap: 18px; }
   .completion-heroes .gramatoulion { --sprite-size: clamp(5rem, 22vw, 8rem); }
 }
@@ -572,12 +520,10 @@ button.sign { cursor: pointer; touch-action: manipulation; }
   .feedback { margin-top: 6px; min-height: 22px; }
   .arena { min-height: 220px; }
   #app.battle-active .arena { min-height: 0; }
-  #app.battle-active .battle-controls { height: 140px; }
-  #app.battle-active .prompt-banner { top: 78px; }
-  #app.battle-active .listen-button,
-  #app.battle-active .music-button { top: 76px; }
-  #app.battle-active .selector-letter .gramatoulion { --sprite-size: clamp(3.5rem, 10vh, 5rem); }
-  #app.battle-active .selector-help { display: none; }
+  #app.battle-active .battle-controls { height: 120px; }
+  #app.battle-active .prompt-banner { top: 56px; }
+  #app.battle-active .music-button { bottom: 8px; }
+  #app.battle-active .selector-letter .gramatoulion { --sprite-size: clamp(4rem, 12vh, 5.5rem); }
   .enemy-zone { top: 22%; }
   .enemy-image { max-height: 95px; }
   .sign { min-height: 72px; }
@@ -597,6 +543,7 @@ button.sign { cursor: pointer; touch-action: manipulation; }
   .enemy-image,
   .attack-target,
   .selector-letter,
+  .selector-letter .gramatoulion,
   .hero-pair,
   .effect-sprite,
   .completion-spark { animation: none; }

@@ -10,7 +10,7 @@ Run from this directory with Node.js 22:
 npm run dev -- --host 127.0.0.1 --port 4174 --strictPort
 ```
 
-Open `http://127.0.0.1:4174/games/fonouses-letters/`. Tap a letter to hear it, then start the battle. Swipe the bottom selector or use its arrows to highlight a letter, then tap the letter or sign to submit. Use 🎵 to mute the battle music.
+Open `http://127.0.0.1:4174/games/fonouses-letters/`. Tap a letter to hear it, then start the battle. Swipe the letter at the bottom to change it, then tap the letter or sign to submit. Tap the prompt to hear it again, or 🎵 to mute the battle music.
 
 ## Art
 

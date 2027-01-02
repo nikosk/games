@@ -208,31 +208,24 @@ function renderBattle(announce = true): void {
       ? `<div class="hero-pair dodging">${letterHeroes.map((hero) => `<div class="player-hero">${heroMarkup(hero)}</div>`).join('')}</div>`
       : '';
   const controls = state.phase === 'choose'
-    ? `<section class="letter-selector" aria-label="Διάλεξε το γράμμα">
-        <button class="selector-arrow previous" data-selector-previous type="button" aria-label="Προηγούμενο γράμμα">‹</button>
-        <button class="selector-letter ${selector.id}" data-selector-letter type="button" aria-label="${selector.pair}, ${selector.name}. Πάτησε για να διαλέξεις.">
+    ? `<section class="letter-selector" aria-label="Διάλεξε το γράμμα. Σύρε αριστερά ή δεξιά">
+        <button class="selector-letter ${selector.id}" data-selector-letter type="button" aria-label="${selector.pair}, ${selector.name}. Σύρε για αλλαγή. Πάτησε για να διαλέξεις.">
           <span class="gramatoulion ${selector.id}" aria-hidden="true"><img class="gramatoulion-sprite" src="${nanoAsset(selector.idleImage)}" alt="" width="768" height="768" draggable="false" /></span>
           <span class="selector-copy"><strong>${selector.pair}</strong><span>${selector.sound}</span></span>
         </button>
-        <button class="selector-arrow next" data-selector-next type="button" aria-label="Επόμενο γράμμα">›</button>
-        <p class="selector-help">Σύρε αριστερά ή δεξιά. Μετά πάτα το γράμμα ή την πινακίδα.</p>
       </section>`
-    : `<div class="action-panel"><strong>${prompt}</strong><span>${state.phase === 'attack' ? 'Η φωνή του γράμματος καθαρίζει το σημάδι.' : 'Ετοιμάσου για το επόμενο γράμμα.'}</span></div>`;
+    : '';
 
   const enemyImage = state.phase === 'enemy' ? enemyAttackImage : enemyIdleImage;
   app.innerHTML = `
-    <header class="battle-header">
-      <button class="back-button" type="button">← Γράμματα</button>
-      <h1>Μάχη των Γραμματούλιων</h1>
-      <div class="smudge-meter" role="img" aria-label="${state.smudges} από ${smudgeGoal} μουντζούρες">
-        ${Array.from({ length: smudgeGoal }, (_, index) => `<span class="${index < state.smudges ? '' : 'removed'}" aria-hidden="true">●</span>`).join('')}
-      </div>
-    </header>
     <section class="battle-screen">
       <div class="arena phase-${state.phase}" style="background-image: url('${arenaImage}')">
-        <div class="prompt-banner">${prompt}</div>
-        <button class="listen-button" data-listen type="button" aria-label="Άκου πάλι">🔊 Άκου</button>
-        <button class="listen-button music-button" data-music-toggle type="button" aria-label="Σίγαση μουσικής">🎵</button>
+        <button class="back-button battle-back" type="button" aria-label="Πίσω στα γράμματα">←</button>
+        <div class="smudge-meter" role="img" aria-label="${state.smudges} από ${smudgeGoal} μουντζούρες">
+          ${Array.from({ length: smudgeGoal }, (_, index) => `<span class="${index < state.smudges ? '' : 'removed'}" aria-hidden="true">●</span>`).join('')}
+        </div>
+        <button class="music-button" data-music-toggle type="button" aria-label="Σίγαση μουσικής">🎵</button>
+        ${state.phase === 'choose' ? `<button class="prompt-banner" data-listen type="button" aria-label="Άκου πάλι">${prompt}</button>` : ''}
         <div class="enemy-zone">
           <img class="enemy-image ${state.phase === 'enemy' ? 'throwing' : state.phase === 'attack' ? 'hit' : ''}" src="${enemyImage}" alt="Ο Μουτζούρης" width="768" height="768" draggable="false" />
           ${sign}
@@ -241,18 +234,16 @@ function renderBattle(announce = true): void {
         ${state.phase === 'attack' ? `<img class="effect-sprite impact-effect" src="${impactImage}" alt="" width="512" height="512" draggable="false" /><img class="effect-sprite spark-effect" src="${sparkImage}" alt="" width="512" height="512" draggable="false" />` : ''}
         ${state.phase === 'enemy' ? `<img class="effect-sprite ink-effect" src="${inkImage}" alt="" width="512" height="512" draggable="false" />` : ''}
       </div>
-      <div class="battle-controls">${controls}</div>
+      ${controls ? `<div class="battle-controls">${controls}</div>` : ''}
     </section>
     <p class="feedback" role="status" aria-live="polite">${prompt}</p>
   `;
 
-  app.querySelector<HTMLButtonElement>('.back-button')!.addEventListener('click', showLetters);
-  app.querySelector<HTMLButtonElement>('[data-listen]')!.addEventListener('click', () => say(prompt));
+  app.querySelector<HTMLButtonElement>('.battle-back')!.addEventListener('click', showLetters);
   app.querySelector<HTMLButtonElement>('[data-music-toggle]')!.addEventListener('click', toggleBattleMusic);
   updateMusicButton();
   if (state.phase === 'choose') {
-    app.querySelector<HTMLButtonElement>('[data-selector-previous]')!.addEventListener('click', () => cycleSelector(-1));
-    app.querySelector<HTMLButtonElement>('[data-selector-next]')!.addEventListener('click', () => cycleSelector(1));
+    app.querySelector<HTMLButtonElement>('[data-listen]')!.addEventListener('click', () => say(prompt));
     app.querySelector<HTMLButtonElement>('[data-submit-letter]')!.addEventListener('click', submitSelector);
     setupSelectorSwipe();
   }
@@ -350,6 +341,11 @@ function setupSelectorSwipe(): void {
     tracking = false;
     swiped = false;
     token.style.transform = '';
+  });
+  token.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    cycleSelector(event.key === 'ArrowLeft' ? -1 : 1);
   });
   token.addEventListener('click', (event) => {
     if (swiped) {
